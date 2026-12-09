@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import { Copy, Crown, DoorOpen, QrCode } from 'lucide-react'
+import { ConfirmDialog } from './ConfirmDialog'
+import { Logo } from './Logo'
+import { SoundToggle } from './SoundToggle'
+
+export function Header({
+  code,
+  isHost,
+  playerCount,
+  muted,
+  gameActive,
+  onToggleMute,
+  onCopy,
+  onShowQR,
+  onLeave,
+}: {
+  code: string
+  isHost: boolean
+  playerCount: number
+  muted: boolean
+  gameActive: boolean
+  onToggleMute: () => void
+  onCopy: () => void
+  onShowQR: () => void
+  onLeave: () => void
+}) {
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <>
+      <header className="sticky top-0 z-40 border-b border-white/5 bg-ink/75 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+          <Logo compact className="sm:hidden" />
+          <Logo className="hidden sm:inline-flex" />
+
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={onCopy}
+              className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 transition hover:bg-white/10 sm:px-3"
+              title="Copy invite link"
+            >
+              <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Room</span>
+              <span className="font-display text-base font-black tracking-[0.18em] text-amber sm:text-lg">{code}</span>
+              <Copy className="h-3.5 w-3.5 text-slate-400" />
+            </button>
+            <button type="button" className="btn-icon h-9 w-9" onClick={onShowQR} aria-label="Show invite QR code">
+              <QrCode className="h-4 w-4" />
+            </button>
+            <span className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-slate-300 md:inline-flex">
+              {isHost ? <Crown className="h-3.5 w-3.5 text-amber" /> : null}
+              {playerCount} {playerCount === 1 ? 'player' : 'players'}
+              {isHost ? <span className="text-amber">· host</span> : null}
+            </span>
+            <SoundToggle muted={muted} onToggle={onToggleMute} className="btn-icon h-9 w-9" />
+            <button type="button" className="btn-icon h-9 w-9 text-coral" onClick={() => setConfirm(true)} aria-label="Leave room">
+              <DoorOpen className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <ConfirmDialog
+        open={confirm}
+        title={gameActive ? 'Leave the game?' : 'Leave the room?'}
+        body={
+          gameActive
+            ? 'You will disconnect from the party. The game continues for everyone else, and the host can start the next round without you.'
+            : 'You will disconnect from the party. Rejoin later with the same room code and invite link.'
+        }
+        confirmLabel="Leave"
+        onCancel={() => setConfirm(false)}
+        onConfirm={() => {
+          setConfirm(false)
+          onLeave()
+        }}
+      />
+    </>
+  )
+}
