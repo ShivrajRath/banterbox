@@ -1,7 +1,13 @@
 import confetti from 'canvas-confetti'
+import { themeById } from './themes'
 
 const reducedMotion = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function themeColors(): string[] {
+  const id = typeof document === 'undefined' ? undefined : document.documentElement.dataset.theme
+  return themeById(id).confetti
+}
 
 export function burstConfetti(): void {
   if (reducedMotion()) return
@@ -10,14 +16,14 @@ export function burstConfetti(): void {
     spread: 68,
     startVelocity: 34,
     origin: { x: 0.5, y: 0.72 },
-    colors: ['#FB7185', '#FBBF24', '#34D399', '#38BDF8', '#A78BFA'],
+    colors: themeColors(),
     disableForReducedMotion: true,
   })
 }
 
 export function celebrate(): void {
   if (reducedMotion()) return
-  const colors = ['#FB7185', '#FBBF24', '#34D399', '#38BDF8', '#A78BFA']
+  const colors = themeColors()
   confetti({ particleCount: 90, spread: 80, origin: { x: 0.2, y: 0.7 }, colors, disableForReducedMotion: true })
   confetti({ particleCount: 90, spread: 80, origin: { x: 0.8, y: 0.7 }, colors, disableForReducedMotion: true })
   window.setTimeout(() => {

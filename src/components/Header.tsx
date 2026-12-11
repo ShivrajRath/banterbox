@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Crown, DoorOpen, QrCode } from 'lucide-react'
+import { Activity, Copy, Crown, DoorOpen, QrCode } from 'lucide-react'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Logo } from './Logo'
 import { SoundToggle } from './SoundToggle'
@@ -13,6 +13,7 @@ export function Header({
   onToggleMute,
   onCopy,
   onShowQR,
+  onConnectionCheck,
   onLeave,
 }: {
   code: string
@@ -23,6 +24,7 @@ export function Header({
   onToggleMute: () => void
   onCopy: () => void
   onShowQR: () => void
+  onConnectionCheck: () => void
   onLeave: () => void
 }) {
   const [confirm, setConfirm] = useState(false)
@@ -46,6 +48,15 @@ export function Header({
             </button>
             <button type="button" className="btn-icon h-9 w-9" onClick={onShowQR} aria-label="Show invite QR code">
               <QrCode className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              className="btn-icon h-9 w-9"
+              onClick={onConnectionCheck}
+              aria-label="Connection check"
+              title="Connection check"
+            >
+              <Activity className="h-4 w-4" />
             </button>
             <span className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-slate-300 md:inline-flex">
               {isHost ? <Crown className="h-3.5 w-3.5 text-amber" /> : null}

@@ -20,6 +20,7 @@ import type {
 } from '../types'
 import { ALIBI_CARDS, HOT_TAKES, PITCH_CONSTRAINTS, PITCH_PRODUCTS, SPECTRUM_PAIRS } from './decks'
 import { emojiCount, hashString, shuffle } from '../lib/utils'
+import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
 
 export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 12
@@ -123,6 +124,7 @@ export function createInitialState(
     v: 1,
     hostId,
     roomCode,
+    theme: seasonalThemeFor(new Date(now)),
     createdAt: now,
     updatedAt: now,
     timerSeconds: 60,
@@ -857,6 +859,7 @@ function sanitizeText(text: string, max: number): string {
 
 const HOST_ONLY = new Set<PartyAction['type']>([
   'config',
+  'setTheme',
   'start',
   'begin',
   'skip',
@@ -875,6 +878,19 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
     const timerSeconds = [45, 60, 90].includes(action.timerSeconds) ? action.timerSeconds : state.timerSeconds
     const rounds = [3, 5, 7].includes(action.rounds) ? action.rounds : state.rounds
     return stamp({ ...state, timerSeconds, rounds }, now)
+  }
+
+  if (action.type === 'setTheme') {
+    if (!isThemeId(action.theme)) return state
+    if (state.theme === action.theme) return state
+    return stamp(
+      {
+        ...state,
+        theme: action.theme,
+        log: addLog(state, `Room mood set to ${themeById(action.theme).name}.`, 'note', now),
+      },
+      now,
+    )
   }
 
   if (action.type === 'start') {

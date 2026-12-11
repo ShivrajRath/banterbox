@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { joinRoom, roles } from 'trystero'
-import type { MessageAction, Room, SharedState, UserState } from 'trystero'
+import type { MessageAction, Room, RoomError, SharedState, UserState } from 'trystero'
 import type { PartyAction, PartyState, Profile } from '../types'
 import {
   createInitialState,
@@ -14,8 +14,8 @@ import {
 } from '../games/engine'
 import { runBots } from '../games/botEngine'
 import { isCodeValid, normalizeCode, randomCode, roomIdFor, roomPasswordFor } from '../lib/utils'
+import { APP_ID, loadTurnSettings, roomNetworkConfig } from '../lib/network'
 
-const APP_ID = 'banterbox.party'
 const HOST_GRACE_MS = 3200
 const JOIN_WARNING_MS = 14000
 const CACHE_PREFIX = 'banterbox:room:'
@@ -113,6 +113,8 @@ export function useParty(): PartyApi {
     statusRef.current = next
     setStatus(next)
   }, [])
+
+  const dismissError = useCallback(() => setError(null), [])
 
   const adoptState = useCallback((value: PartyState | null) => {
     if (!value) return
@@ -266,19 +268,30 @@ export function useParty(): PartyApi {
             password: secret || roomPasswordFor(roomCode),
             use: [roles()],
             relayConfig: { warnOnRelayFailure: false },
+            ...roomNetworkConfig(loadTurnSettings()),
           },
           roomIdFor(roomCode),
         )
         roomRef.current = room
 
-        const handleRoomError = (err: { code?: string; message?: string }) => {
+        const handleRoomError = (err: RoomError) => {
           if (err.code === 'room-full') {
             setError('This party is full. Ask the host to remove a player.')
           } else if (err.code === 'relay-failed') {
-            setError('Could not reach the matchmaking relays. Check your internet connection.')
+            setError('Could not reach the matchmaking relays. Open Connection check and try again.')
           } else if (err.code === 'banned') {
             setError('You were removed from this room.')
-          } else if (err.message) {
+          } else if (err.code === 'peer-connect-failed') {
+            setError(
+              err.turnConfigured
+                ? 'A direct link to another player failed, even with your TURN relay. Open Connection check.'
+                : 'A direct link to another player failed. Add a TURN relay in Connection check, then rejoin.',
+            )
+          } else if (err.code === 'identity-failed') {
+            setError('The browser blocked your player identity. Allow site data for this page, then reload.')
+          } else if (err.code === 'decrypt-failed') {
+            setError('The room key did not match. Use the invite link, or type the code again.')
+          } else {
             setError(err.message)
           }
         }
@@ -513,7 +526,7 @@ export function useParty(): PartyApi {
     leave,
     send,
     updateProfile,
-    dismissError: () => setError(null),
+    dismissError,
   }
 }
 

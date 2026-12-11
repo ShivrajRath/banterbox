@@ -5,12 +5,14 @@ import { useParty } from './network/useParty'
 import { loadMuted, loadProfile, saveMuted, saveProfile } from './lib/storage'
 import { copyText } from './lib/clipboard'
 import { inviteUrlFor, parseInvite, roomPasswordFor } from './lib/utils'
+import { seasonalThemeFor, themeById } from './lib/themes'
 import { sfx } from './lib/audio'
 import { useToast } from './components/Toast'
 import { Landing } from './components/Landing'
 import { Header } from './components/Header'
 import { Lobby } from './components/Lobby'
 import { QRModal } from './components/QRModal'
+import { ConnectionCheck } from './components/ConnectionCheck'
 import { Scoreboard } from './components/Scoreboard'
 import { GameShell } from './components/GameShell'
 import { Logo } from './components/Logo'
@@ -26,12 +28,14 @@ function ConnectingScreen({
   onCopy,
   onLeave,
   timedOut,
+  onConnectionCheck,
 }: {
   code: string
   error: string | null
   onCopy: () => void
   onLeave: () => void
   timedOut: boolean
+  onConnectionCheck: () => void
 }) {
   return (
     <div className="flex min-h-screen flex-col">
@@ -69,6 +73,13 @@ function ConnectingScreen({
               <DoorOpen className="h-4 w-4" /> Back
             </button>
           </div>
+          <button
+            type="button"
+            className="mt-4 text-xs font-bold text-amber underline-offset-2 hover:underline"
+            onClick={onConnectionCheck}
+          >
+            Connection check and TURN relay
+          </button>
         </div>
       </main>
     </div>
@@ -107,10 +118,12 @@ export default function App() {
   const [profile, setProfile] = useState<Profile>(() => loadProfile())
   const [muted, setMuted] = useState<boolean>(() => loadMuted())
   const [qrOpen, setQROpen] = useState(false)
+  const [connectionOpen, setConnectionOpen] = useState(false)
   const invite = useMemo(() => parseInvite(), [])
   const prevPhase = useRef('')
   const prevPlayers = useRef(0)
   const state = party.state
+  const effectiveTheme = themeById(state?.theme ?? seasonalThemeFor(new Date()))
 
   useEffect(() => {
     saveProfile(profile)
@@ -157,6 +170,20 @@ export default function App() {
   useEffect(() => {
     document.title = party.code ? `${party.code} · Banterbox` : 'Banterbox — Party games for remote teams'
   }, [party.code])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = effectiveTheme.id
+    const meta = document.querySelector('meta[name="theme-color"]')
+    const ink = window.getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
+    if (meta && ink) meta.setAttribute('content', `rgb(${ink})`)
+  }, [effectiveTheme.id])
+
+  // A failed peer link can happen after the player is in the room. Show it to the host.
+  useEffect(() => {
+    if (!party.error || party.status !== 'joined') return
+    notify(party.error, 'error')
+    party.dismissError()
+  }, [party.error, party.status, notify, party.dismissError])
 
   useEffect(() => {
     if (!party.code || party.status !== 'joined') return
@@ -216,99 +243,125 @@ export default function App() {
     [party],
   )
 
-  if (party.status === 'idle') {
+  const openConnectionCheck = useCallback(() => setConnectionOpen(true), [])
+
+  const renderScreen = () => {
+    if (party.status === 'idle') {
+      return (
+        <Landing
+          profile={profile}
+          onChangeProfile={setProfile}
+          onCreate={handleCreate}
+          onJoin={handleJoin}
+          invite={invite}
+          error={party.error}
+          muted={muted}
+          onToggleMute={toggleMute}
+          onConnectionCheck={openConnectionCheck}
+          theme={effectiveTheme}
+        />
+      )
+    }
+
+    const code = party.code ?? invite.code
+
+    if (!code) {
+      return (
+        <ConnectingScreen
+          code="????"
+          error={party.error}
+          onCopy={() => undefined}
+          onLeave={handleLeave}
+          timedOut={party.joiningTooLong}
+          onConnectionCheck={openConnectionCheck}
+        />
+      )
+    }
+
+    if (party.status === 'connecting' || !state) {
+      return (
+        <ConnectingScreen
+          code={code}
+          error={party.error}
+          onCopy={() => void copyInvite()}
+          onLeave={handleLeave}
+          timedOut={party.joiningTooLong}
+          onConnectionCheck={openConnectionCheck}
+        />
+      )
+    }
+
+    if (party.selfId && !state.players.some((player) => player.id === party.selfId)) {
+      return <MembershipGate code={code} onLeave={handleLeave} />
+    }
+
+    const isHost = party.isHost
+    const selfId = party.selfId ?? ''
+    const activeGame = state.phase !== 'LOBBY' ? state.gameId : null
+    const gameProps = { state, selfId, isHost, send: party.send }
+
     return (
-      <Landing
-        profile={profile}
-        onChangeProfile={setProfile}
-        onCreate={handleCreate}
-        onJoin={handleJoin}
-        invite={invite}
-        error={party.error}
-        muted={muted}
-        onToggleMute={toggleMute}
-      />
+      <div className="min-h-screen">
+        <Header
+          code={code}
+          isHost={isHost}
+          playerCount={state.players.length}
+          muted={muted}
+          gameActive={state.phase !== 'LOBBY'}
+          onToggleMute={toggleMute}
+          onCopy={() => void copyInvite()}
+          onShowQR={() => setQROpen(true)}
+          onConnectionCheck={openConnectionCheck}
+          onLeave={handleLeave}
+        />
+
+        <main className="mx-auto w-full max-w-7xl px-3 pb-16 sm:px-6">
+          {state.phase === 'LOBBY' ? (
+            <Lobby
+              state={state}
+              selfId={selfId}
+              isHost={isHost}
+              peerCount={party.peerCount}
+              profile={profile}
+              onCopyInvite={() => void copyInvite()}
+              onShowQR={() => setQROpen(true)}
+              onStartGame={startGame}
+              onAddBots={() => party.send({ type: 'addBots' })}
+              onRemoveBots={() => party.send({ type: 'removeBots' })}
+              onConfig={(timerSeconds, rounds) => party.send({ type: 'config', timerSeconds, rounds })}
+              onUpdateProfile={handleProfile}
+              onConnectionCheck={openConnectionCheck}
+              onSetTheme={(nextTheme) => party.send({ type: 'setTheme', theme: nextTheme })}
+            />
+          ) : (
+            <GameShell state={state} selfId={selfId} isHost={isHost} send={party.send}>
+              {activeGame === 'spectrum' ? <SpectrumGame {...gameProps} /> : null}
+              {activeGame === 'pitch' ? <PitchGame {...gameProps} /> : null}
+              {activeGame === 'alibi' ? <AlibiGame {...gameProps} /> : null}
+              {activeGame === 'telephone' ? <TelephoneGame {...gameProps} /> : null}
+              {activeGame === 'auction' ? <AuctionGame {...gameProps} /> : null}
+              {state.phase === 'SCOREBOARD' ? (
+                <Scoreboard state={state} isHost={isHost} send={party.send} onLeaveRoom={handleLeave} />
+              ) : null}
+            </GameShell>
+          )}
+        </main>
+
+        <QRModal
+          open={qrOpen}
+          code={code}
+          inviteUrl={inviteUrlFor(code)}
+          onClose={() => setQROpen(false)}
+          onCopy={() => void copyInvite()}
+        />
+      </div>
     )
   }
-
-  const code = party.code ?? invite.code
-
-  if (!code) {
-    return <ConnectingScreen code="????" error={party.error} onCopy={() => undefined} onLeave={handleLeave} timedOut={party.joiningTooLong} />
-  }
-
-  if (party.status === 'connecting' || !state) {
-    return (
-      <ConnectingScreen
-        code={code}
-        error={party.error}
-        onCopy={() => void copyInvite()}
-        onLeave={handleLeave}
-        timedOut={party.joiningTooLong}
-      />
-    )
-  }
-
-  if (party.selfId && !state.players.some((player) => player.id === party.selfId)) {
-    return <MembershipGate code={code} onLeave={handleLeave} />
-  }
-
-  const isHost = party.isHost
-  const selfId = party.selfId ?? ''
-  const activeGame = state.phase !== 'LOBBY' ? state.gameId : null
-  const gameProps = { state, selfId, isHost, send: party.send }
 
   return (
-    <div className="min-h-screen">
-      <Header
-        code={code}
-        isHost={isHost}
-        playerCount={state.players.length}
-        muted={muted}
-        gameActive={state.phase !== 'LOBBY'}
-        onToggleMute={toggleMute}
-        onCopy={() => void copyInvite()}
-        onShowQR={() => setQROpen(true)}
-        onLeave={handleLeave}
-      />
-
-      <main className="mx-auto w-full max-w-7xl px-3 pb-16 sm:px-6">
-        {state.phase === 'LOBBY' ? (
-          <Lobby
-            state={state}
-            selfId={selfId}
-            isHost={isHost}
-            peerCount={party.peerCount}
-            profile={profile}
-            onCopyInvite={() => void copyInvite()}
-            onShowQR={() => setQROpen(true)}
-            onStartGame={startGame}
-            onAddBots={() => party.send({ type: 'addBots' })}
-            onRemoveBots={() => party.send({ type: 'removeBots' })}
-            onConfig={(timerSeconds, rounds) => party.send({ type: 'config', timerSeconds, rounds })}
-            onUpdateProfile={handleProfile}
-          />
-        ) : (
-          <GameShell state={state} selfId={selfId} isHost={isHost} send={party.send}>
-            {activeGame === 'spectrum' ? <SpectrumGame {...gameProps} /> : null}
-            {activeGame === 'pitch' ? <PitchGame {...gameProps} /> : null}
-            {activeGame === 'alibi' ? <AlibiGame {...gameProps} /> : null}
-            {activeGame === 'telephone' ? <TelephoneGame {...gameProps} /> : null}
-            {activeGame === 'auction' ? <AuctionGame {...gameProps} /> : null}
-            {state.phase === 'SCOREBOARD' ? (
-              <Scoreboard state={state} isHost={isHost} send={party.send} onLeaveRoom={handleLeave} />
-            ) : null}
-          </GameShell>
-        )}
-      </main>
-
-      <QRModal
-        open={qrOpen}
-        code={code}
-        inviteUrl={inviteUrlFor(code)}
-        onClose={() => setQROpen(false)}
-        onCopy={() => void copyInvite()}
-      />
-    </div>
+    <>
+      {renderScreen()}
+      <ConnectionCheck open={connectionOpen} status={party.status} onClose={() => setConnectionOpen(false)} />
+    </>
   )
 }

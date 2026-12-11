@@ -4,12 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#0F172A',
-        panel: '#1E293B',
-        panel2: '#273449',
-        coral: '#FB7185',
-        amber: '#FBBF24',
-        mint: '#34D399',
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        panel: 'rgb(var(--panel) / <alpha-value>)',
+        panel2: 'rgb(var(--panel2) / <alpha-value>)',
+        coral: 'rgb(var(--coral) / <alpha-value>)',
+        amber: 'rgb(var(--amber) / <alpha-value>)',
+        mint: 'rgb(var(--mint) / <alpha-value>)',
       },
       fontFamily: {
         display: ['"Arial Black"', '"Trebuchet MS"', 'ui-sans-serif', 'system-ui', 'sans-serif'],

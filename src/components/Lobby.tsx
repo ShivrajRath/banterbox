@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import type { GameId, PartyState, Profile } from '../types'
 import { GAMES, type GameMeta } from '../games'
+import { THEMES, seasonalThemeFor, themeById, type ThemeId } from '../lib/themes'
 import { cn } from '../lib/utils'
 import { AvatarPicker, PlayerAvatar } from './Avatar'
 import { ConfirmDialog } from './ConfirmDialog'
 import { GameIcon } from './GameIcon'
 import { useToast } from './Toast'
 import {
+  Activity,
   Bot,
   Clock,
   Copy,
@@ -34,6 +36,8 @@ export function Lobby({
   onRemoveBots,
   onConfig,
   onUpdateProfile,
+  onConnectionCheck,
+  onSetTheme,
 }: {
   state: PartyState
   selfId: string
@@ -47,6 +51,8 @@ export function Lobby({
   onRemoveBots: () => void
   onConfig: (timerSeconds: number, rounds: number) => void
   onUpdateProfile: (profile: Profile) => void
+  onConnectionCheck: () => void
+  onSetTheme: (theme: ThemeId) => void
 }) {
   const { notify } = useToast()
   const [pending, setPending] = useState<GameMeta | null>(null)
@@ -63,6 +69,7 @@ export function Lobby({
   const bots = state.players.filter((p) => p.isBot)
   const humans = state.players.length - bots.length
   const count = state.players.length
+  const theme = themeById(state.theme ?? seasonalThemeFor(new Date()))
 
   const selectGame = (game: GameMeta) => {
     if (!isHost) {
@@ -91,6 +98,12 @@ export function Lobby({
               'radial-gradient(30rem 18rem at 0% 0%, rgba(251,191,36,.13), transparent 60%), radial-gradient(22rem 18rem at 100% 100%, rgba(251,113,133,.12), transparent 60%)',
           }}
         />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-2 -top-8 select-none text-[7rem] leading-none opacity-[0.07]"
+        >
+          {theme.emoji}
+        </span>
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <p className="eyebrow flex items-center gap-1.5">
@@ -113,7 +126,21 @@ export function Lobby({
               <button type="button" className="btn-ghost" onClick={onShowQR}>
                 <QrCode className="h-4 w-4" /> Show QR
               </button>
+              <button type="button" className="btn-ghost" onClick={onConnectionCheck}>
+                <Activity className="h-4 w-4" /> Connection check
+              </button>
             </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="chip px-2.5 py-1 text-[11px]">
+                <span aria-hidden="true">{theme.emoji}</span> {theme.name} mood
+              </span>
+              <span className="text-[11px] text-slate-400">{theme.tagline}</span>
+            </div>
+            {isHost ? (
+              <p className="mt-2 max-w-lg text-[11px] leading-relaxed text-slate-500">
+                Players cannot join a game? Run the connection check. A TURN relay helps on strict office networks.
+              </p>
+            ) : null}
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-ink/40 px-4 py-3 lg:min-w-[16rem]">
@@ -317,6 +344,41 @@ export function Lobby({
               <SlidersHorizontal className="h-4 w-4 text-slate-500" />
             </div>
             <div className="mt-3 space-y-4">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="label mb-0">Theme</span>
+                  <span className="text-[11px] font-bold text-amber">
+                    {theme.emoji} {theme.name}
+                  </span>
+                </div>
+                <div className="mt-2 grid grid-cols-4 gap-1 rounded-2xl border border-white/10 bg-ink/50 p-1">
+                  {THEMES.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={!isHost}
+                      onClick={() => onSetTheme(item.id)}
+                      aria-pressed={item.id === theme.id}
+                      title={item.tagline}
+                      className={cn(
+                        'rounded-xl px-1 py-2 text-[10px] font-bold transition',
+                        item.id === theme.id ? 'bg-amber text-ink' : 'text-slate-400 hover:text-white',
+                        !isHost && 'cursor-not-allowed opacity-60',
+                      )}
+                    >
+                      <span className="block text-base leading-none" aria-hidden="true">
+                        {item.emoji}
+                      </span>
+                      <span className="mt-1 block truncate">{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">
+                  {isHost
+                    ? 'Seasonal by default. Pick any mood for the room.'
+                    : 'The host sets the room mood for everyone.'}
+                </p>
+              </div>
               <div>
                 <span className="label">Phase timer</span>
                 <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-ink/50 p-1">

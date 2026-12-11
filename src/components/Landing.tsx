@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Bot, Hash, Sparkles, Users, WifiOff, Zap } from 'lucide-react'
+import { Activity, ArrowRight, Bot, Hash, Sparkles, Users, WifiOff, Zap } from 'lucide-react'
 import type { Profile } from '../types'
 import { GAMES } from '../games'
+import type { Theme } from '../lib/themes'
 import { cn, isCodeValid, normalizeCode } from '../lib/utils'
 import { AvatarPicker } from './Avatar'
 import { GameIcon } from './GameIcon'
@@ -17,6 +18,8 @@ export function Landing({
   error,
   muted,
   onToggleMute,
+  onConnectionCheck,
+  theme,
 }: {
   profile: Profile
   onChangeProfile: (profile: Profile) => void
@@ -26,6 +29,8 @@ export function Landing({
   error: string | null
   muted: boolean
   onToggleMute: () => void
+  onConnectionCheck: () => void
+  theme: Theme
 }) {
   const [mode, setMode] = useState<'create' | 'join'>(invite.code ? 'join' : 'create')
   const [code, setCode] = useState(invite.code)
@@ -79,7 +84,13 @@ export function Landing({
       </header>
 
       <main className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 items-center gap-10 px-4 pb-12 sm:px-6 lg:grid-cols-[1.02fr_.98fr] lg:gap-14 lg:pb-20">
-        <section className="max-w-2xl">
+        <section className="relative max-w-2xl">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-4 -top-10 hidden select-none text-8xl opacity-[0.07] lg:block"
+          >
+            {theme.emoji}
+          </span>
           <p className="eyebrow flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5" /> Remote-team party games
           </p>
@@ -116,6 +127,9 @@ export function Landing({
             </span>
             <span className="chip">
               <Hash className="h-3.5 w-3.5 text-coral" /> 4-letter codes
+            </span>
+            <span className="chip">
+              <span aria-hidden="true">{theme.emoji}</span> {theme.name} mood
             </span>
           </div>
 
@@ -263,6 +277,14 @@ export function Landing({
               <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500">
                 Direct browser-to-browser play. Your name is saved on this device only.
               </p>
+              <button
+                type="button"
+                onClick={onConnectionCheck}
+                className="mt-2 flex w-full items-center justify-center gap-1.5 text-[11px] font-bold text-amber underline-offset-2 hover:underline"
+              >
+                <Activity className="h-3.5 w-3.5" />
+                Connection check and TURN relay
+              </button>
             </div>
           </div>
         </section>
