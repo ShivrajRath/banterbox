@@ -5,7 +5,7 @@ import { useParty } from './network/useParty'
 import { loadMuted, loadProfile, saveMuted, saveProfile } from './lib/storage'
 import { copyText } from './lib/clipboard'
 import { inviteUrlFor, parseInvite, roomPasswordFor } from './lib/utils'
-import { seasonalThemeFor, themeById } from './lib/themes'
+import { themeForState } from './lib/themes'
 import { sfx } from './lib/audio'
 import { useToast } from './components/Toast'
 import { Landing } from './components/Landing'
@@ -123,7 +123,7 @@ export default function App() {
   const prevPhase = useRef('')
   const prevPlayers = useRef(0)
   const state = party.state
-  const effectiveTheme = themeById(state?.theme ?? seasonalThemeFor(new Date()))
+  const effectiveTheme = themeForState(state?.theme)
 
   useEffect(() => {
     saveProfile(profile)

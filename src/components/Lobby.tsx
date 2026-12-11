@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import type { GameId, PartyState, Profile } from '../types'
 import { GAMES, type GameMeta } from '../games'
-import { THEMES, seasonalThemeFor, themeById, type ThemeId } from '../lib/themes'
+import { themeForState, type ThemeId } from '../lib/themes'
 import { cn } from '../lib/utils'
 import { AvatarPicker, PlayerAvatar } from './Avatar'
 import { ConfirmDialog } from './ConfirmDialog'
 import { GameIcon } from './GameIcon'
+import { ThemePicker } from './ThemePicker'
 import { useToast } from './Toast'
 import {
   Activity,
@@ -69,7 +70,7 @@ export function Lobby({
   const bots = state.players.filter((p) => p.isBot)
   const humans = state.players.length - bots.length
   const count = state.players.length
-  const theme = themeById(state.theme ?? seasonalThemeFor(new Date()))
+  const theme = themeForState(state.theme)
 
   const selectGame = (game: GameMeta) => {
     if (!isHost) {
@@ -344,41 +345,7 @@ export function Lobby({
               <SlidersHorizontal className="h-4 w-4 text-slate-500" />
             </div>
             <div className="mt-3 space-y-4">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label mb-0">Theme</span>
-                  <span className="text-[11px] font-bold text-amber">
-                    {theme.emoji} {theme.name}
-                  </span>
-                </div>
-                <div className="mt-2 grid grid-cols-4 gap-1 rounded-2xl border border-white/10 bg-ink/50 p-1">
-                  {THEMES.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      disabled={!isHost}
-                      onClick={() => onSetTheme(item.id)}
-                      aria-pressed={item.id === theme.id}
-                      title={item.tagline}
-                      className={cn(
-                        'rounded-xl px-1 py-2 text-[10px] font-bold transition',
-                        item.id === theme.id ? 'bg-amber text-ink' : 'text-slate-400 hover:text-white',
-                        !isHost && 'cursor-not-allowed opacity-60',
-                      )}
-                    >
-                      <span className="block text-base leading-none" aria-hidden="true">
-                        {item.emoji}
-                      </span>
-                      <span className="mt-1 block truncate">{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">
-                  {isHost
-                    ? 'Seasonal by default. Pick any mood for the room.'
-                    : 'The host sets the room mood for everyone.'}
-                </p>
-              </div>
+              <ThemePicker theme={theme} isHost={isHost} onSetTheme={onSetTheme} />
               <div>
                 <span className="label">Phase timer</span>
                 <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-ink/50 p-1">

@@ -15,6 +15,18 @@
   --glow-3: 52 211 153;
 }
 
+[data-theme='winter'] {
+  --ink: 8 19 36;
+  --panel: 18 34 53;
+  --panel2: 28 50 74;
+  --coral: 125 211 252;
+  --amber: 226 232 240;
+  --mint: 94 234 212;
+  --glow-1: 56 189 248;
+  --glow-2: 165 180 252;
+  --glow-3: 226 232 240;
+}
+
 [data-theme='halloween'] {
   --ink: 18 12 26;
   --panel: 34 24 44;
@@ -113,7 +125,6 @@ body {
     radial-gradient(40rem 40rem at 50% 120%, rgb(var(--glow-3) / 0.1), transparent 62%);
   background-attachment: fixed;
   overscroll-behavior-y: none;
-  transition: background-color 300ms ease;
 }
 
 ::selection {
