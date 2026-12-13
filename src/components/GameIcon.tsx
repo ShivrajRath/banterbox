@@ -1,20 +1,172 @@
-import { BookOpen, HelpCircle, Music, Palette, Pencil, Smile } from 'lucide-react'
 import type { GameMeta } from '../games'
 import { cn } from '../lib/utils'
 
-const ICONS = {
-  help: HelpCircle,
-  pencil: Pencil,
-  smile: Smile,
-  book: BookOpen,
-  palette: Palette,
-  music: Music,
+type IconKey = GameMeta['icon']
+
+/** Each game gets its own silhouette, so the tiles differ from far away. */
+const SHAPES: Record<IconKey, string> = {
+  help: 'rounded-[0.9rem]',
+  pencil: 'rounded-[1.1rem] -rotate-[8deg]',
+  smile: 'rounded-full',
+  book: 'rounded-tl-[0.35rem] rounded-tr-[1.15rem] rounded-br-[0.7rem] rounded-bl-[0.35rem]',
+  palette: 'rounded-[0.35rem]',
+  music: 'rounded-[0.55rem]',
+}
+
+const SIZES = {
+  sm: { tile: 'h-9 w-9', pad: 'p-[12%]' },
+  md: { tile: 'h-11 w-11', pad: 'p-[12%]' },
+  lg: { tile: 'h-14 w-14', pad: 'p-[11%]' },
 } as const
 
-/**
- * An animated game emblem: a soft glow, a slow dashed orbit and a moving mark.
- * The motion is CSS only, and it stops for players who ask for reduced motion.
- */
+/** Mix an accent colour with the dark ink, so the mark reads on a pale tile. */
+function deepTone(hex: string, mix = 0.55): string {
+  const raw = hex.replace('#', '')
+  const full = raw.length === 3 ? raw.split('').map((part) => part + part).join('') : raw
+  const value = Number.parseInt(full, 16)
+  if (Number.isNaN(value)) return '#0f172a'
+  const channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+  const ink = [15, 23, 42]
+  const mixed = channels.map((channel, index) => Math.round(channel * (1 - mix) + ink[index] * mix))
+  return `rgb(${mixed[0]} ${mixed[1]} ${mixed[2]})`
+}
+
+function Motif({ icon }: { icon: IconKey }) {
+  switch (icon) {
+    case 'help':
+      return (
+        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
+          <g
+            className="g-quiz-mark"
+            stroke="currentColor"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M17.6 17.4c0-4 2.8-6.9 6.5-6.9s6.4 2.7 6.4 6.4c0 3.2-2.1 4.6-4.2 6.2-1.6 1.3-2.4 2.3-2.4 4.1" />
+          </g>
+          <circle className="g-quiz-dot" cx="24" cy="32.4" r="2.2" fill="currentColor" />
+          {[0, 1, 2, 3].map((index) => (
+            <rect
+              key={index}
+              className="g-pip"
+              x={13.4 + index * 5.8}
+              y={39.5}
+              width="4.2"
+              height="4.2"
+              rx="1.3"
+              fill="currentColor"
+              style={{ animationDelay: `${index * 0.45}s` }}
+            />
+          ))}
+        </svg>
+      )
+    case 'pencil':
+      return (
+        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
+          <path
+            className="g-pencil"
+            d="M14.5 30.4 17.6 21 30 11.6l4.4 5.5L22 27.4l-7.5 3Z"
+            fill="currentColor"
+          />
+          <path d="M29.6 12.4 34 17.9" stroke="#fff" strokeOpacity=".65" strokeWidth="1.7" strokeLinecap="round" />
+          <path
+            className="g-squiggle"
+            d="M10 39.6c3.4-4.6 5.8 4.6 9.3 0s5.8 4.6 9.3 0 5.8 4.6 9.3 0"
+            stroke="currentColor"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            strokeDasharray="70"
+          />
+        </svg>
+      )
+    case 'smile':
+      return (
+        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
+          <circle cx="24" cy="24" r="14" stroke="currentColor" strokeWidth="2.8" />
+          <ellipse className="g-eye" cx="19.4" cy="21.4" rx="2.2" ry="2.7" fill="currentColor" />
+          <ellipse
+            className="g-eye"
+            cx="28.6"
+            cy="21.4"
+            rx="2.2"
+            ry="2.7"
+            fill="currentColor"
+            style={{ animationDelay: '0.08s' }}
+          />
+          <path d="M18.4 28c2 3.1 3.9 4.4 5.6 4.4s3.6-1.3 5.6-4.4" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+        </svg>
+      )
+    case 'book':
+      return (
+        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
+          <path
+            d="M13 9.5h14.5L36 18v20.5H13z"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <path className="g-fold" d="M27.5 9.5V18H36" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+          {[0, 1, 2].map((index) => (
+            <path
+              key={index}
+              className="g-paper-line"
+              d={`M17.5 ${23.5 + index * 5.6}h11`}
+              stroke="currentColor"
+              strokeWidth="2.3"
+              strokeLinecap="round"
+              style={{ animationDelay: `${index * 0.4}s` }}
+            />
+          ))}
+        </svg>
+      )
+    case 'palette':
+      return (
+        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
+          {[
+            [9, 9],
+            [24.5, 9],
+            [9, 24.5],
+            [24.5, 24.5],
+          ].map(([x, y], index) => (
+            <rect
+              key={`${x}-${y}`}
+              className="g-mural"
+              x={x}
+              y={y}
+              width="14.5"
+              height="14.5"
+              rx="2.6"
+              fill="currentColor"
+              style={{ animationDelay: `${index * 0.34}s` }}
+            />
+          ))}
+          <path d="M24 5.5v37M5.5 24h37" stroke="currentColor" strokeOpacity=".4" strokeWidth="1.5" strokeDasharray="2 4" />
+        </svg>
+      )
+    case 'music':
+      return (
+        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
+          <circle cx="24" cy="24" r="15.5" stroke="currentColor" strokeWidth="1.8" strokeOpacity=".45" />
+          {[0, 1, 2, 3].map((index) => (
+            <rect
+              key={index}
+              className="g-bar"
+              x={11.5 + index * 7.2}
+              y={16}
+              width="4.6"
+              height="16"
+              rx="2.3"
+              fill="currentColor"
+              style={{ animationDelay: `${index * 0.16}s` }}
+            />
+          ))}
+        </svg>
+      )
+  }
+}
+
+/** An animated game emblem: its own shape, texture and moving motif. */
 export function GameIcon({
   game,
   size = 'md',
@@ -24,46 +176,28 @@ export function GameIcon({
   size?: 'sm' | 'md' | 'lg'
   className?: string
 }) {
-  const Icon = ICONS[game.icon]
+  const dims = SIZES[size]
+  const ink = deepTone(game.accent)
   return (
     <span
       data-icon={game.icon}
       className={cn(
-        'game-icon flex shrink-0 items-center justify-center rounded-2xl border',
-        size === 'sm' && 'h-9 w-9',
-        size === 'md' && 'h-11 w-11',
-        size === 'lg' && 'h-14 w-14 rounded-3xl',
+        'game-tile flex shrink-0 items-center justify-center border',
+        game.icon === 'music' && 'tile-octagon',
+        SHAPES[game.icon],
+        dims.tile,
         className,
       )}
       style={{
-        color: game.accent,
-        background: `linear-gradient(145deg, ${game.accent}30, ${game.accent}0f 58%, #ffffff)`,
-        borderColor: `${game.accent}45`,
+        color: ink,
+        background: `linear-gradient(150deg, ${game.accent}5c, ${game.accent}1f 58%, #ffffff)`,
+        borderColor: `${game.accent}80`,
       }}
       aria-hidden="true"
     >
-      <span className="game-icon-glow" style={{ background: game.accent }} />
-      <svg className="game-icon-ring" viewBox="0 0 48 48" fill="none">
-        <circle
-          cx="24"
-          cy="24"
-          r="17"
-          stroke={`${game.accent}66`}
-          strokeWidth="1.4"
-          strokeDasharray="3 7"
-          strokeLinecap="round"
-        />
-      </svg>
-      <Icon
-        className={cn('game-icon-mark', size === 'lg' ? 'h-7 w-7' : size === 'md' ? 'h-5 w-5' : 'h-4 w-4')}
-        strokeWidth={2.3}
-      />
-      {size !== 'sm' ? (
-        <>
-          <span className="game-icon-spark" style={{ top: '16%', right: '18%' }} />
-          <span className="game-icon-spark" style={{ bottom: '18%', left: '20%', animationDelay: '1.1s' }} />
-        </>
-      ) : null}
+      <span className={cn('relative block h-full w-full drop-shadow-[0_1px_0_rgba(255,255,255,.6)]', dims.pad)}>
+        <Motif icon={game.icon} />
+      </span>
     </span>
   )
 }

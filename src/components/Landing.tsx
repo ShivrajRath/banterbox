@@ -146,7 +146,7 @@ export function Landing({
                 key={game.id}
                 className="rounded-2xl border border-slate-900/10 bg-slate-900/[0.035] p-2.5 transition hover:border-slate-900/20 hover:bg-slate-900/[0.06]"
               >
-                <GameIcon game={game} size="sm" />
+                <GameIcon game={game} size="md" />
                 <p className="mt-2 text-[11px] font-bold leading-tight text-slate-800">{game.name}</p>
               </div>
             ))}

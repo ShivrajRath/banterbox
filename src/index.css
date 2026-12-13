@@ -319,121 +319,215 @@ input[type='range'].range:disabled {
   animation: wiggle 0.6s ease-in-out infinite;
 }
 
-/* Animated game emblems */
-.game-icon {
+/* Animated game emblems. Each game has its own shape, texture and motif. */
+.game-tile {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
 
-.game-icon-glow {
-  position: absolute;
-  inset: -45%;
-  border-radius: 999px;
-  opacity: 0.3;
-  filter: blur(12px);
-  animation: gameGlow 4.2s ease-in-out infinite;
-}
-
-.game-icon-ring {
+.game-tile::before {
+  content: '';
   position: absolute;
   inset: 0;
-  height: 100%;
-  width: 100%;
+  opacity: 0.2;
+  pointer-events: none;
+  animation: tileDrift 16s linear infinite;
 }
 
-.game-icon-ring circle {
-  transform-origin: 24px 24px;
-  animation: gameSpin 10s linear infinite;
+.tile-octagon {
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
 }
 
-.game-icon-mark {
-  position: relative;
-  animation: gameFloat 3.4s ease-in-out infinite;
-  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.18));
+.game-tile[data-icon='help']::before {
+  background-image: repeating-linear-gradient(135deg, currentColor 0 1.6px, transparent 1.6px 7px);
 }
 
-.game-icon[data-icon='pencil'] .game-icon-mark {
-  animation: gameWiggle 2.6s ease-in-out infinite;
+.game-tile[data-icon='pencil']::before {
+  background-image: radial-gradient(currentColor 1.2px, transparent 1.4px);
+  background-size: 8px 8px;
 }
 
-.game-icon[data-icon='smile'] .game-icon-mark {
-  animation: gameBounce 2.2s ease-in-out infinite;
+.game-tile[data-icon='smile']::before {
+  background-image: radial-gradient(currentColor 1.6px, transparent 1.8px);
+  background-size: 11px 11px;
 }
 
-.game-icon[data-icon='help'] .game-icon-mark {
-  animation: gameBounce 2.9s ease-in-out infinite;
+.game-tile[data-icon='book']::before {
+  background-image: repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 7px);
 }
 
-.game-icon-spark {
-  position: absolute;
-  height: 4px;
-  width: 4px;
-  border-radius: 999px;
-  background: currentColor;
-  animation: gameSpark 2.6s ease-in-out infinite;
+.game-tile[data-icon='palette']::before {
+  background-image: conic-gradient(currentColor 25%, transparent 0 50%, currentColor 0 75%, transparent 0);
+  background-size: 9px 9px;
 }
 
-@keyframes gameGlow {
-  0%,
-  100% {
-    opacity: 0.24;
-    transform: scale(1);
+.game-tile[data-icon='music']::before {
+  background-image: repeating-radial-gradient(circle at 50% 50%, currentColor 0 1px, transparent 1px 7px);
+}
+
+@keyframes tileDrift {
+  from {
+    background-position: 0 0;
   }
-  50% {
-    opacity: 0.5;
-    transform: scale(1.16);
-  }
-}
-
-@keyframes gameSpin {
   to {
-    transform: rotate(360deg);
+    background-position: 24px 24px;
   }
 }
 
-@keyframes gameFloat {
+/* Quiz Rush: the question mark tips, and the answer pips flash in turn. */
+.g-quiz-mark {
+  transform-box: fill-box;
+  transform-origin: 50% 75%;
+  animation: quizTilt 4s ease-in-out infinite;
+}
+
+.g-quiz-dot {
+  animation: pipFlash 3s ease-in-out infinite;
+  animation-delay: 1.8s;
+}
+
+.g-pip {
+  animation: pipFlash 3s ease-in-out infinite;
+}
+
+@keyframes quizTilt {
   0%,
   100% {
-    transform: translateY(0);
+    transform: rotate(-5deg);
   }
   50% {
-    transform: translateY(-2.5px);
+    transform: rotate(5deg);
   }
 }
 
-@keyframes gameBounce {
+@keyframes pipFlash {
   0%,
   100% {
-    transform: translateY(0) scale(1);
+    opacity: 0.3;
   }
-  30% {
-    transform: translateY(-3px) scale(1.08);
-  }
-  60% {
-    transform: translateY(0) scale(0.98);
+  20% {
+    opacity: 1;
   }
 }
 
-@keyframes gameWiggle {
+/* Doodle Dash: the pencil nudges and the line draws itself. */
+.g-pencil {
+  transform-box: fill-box;
+  transform-origin: 80% 20%;
+  animation: pencilNudge 3.8s ease-in-out infinite;
+}
+
+.g-squiggle {
+  animation: squiggleDraw 3.8s ease-in-out infinite;
+}
+
+@keyframes pencilNudge {
   0%,
   100% {
-    transform: rotate(-7deg);
+    transform: translate(0, 0) rotate(0);
   }
   50% {
-    transform: rotate(7deg);
+    transform: translate(-1.5px, 1.5px) rotate(-4deg);
   }
 }
 
-@keyframes gameSpark {
+@keyframes squiggleDraw {
+  0% {
+    stroke-dashoffset: 70;
+  }
+  55%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Emoji Riddle: the face bounces and the eyes blink. */
+.g-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eyeBlink 4.4s ease-in-out infinite;
+}
+
+@keyframes eyeBlink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* Folded Tales: the page corner turns and the lines write on. */
+.g-fold {
+  transform-box: fill-box;
+  transform-origin: 85% 12%;
+  animation: foldTilt 4.6s ease-in-out infinite;
+}
+
+.g-paper-line {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: paperLine 4.2s ease-in-out infinite;
+}
+
+@keyframes foldTilt {
   0%,
   100% {
-    opacity: 0;
-    transform: scale(0.4);
+    transform: rotate(0);
   }
   50% {
-    opacity: 0.95;
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes paperLine {
+  0%,
+  100% {
+    transform: scaleX(0.35);
+    opacity: 0.5;
+  }
+  45% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+/* Patchwork Panorama: the tiles pop one after another. */
+.g-mural {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: muralPop 3.2s ease-in-out infinite;
+}
+
+@keyframes muralPop {
+  0%,
+  100% {
+    transform: scale(0.82);
+    opacity: 0.55;
+  }
+  35% {
     transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* BeatWeave: the equaliser bars bounce. */
+.g-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: equalize 1.2s ease-in-out infinite;
+}
+
+@keyframes equalize {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
   }
 }
 
