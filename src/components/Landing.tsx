@@ -111,7 +111,7 @@ export function Landing({
             </span>
           </h1>
           <p className="mt-5 max-w-xl text-balance text-base leading-relaxed text-slate-300 sm:text-lg">
-            Five fast, chaotic team-bonding games. One room code. Everyone plays in the browser — no accounts, no
+            Nine fast, chaotic team-bonding games. One room code. Everyone plays in the browser — no accounts, no
             downloads, no backend.
           </p>
 

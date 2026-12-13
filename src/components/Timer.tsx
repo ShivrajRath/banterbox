@@ -14,8 +14,9 @@ export function useNow(interval = 500): number {
 
 export function useCountdown(deadline: number | null, phaseStartedAt: number) {
   const now = useNow(500)
-  const remaining = deadline ? Math.max(0, deadline - now) : null
   const total = deadline ? Math.max(1, deadline - phaseStartedAt) : null
+  // Never show more time than the phase started with, even if the clock ticks before the render.
+  const remaining = deadline ? Math.max(0, Math.min(deadline - now, deadline - phaseStartedAt)) : null
   const seconds = remaining === null ? null : Math.ceil(remaining / 1000)
   const progress = total && remaining !== null ? Math.max(0, Math.min(1, remaining / total)) : 0
   return { now, remaining, seconds, progress }

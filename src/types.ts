@@ -20,7 +20,16 @@ export type Profile = {
   color: string
 }
 
-export type GameId = 'spectrum' | 'pitch' | 'alibi' | 'telephone' | 'auction'
+export type GameId =
+  | 'spectrum'
+  | 'pitch'
+  | 'alibi'
+  | 'telephone'
+  | 'auction'
+  | 'trivia'
+  | 'thisorthat'
+  | 'wordbomb'
+  | 'thinkalike'
 
 export type Phase = 'LOBBY' | 'INTRO' | 'INPUT' | 'VOTE' | 'GUESS' | 'REVEAL' | 'SCOREBOARD'
 
@@ -171,6 +180,78 @@ export type AuctionState = {
   stipend: Record<string, number>
 }
 
+export type TriviaQuestion = {
+  category: string
+  question: string
+  choices: string[]
+  answer: number
+}
+
+export type TriviaState = {
+  participants: string[]
+  questionIndex: number
+  usedQuestions: number[]
+  answers: Record<string, number>
+  answeredAt: Record<string, number>
+}
+
+export type ThisOrThatOption = {
+  label: string
+  emoji: string
+}
+
+export type ThisOrThatResult = {
+  a: number
+  b: number
+  winner: 0 | 1 | null
+  tie: boolean
+}
+
+export type ThisOrThatState = {
+  participants: string[]
+  pair: [number, number]
+  used: number[]
+  votes: Record<string, 0 | 1>
+  result: ThisOrThatResult | null
+}
+
+export type WordBombResult = {
+  playerId: string
+  word: string
+  valid: boolean
+  unique: boolean
+  longest: boolean
+  points: number
+}
+
+export type WordBombState = {
+  participants: string[]
+  combo: string
+  usedCombos: string[]
+  words: Record<string, string>
+  results: WordBombResult[] | null
+}
+
+export type ThinkAlikePrompt = {
+  prompt: string
+  answers: string[]
+}
+
+export type ThinkAlikeGroup = {
+  key: string
+  label: string
+  members: string[]
+  points: number
+}
+
+export type ThinkAlikeState = {
+  participants: string[]
+  promptIndex: number
+  usedPrompts: number[]
+  answers: Record<string, string>
+  groups: ThinkAlikeGroup[] | null
+}
+
 export type LogEntry = {
   id: string
   text: string
@@ -202,6 +283,10 @@ export type PartyState = {
   alibi: AlibiState | null
   telephone: TelephoneState | null
   auction: AuctionState | null
+  trivia: TriviaState | null
+  thisOrThat: ThisOrThatState | null
+  wordBomb: WordBombState | null
+  thinkAlike: ThinkAlikeState | null
 }
 
 export type PartyAction =
@@ -226,3 +311,7 @@ export type PartyAction =
   | { type: 'phoneGuess'; text: string }
   | { type: 'phoneStar'; chainId: string }
   | { type: 'auctionBet'; stance: AuctionStance; percent: number; bet: number }
+  | { type: 'triviaAnswer'; choice: number }
+  | { type: 'thisOrThatVote'; side: 0 | 1 }
+  | { type: 'wordBombWord'; text: string }
+  | { type: 'thinkAlikeAnswer'; text: string }

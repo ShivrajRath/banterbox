@@ -17,6 +17,10 @@ const STEPS: Record<GameId, string[]> = {
   alibi: ['Intro', 'Alibi', 'Vote', 'Reveal', 'Scores'],
   telephone: ['Intro', 'Phrase', 'Emoji', 'Decode', 'Reveal', 'Scores'],
   auction: ['Intro', 'Bets', 'Reveal', 'Scores'],
+  trivia: ['Intro', 'Question', 'Reveal', 'Scores'],
+  thisorthat: ['Intro', 'Vote', 'Reveal', 'Scores'],
+  wordbomb: ['Intro', 'Word', 'Reveal', 'Scores'],
+  thinkalike: ['Intro', 'Answer', 'Reveal', 'Scores'],
 }
 
 function activeStep(state: PartyState): number {
@@ -29,6 +33,16 @@ function activeStep(state: PartyState): number {
     return 5
   }
   if (state.gameId === 'auction') {
+    if (phase === 'INPUT') return 1
+    if (phase === 'REVEAL') return 2
+    return 3
+  }
+  if (state.gameId === 'thisorthat') {
+    if (phase === 'VOTE') return 1
+    if (phase === 'REVEAL') return 2
+    return 3
+  }
+  if (state.gameId === 'trivia' || state.gameId === 'wordbomb' || state.gameId === 'thinkalike') {
     if (phase === 'INPUT') return 1
     if (phase === 'REVEAL') return 2
     return 3
@@ -67,6 +81,22 @@ function phaseCopy(state: PartyState, amParticipant: boolean): string {
     return 'Decode the emojis into your best English guess.'
   }
   if (game === 'auction') return 'Pick a side, predict the room, and place a secret bet.'
+  if (game === 'trivia') {
+    if (state.phase === 'INPUT') return 'Pick one answer. Correct scores 3, and the fastest correct scores 2 more.'
+    return 'The right answer is out. Here is how the room voted.'
+  }
+  if (game === 'thisorthat') {
+    if (state.phase === 'VOTE') return 'Pick a side. Keep it secret, then lock it in.'
+    return 'The room has voted. The winning side takes the points and stays for the next round.'
+  }
+  if (game === 'wordbomb') {
+    if (state.phase === 'INPUT') return 'Type one real word with both letters, in order, before the bomb goes off.'
+    return 'The bomb is defused. Here is every word and every point.'
+  }
+  if (game === 'thinkalike') {
+    if (state.phase === 'INPUT') return 'Write the answer you think most of the room will write.'
+    return 'Answers are grouped. Matches score, and the biggest group wins the round.'
+  }
   return ''
 }
 

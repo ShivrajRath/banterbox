@@ -9,7 +9,7 @@ export type GameMeta = {
   minutes: string
   accent: string
   minPlayers: number
-  icon: 'radio' | 'rocket' | 'search' | 'smile' | 'gavel'
+  icon: 'radio' | 'rocket' | 'search' | 'smile' | 'gavel' | 'help' | 'shuffle' | 'bomb' | 'brain'
 }
 
 export const GAMES: GameMeta[] = [
@@ -68,6 +68,50 @@ export const GAMES: GameMeta[] = [
     minPlayers: 2,
     icon: 'gavel',
   },
+  {
+    id: 'trivia',
+    name: 'Trivia Night',
+    tagline: 'One question, four answers, zero hiding.',
+    rules: 'Everyone answers the same multiple-choice question. Correct answers score, and speed wins more.',
+    players: '2–12 players',
+    minutes: '5–10 min',
+    accent: '#F472B6',
+    minPlayers: 2,
+    icon: 'help',
+  },
+  {
+    id: 'thisorthat',
+    name: 'This or That',
+    tagline: 'Two options. One room. No fence-sitting.',
+    rules: 'Pick one of two options. The side with more votes scores, and the winner faces a new challenger.',
+    players: '2–12 players',
+    minutes: '5 min',
+    accent: '#FB923C',
+    minPlayers: 2,
+    icon: 'shuffle',
+  },
+  {
+    id: 'wordbomb',
+    name: 'Word Bomb',
+    tagline: 'Type fast. The fuse is shorter than you think.',
+    rules: 'Everyone gets the same two letters and races to type one word that contains them.',
+    players: '2–12 players',
+    minutes: '5–8 min',
+    accent: '#A3E635',
+    minPlayers: 2,
+    icon: 'bomb',
+  },
+  {
+    id: 'thinkalike',
+    name: 'Think Alike',
+    tagline: 'Answer the way the room will.',
+    rules: 'A prompt appears. Everyone writes one short answer and hopes the room thinks the same way.',
+    players: '3–12 players',
+    minutes: '8 min',
+    accent: '#60A5FA',
+    minPlayers: 3,
+    icon: 'brain',
+  },
 ]
 
 export const GAME_BY_ID = Object.fromEntries(GAMES.map((game) => [game.id, game])) as Record<GameId, GameMeta>
@@ -104,5 +148,31 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'Predict what percentage of the room will agree, then bet 10, 25, or 50 tokens.',
     'Within ±5% of the real number doubles your bet. An exact hit triples it. A miss loses the stake.',
     'Under 10 tokens at the start of a round? The house tops you back up to 10.',
+  ],
+  trivia: [
+    'One question with four answers. Everyone picks one, and nobody sees the picks yet.',
+    'A correct answer scores 3 points.',
+    'The fastest correct answer scores 2 more.',
+    'The reveal shows the right answer and how the room voted.',
+  ],
+  thisorthat: [
+    'Each round shows two options, like Coffee or Tea.',
+    'Everyone votes for one side. The votes stay secret until the reveal.',
+    'The side with more votes scores 2 points for everyone on it.',
+    'On a tie, every voter scores 1 point and the first option stays.',
+    'The winning option stays and meets a new challenger in the next round.',
+  ],
+  wordbomb: [
+    'Each round shows two letters, like TH.',
+    'Type one English word with those letters in that order, before the bomb goes off. For example: bath.',
+    'A valid word scores 3 points.',
+    'A word that nobody else found scores 2 more, and the longest word scores 2 more.',
+    'Nonsense does not score. The room sees every word at the reveal.',
+  ],
+  thinkalike: [
+    'A prompt appears, like “Name a pizza topping.”',
+    'Everyone writes one short answer and keeps it secret until the reveal.',
+    'Answers that match are grouped together. Each match is worth 1 point, up to 3.',
+    'An answer that nobody else gave scores nothing. Safe, but sad.',
   ],
 }

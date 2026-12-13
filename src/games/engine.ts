@@ -17,10 +17,33 @@ import type {
   SpectrumState,
   TelephoneChain,
   TelephoneState,
+  ThinkAlikeGroup,
+  ThinkAlikeState,
+  ThisOrThatState,
+  TriviaState,
+  WordBombResult,
+  WordBombState,
 } from '../types'
-import { ALIBI_CARDS, HOT_TAKES, PITCH_CONSTRAINTS, PITCH_PRODUCTS, SPECTRUM_PAIRS } from './decks'
+import {
+  ALIBI_CARDS,
+  HOT_TAKES,
+  PITCH_CONSTRAINTS,
+  PITCH_PRODUCTS,
+  SPECTRUM_PAIRS,
+  THINK_ALIKE_PROMPTS,
+  THIS_OR_THAT,
+  TRIVIA_QUESTIONS,
+  WORD_BOMB_COMBOS,
+} from './decks'
 import { emojiCount, hashString, shuffle } from '../lib/utils'
 import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
+import {
+  DEFAULT_TIMER_SECONDS,
+  PHASE_TIMER_OPTIONS,
+  PHONE_CHAIN_REVEAL_MS,
+  TELEPHONE_REVEAL_SECONDS,
+  type PhaseTimerSeconds,
+} from './timers'
 
 export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 12
@@ -48,6 +71,14 @@ export function gameParticipants(state: PartyState): string[] {
       return state.telephone?.participants ?? []
     case 'auction':
       return state.auction?.participants ?? []
+    case 'trivia':
+      return state.trivia?.participants ?? []
+    case 'thisorthat':
+      return state.thisOrThat?.participants ?? []
+    case 'wordbomb':
+      return state.wordBomb?.participants ?? []
+    case 'thinkalike':
+      return state.thinkAlike?.participants ?? []
     default:
       return []
   }
@@ -102,6 +133,10 @@ function resetGameFields(state: PartyState): PartyState {
     alibi: null,
     telephone: null,
     auction: null,
+    trivia: null,
+    thisOrThat: null,
+    wordBomb: null,
+    thinkAlike: null,
   }
 }
 
@@ -127,7 +162,7 @@ export function createInitialState(
     theme: seasonalThemeFor(new Date(now)),
     createdAt: now,
     updatedAt: now,
-    timerSeconds: 120,
+    timerSeconds: DEFAULT_TIMER_SECONDS,
     rounds: 5,
     players: [host],
     scoreMemory: {},
@@ -143,6 +178,10 @@ export function createInitialState(
     alibi: null,
     telephone: null,
     auction: null,
+    trivia: null,
+    thisOrThat: null,
+    wordBomb: null,
+    thinkAlike: null,
   }
 }
 
@@ -381,9 +420,104 @@ function setupAuction(state: PartyState, now: number, previousTakes: number[]): 
   }
 }
 
+function setupTrivia(state: PartyState, now: number, previous: number[]): PartyState {
+  const draw = drawIndexes(TRIVIA_QUESTIONS.length, 1, previous)
+  const question = TRIVIA_QUESTIONS[draw.indexes[0]]
+  const trivia: TriviaState = {
+    participants: state.players.map((p) => p.id),
+    questionIndex: draw.indexes[0],
+    usedQuestions: draw.used,
+    answers: {},
+    answeredAt: {},
+  }
+  return {
+    ...state,
+    trivia,
+    log: addLog(
+      state,
+      `Round ${state.round}: ${question?.category ?? 'Trivia'} question. Four answers, one is right.`,
+      'info',
+      now,
+    ),
+  }
+}
+
+function setupThisOrThat(
+  state: PartyState,
+  now: number,
+  previous: number[],
+  carry: number | null,
+): PartyState {
+  let used = previous
+  let champion = carry
+  if (champion === null) {
+    const draw = drawIndexes(THIS_OR_THAT.length, 1, used)
+    used = draw.used
+    champion = draw.indexes[0]
+  }
+  const challengerDraw = drawIndexes(THIS_OR_THAT.length, 1, used)
+  used = challengerDraw.used
+  const challenger = challengerDraw.indexes[0]
+  const thisOrThat: ThisOrThatState = {
+    participants: state.players.map((p) => p.id),
+    pair: [champion, challenger],
+    used,
+    votes: {},
+    result: null,
+  }
+  const left = THIS_OR_THAT[champion]?.label ?? 'Option A'
+  const right = THIS_OR_THAT[challenger]?.label ?? 'Option B'
+  return {
+    ...state,
+    thisOrThat,
+    log: addLog(state, `Round ${state.round}: ${left} or ${right}?`, 'info', now),
+  }
+}
+
+function setupWordBomb(state: PartyState, now: number, previous: string[]): PartyState {
+  const available = WORD_BOMB_COMBOS.filter((combo) => !previous.includes(combo))
+  const pool = available.length ? available : WORD_BOMB_COMBOS
+  const combo = pool[chooseCardIndex(pool.length, state.round + 2, state.roomCode)]
+  const wordBomb: WordBombState = {
+    participants: state.players.map((p) => p.id),
+    combo,
+    usedCombos: [...previous, combo],
+    words: {},
+    results: null,
+  }
+  return {
+    ...state,
+    wordBomb,
+    log: addLog(state, `Round ${state.round}: the bomb shows ${combo}. Type a word before it blows.`, 'info', now),
+  }
+}
+
+function setupThinkAlike(state: PartyState, now: number, previous: number[]): PartyState {
+  const draw = drawIndexes(THINK_ALIKE_PROMPTS.length, 1, previous)
+  const prompt = THINK_ALIKE_PROMPTS[draw.indexes[0]]
+  const thinkAlike: ThinkAlikeState = {
+    participants: state.players.map((p) => p.id),
+    promptIndex: draw.indexes[0],
+    usedPrompts: draw.used,
+    answers: {},
+    groups: null,
+  }
+  return {
+    ...state,
+    thinkAlike,
+    log: addLog(state, `Round ${state.round}: ${prompt?.prompt ?? 'A think-alike prompt.'}`, 'info', now),
+  }
+}
+
 function beginRound(state: PartyState, now: number): PartyState {
   const round = state.round + 1
   const previousTakes = state.auction?.usedTakes ?? []
+  const previousQuestions = state.trivia?.usedQuestions ?? []
+  const previousPrompts = state.thinkAlike?.usedPrompts ?? []
+  const previousCombos = state.wordBomb?.usedCombos ?? []
+  const previousPairs = state.thisOrThat?.used ?? []
+  const previousResult = state.thisOrThat?.result ?? null
+  const carry = previousResult ? (state.thisOrThat?.pair[previousResult.winner ?? 0] ?? null) : null
   let next: PartyState = {
     ...resetGameFields(state),
     round,
@@ -395,6 +529,10 @@ function beginRound(state: PartyState, now: number): PartyState {
   if (state.gameId === 'alibi') next = setupAlibi(next, now)
   if (state.gameId === 'telephone') next = setupTelephone(next, now)
   if (state.gameId === 'auction') next = setupAuction(next, now, previousTakes)
+  if (state.gameId === 'trivia') next = setupTrivia(next, now, previousQuestions)
+  if (state.gameId === 'thisorthat') next = setupThisOrThat(next, now, previousPairs, carry)
+  if (state.gameId === 'wordbomb') next = setupWordBomb(next, now, previousCombos)
+  if (state.gameId === 'thinkalike') next = setupThinkAlike(next, now, previousPrompts)
   return enter(next, 'INTRO', introSeconds(state.gameId ?? 'spectrum'), now)
 }
 
@@ -424,6 +562,10 @@ export const GAME_LABELS: Record<GameId, string> = {
   alibi: 'Alibi Detective',
   telephone: 'Emoji Telephone',
   auction: 'Hot Take Auction',
+  trivia: 'Trivia Night',
+  thisorthat: 'This or That',
+  wordbomb: 'Word Bomb',
+  thinkalike: 'Think Alike',
 }
 
 export function backToLobby(state: PartyState, now = Date.now()): PartyState {
@@ -450,6 +592,8 @@ function beginInput(state: PartyState, now: number): PartyState {
       return enter(state, 'INPUT', state.timerSeconds, now)
     case 'telephone':
       return enter(state, 'INPUT', state.timerSeconds, now)
+    case 'thisorthat':
+      return enter(state, 'VOTE', state.timerSeconds, now)
     default:
       return enter(state, 'INPUT', state.timerSeconds, now)
   }
@@ -689,6 +833,172 @@ function finishAuction(state: PartyState, now: number): PartyState {
   )
 }
 
+function finishTrivia(state: PartyState, now: number): PartyState {
+  const st = state.trivia
+  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
+  const question = TRIVIA_QUESTIONS[st.questionIndex]
+  if (!question) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
+  const correct = Object.entries(st.answers).filter(([, choice]) => choice === question.answer)
+  // One speed bonus only. If two answers land in the same tick, the first one received wins it.
+  const fastestId = correct.reduce<string | null>((best, [id]) => {
+    if (best === null) return id
+    const at = st.answeredAt[id] ?? Number.MAX_SAFE_INTEGER
+    const bestAt = st.answeredAt[best] ?? Number.MAX_SAFE_INTEGER
+    return at < bestAt ? id : best
+  }, null)
+  const points: Record<string, number> = {}
+  for (const [id] of correct) {
+    points[id] = 3 + (id === fastestId ? 2 : 0)
+  }
+  const next = addPoints(state, points)
+  return enter(
+    {
+      ...next,
+      log: addLog(
+        next,
+        correct.length
+          ? `Round ${state.round}: ${correct.length} of ${st.participants.length} got “${question.choices[question.answer]}”.`
+          : `Round ${state.round}: nobody got “${question.choices[question.answer]}”. Bold room.`,
+        correct.length ? 'good' : 'note',
+        now,
+      ),
+    },
+    'REVEAL',
+    REVEAL_SECONDS + 4,
+    now,
+  )
+}
+
+function finishThisOrThat(state: PartyState, now: number): PartyState {
+  const st = state.thisOrThat
+  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
+  const entries = Object.entries(st.votes)
+  const a = entries.filter(([, side]) => side === 0).length
+  const b = entries.length - a
+  const tie = a === b
+  const winner: 0 | 1 | null = tie ? null : a > b ? 0 : 1
+  const points: Record<string, number> = {}
+  for (const [id, side] of entries) {
+    if (tie) points[id] = 1
+    else if (side === winner) points[id] = 2
+  }
+  const next = addPoints(state, points)
+  const left = THIS_OR_THAT[st.pair[0]]?.label ?? 'Option A'
+  const right = THIS_OR_THAT[st.pair[1]]?.label ?? 'Option B'
+  return enter(
+    {
+      ...next,
+      thisOrThat: { ...st, result: { a, b, winner, tie } },
+      log: addLog(
+        next,
+        entries.length
+          ? tie
+            ? `${left} and ${right} split the room ${a}–${b}. Everyone scores 1.`
+            : `${winner === 0 ? left : right} wins ${Math.max(a, b)}–${Math.min(a, b)}.`
+          : 'Nobody voted. The options feel unseen.',
+        entries.length ? 'note' : 'info',
+        now,
+      ),
+    },
+    'REVEAL',
+    REVEAL_SECONDS,
+    now,
+  )
+}
+
+function finishWordBomb(state: PartyState, now: number): PartyState {
+  const st = state.wordBomb
+  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
+  const rows = st.participants.map((playerId) => {
+    const word = normalizeWord(st.words[playerId] ?? '')
+    return { playerId, word, valid: wordBombValid(word, st.combo) }
+  })
+  const counts = new Map<string, number>()
+  for (const row of rows) {
+    if (!row.valid) continue
+    counts.set(row.word, (counts.get(row.word) ?? 0) + 1)
+  }
+  const validRows = rows.filter((row) => row.valid)
+  const longest = validRows.length ? Math.max(...validRows.map((row) => row.word.length)) : 0
+  const points: Record<string, number> = {}
+  const results: WordBombResult[] = rows.map((row) => {
+    const unique = row.valid && (counts.get(row.word) ?? 0) === 1
+    const longestWord = row.valid && longest >= 3 && row.word.length === longest
+    const rowPoints = row.valid ? 3 + (unique ? 2 : 0) + (longestWord ? 2 : 0) : 0
+    if (rowPoints) points[row.playerId] = rowPoints
+    return { playerId: row.playerId, word: row.word, valid: row.valid, unique, longest: longestWord, points: rowPoints }
+  })
+  const next = addPoints(state, points)
+  const best = results.filter((result) => result.longest).map((result) => result.word)[0]
+  return enter(
+    {
+      ...next,
+      wordBomb: { ...st, results },
+      log: addLog(
+        next,
+        validRows.length
+          ? `Bomb defused with ${validRows.length} valid word${validRows.length === 1 ? '' : 's'}. Longest: ${best ?? '—'}.`
+          : `The bomb showed ${st.combo} and nobody typed a word. The bomb wins.`,
+        validRows.length ? 'good' : 'note',
+        now,
+      ),
+    },
+    'REVEAL',
+    REVEAL_SECONDS,
+    now,
+  )
+}
+
+function finishThinkAlike(state: PartyState, now: number): PartyState {
+  const st = state.thinkAlike
+  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
+  const grouped = new Map<string, { label: string; members: string[] }>()
+  for (const id of st.participants) {
+    const raw = (st.answers[id] ?? '').trim()
+    const key = thinkAlikeKey(raw)
+    if (!key) continue
+    const existing = grouped.get(key)
+    if (existing) {
+      existing.members.push(id)
+      continue
+    }
+    grouped.set(key, { label: raw, members: [id] })
+  }
+  const groups: ThinkAlikeGroup[] = [...grouped.entries()]
+    .map(([key, group]) => ({
+      key,
+      label: group.label,
+      members: group.members,
+      points: group.members.length > 1 ? Math.min(3, group.members.length - 1) : 0,
+    }))
+    .sort((a, b) => b.members.length - a.members.length || a.label.localeCompare(b.label))
+  const points: Record<string, number> = {}
+  for (const group of groups) {
+    if (!group.points) continue
+    for (const member of group.members) points[member] = group.points
+  }
+  const next = addPoints(state, points)
+  const biggest = groups[0]
+  const matched = groups.filter((group) => group.points > 0).reduce((total, group) => total + group.members.length, 0)
+  return enter(
+    {
+      ...next,
+      thinkAlike: { ...st, groups },
+      log: addLog(
+        next,
+        biggest && biggest.members.length > 1
+          ? `“${biggest.label}” brought ${biggest.members.length} players together. ${matched} of ${st.participants.length} scored.`
+          : 'Nobody thought alike. Everybody thought alone.',
+        matched ? 'good' : 'note',
+        now,
+      ),
+    },
+    'REVEAL',
+    REVEAL_SECONDS + 4,
+    now,
+  )
+}
+
 export function advancePhase(state: PartyState, now = Date.now()): PartyState {
   const game = state.gameId
   if (!game) return state
@@ -778,7 +1088,7 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
     }
     if (state.phase === 'GUESS') {
       const filled = fillPhoneFallbacks(state, now)
-      return enter({ ...filled.state, telephone: { ...filled.st, step: 3 } }, 'REVEAL', 20, now)
+      return enter({ ...filled.state, telephone: { ...filled.st, step: 3 } }, 'REVEAL', TELEPHONE_REVEAL_SECONDS, now)
     }
     if (state.phase === 'REVEAL') {
       const scored = scorePhoneStars(state, now)
@@ -788,6 +1098,34 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
 
   if (game === 'auction') {
     if (state.phase === 'INPUT') return finishAuction(state, now)
+    if (state.phase === 'REVEAL') {
+      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+    }
+  }
+
+  if (game === 'trivia') {
+    if (state.phase === 'INPUT') return finishTrivia(state, now)
+    if (state.phase === 'REVEAL') {
+      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+    }
+  }
+
+  if (game === 'thisorthat') {
+    if (state.phase === 'VOTE') return finishThisOrThat(state, now)
+    if (state.phase === 'REVEAL') {
+      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+    }
+  }
+
+  if (game === 'wordbomb') {
+    if (state.phase === 'INPUT') return finishWordBomb(state, now)
+    if (state.phase === 'REVEAL') {
+      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+    }
+  }
+
+  if (game === 'thinkalike') {
+    if (state.phase === 'INPUT') return finishThinkAlike(state, now)
     if (state.phase === 'REVEAL') {
       return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
     }
@@ -844,6 +1182,18 @@ function isReady(state: PartyState): boolean {
   if (game === 'auction' && state.phase === 'INPUT' && state.auction) {
     return current.every((id) => state.auction?.bets[id] !== undefined)
   }
+  if (game === 'trivia' && state.phase === 'INPUT' && state.trivia) {
+    return current.every((id) => state.trivia?.answers[id] !== undefined)
+  }
+  if (game === 'thisorthat' && state.phase === 'VOTE' && state.thisOrThat) {
+    return current.every((id) => state.thisOrThat?.votes[id] !== undefined)
+  }
+  if (game === 'wordbomb' && state.phase === 'INPUT' && state.wordBomb) {
+    return current.every((id) => state.wordBomb?.words[id] !== undefined)
+  }
+  if (game === 'thinkalike' && state.phase === 'INPUT' && state.thinkAlike) {
+    return current.every((id) => state.thinkAlike?.answers[id] !== undefined)
+  }
   return false
 }
 
@@ -854,7 +1204,7 @@ export function tick(state: PartyState, now = Date.now()): PartyState {
   if (now - state.phaseStartedAt >= EARLY_ADVANCE_MS && isReady(state)) {
     if (state.gameId === 'telephone' && state.phase === 'REVEAL' && state.telephone) {
       // Chains reveal one at a time. Give the room time to see and read all of them.
-      const readTime = Math.max(PHONE_READ_MS, state.telephone.chains.length * 1800 + 6000)
+      const readTime = Math.max(PHONE_READ_MS, state.telephone.chains.length * PHONE_CHAIN_REVEAL_MS + 6000)
       if (now - state.phaseStartedAt < readTime) return state
     }
     return advancePhase(state, now)
@@ -884,7 +1234,9 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
 
   if (action.type === 'config') {
     if (state.phase !== 'LOBBY') return state
-    const timerSeconds = [90, 120, 180].includes(action.timerSeconds) ? action.timerSeconds : state.timerSeconds
+    const timerSeconds = PHASE_TIMER_OPTIONS.includes(action.timerSeconds as PhaseTimerSeconds)
+      ? action.timerSeconds
+      : state.timerSeconds
     const rounds = [3, 5, 7].includes(action.rounds) ? action.rounds : state.rounds
     return stamp({ ...state, timerSeconds, rounds }, now)
   }
@@ -1162,9 +1514,82 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
       )
       return isReady(next) ? advancePhase(next, now) : next
     }
+    case 'triviaAnswer': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'trivia' || !state.trivia) return state
+      const st = state.trivia
+      if (!st.participants.includes(actorId)) return state
+      if (st.answers[actorId] !== undefined) return state
+      const question = TRIVIA_QUESTIONS[st.questionIndex]
+      if (!question) return state
+      const choice = Math.round(action.choice)
+      if (!Number.isFinite(choice) || choice < 0 || choice >= question.choices.length) return state
+      const next = stamp(
+        {
+          ...state,
+          trivia: {
+            ...st,
+            answers: { ...st.answers, [actorId]: choice },
+            answeredAt: { ...st.answeredAt, [actorId]: now },
+          },
+        },
+        now,
+      )
+      return isReady(next) ? advancePhase(next, now) : next
+    }
+    case 'thisOrThatVote': {
+      if (state.phase !== 'VOTE' || state.gameId !== 'thisorthat' || !state.thisOrThat) return state
+      const st = state.thisOrThat
+      if (!st.participants.includes(actorId)) return state
+      if (st.votes[actorId] !== undefined) return state
+      const side: 0 | 1 = action.side === 1 ? 1 : 0
+      const next = stamp({ ...state, thisOrThat: { ...st, votes: { ...st.votes, [actorId]: side } } }, now)
+      return isReady(next) ? advancePhase(next, now) : next
+    }
+    case 'wordBombWord': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'wordbomb' || !state.wordBomb) return state
+      const st = state.wordBomb
+      if (!st.participants.includes(actorId)) return state
+      if (st.words[actorId] !== undefined) return state
+      const word = normalizeWord(action.text)
+      if (!wordBombValid(word, st.combo)) return state
+      const next = stamp({ ...state, wordBomb: { ...st, words: { ...st.words, [actorId]: word } } }, now)
+      return isReady(next) ? advancePhase(next, now) : next
+    }
+    case 'thinkAlikeAnswer': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'thinkalike' || !state.thinkAlike) return state
+      const st = state.thinkAlike
+      if (!st.participants.includes(actorId)) return state
+      if (st.answers[actorId] !== undefined) return state
+      const text = sanitizeText(action.text, 60)
+      if (text.length < 2) return state
+      const next = stamp({ ...state, thinkAlike: { ...st, answers: { ...st.answers, [actorId]: text } } }, now)
+      return isReady(next) ? advancePhase(next, now) : next
+    }
     default:
       return state
   }
+}
+
+/** Lowercase and drop anything that is not a letter. */
+export function normalizeWord(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z]/g, '')
+}
+
+/** A Word Bomb word needs at least 3 letters and the round combo, in order. */
+export function wordBombValid(word: string, combo: string): boolean {
+  if (word.length < 3) return false
+  return word.includes(combo.toLowerCase())
+}
+
+/** Answers that mean the same thing land on the same group key. */
+export function thinkAlikeKey(raw: string): string {
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\b(a|an|the|some)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return cleaned.replace(/s$/, '')
 }
 
 export function connectedPlayerIds(state: PartyState, online: (id: string) => boolean): string[] {

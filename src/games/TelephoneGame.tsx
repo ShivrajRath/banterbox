@@ -3,6 +3,7 @@ import { ArrowDown, Delete, Eye, Lock, RotateCcw, Send, Sparkles, Star } from 'l
 import type { PartyAction, PartyState, Player, TelephoneChain } from '../types'
 import { cn, emojiCount, emojiGraphemes, extractEmojis, shuffle } from '../lib/utils'
 import { PHONE_PHRASES } from './decks'
+import { PHONE_CHAIN_REVEAL_MS } from './timers'
 import { sfx } from '../lib/audio'
 import { burstConfetti } from '../lib/confetti'
 import { Avatar } from '../components/Avatar'
@@ -125,7 +126,7 @@ export function TelephoneGame({
         }
         return current + 1
       })
-    }, 1700)
+    }, PHONE_CHAIN_REVEAL_MS)
     return () => {
       if (revealTimer.current) window.clearInterval(revealTimer.current)
     }

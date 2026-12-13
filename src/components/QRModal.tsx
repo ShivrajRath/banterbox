@@ -39,7 +39,7 @@ export function QRModal({
     try {
       await navigator.share({
         title: 'Join my Banterbox party',
-        text: `Room ${code} is open. Five fast party games, zero sign-ups.`,
+        text: `Room ${code} is open. Nine fast party games, zero sign-ups.`,
         url: inviteUrl,
       })
     } catch {

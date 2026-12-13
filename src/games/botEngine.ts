@@ -1,5 +1,5 @@
 import type { PartyAction, PartyState, Player } from '../types'
-import { applyAction, gameParticipants, playerById } from './engine'
+import { applyAction, gameParticipants, normalizeWord, playerById } from './engine'
 import {
   BOT_ALIBI_IMPOSTOR,
   BOT_ALIBI_OPENERS,
@@ -10,6 +10,10 @@ import {
   PITCH_AUDIENCES,
   PITCH_BUZZWORDS,
   SPECTRUM_PAIRS,
+  THINK_ALIKE_PROMPTS,
+  THIS_OR_THAT,
+  TRIVIA_QUESTIONS,
+  WORD_BOMB_WORDS,
 } from './decks'
 import { clamp, hashString, lowerFirst, pick, shuffle } from '../lib/utils'
 
@@ -57,6 +61,10 @@ function hasSubmitted(state: PartyState, botId: string): boolean {
     if (phase === 'REVEAL') return st.stars[botId] !== undefined
   }
   if (game === 'auction' && state.auction) return state.auction.bets[botId] !== undefined
+  if (game === 'trivia' && state.trivia) return state.trivia.answers[botId] !== undefined
+  if (game === 'thisorthat' && state.thisOrThat) return state.thisOrThat.votes[botId] !== undefined
+  if (game === 'wordbomb' && state.wordBomb) return state.wordBomb.words[botId] !== undefined
+  if (game === 'thinkalike' && state.thinkAlike) return state.thinkAlike.answers[botId] !== undefined
   return false
 }
 
@@ -199,6 +207,49 @@ function chooseAction(state: PartyState, bot: Player, now: number): PartyAction 
     const stance = Math.random() < 0.58 ? 'agree' : 'disagree'
     const percent = clamp(Math.round(32 + Math.random() * 48), 0, 100)
     return { type: 'auctionBet', stance, percent, bet: pick(affordable) }
+  }
+
+  if (game === 'trivia' && state.trivia) {
+    if (state.phase !== 'INPUT') return null
+    if (now < dueAt(state, bot, 'answer')) return null
+    const question = TRIVIA_QUESTIONS[state.trivia.questionIndex]
+    if (!question) return null
+    const roll = hashString(`${bot.id}-${state.round}-trivia`) % 100
+    const wrong = question.choices.map((_, index) => index).filter((index) => index !== question.answer)
+    const choice = roll < 62 || !wrong.length ? question.answer : pick(wrong)
+    return { type: 'triviaAnswer', choice }
+  }
+
+  if (game === 'thisorthat' && state.thisOrThat) {
+    if (state.phase !== 'VOTE') return null
+    if (now < dueAt(state, bot, 'side')) return null
+    const roll = hashString(`${bot.id}-${state.round}-side`) % 100
+    const label = THIS_OR_THAT[state.thisOrThat.pair[0]]?.label.toLowerCase() ?? ''
+    const side: 0 | 1 = roll < (label === 'coffee' ? 64 : 50) ? 0 : 1
+    return { type: 'thisOrThatVote', side }
+  }
+
+  if (game === 'wordbomb' && state.wordBomb) {
+    if (state.phase !== 'INPUT') return null
+    if (now < dueAt(state, bot, 'word')) return null
+    const pool = WORD_BOMB_WORDS[state.wordBomb.combo] ?? []
+    const taken = new Set(Object.values(state.wordBomb.words).map((word) => normalizeWord(word)))
+    const options = pool.filter((word) => !taken.has(word))
+    if (!options.length) return null
+    const index = (hashString(`${bot.id}-${state.round}-word`) + state.round) % options.length
+    return { type: 'wordBombWord', text: options[index] }
+  }
+
+  if (game === 'thinkalike' && state.thinkAlike) {
+    if (state.phase !== 'INPUT') return null
+    if (now < dueAt(state, bot, 'alike')) return null
+    const prompt = THINK_ALIKE_PROMPTS[state.thinkAlike.promptIndex]
+    if (!prompt?.answers.length) return null
+    // Half the time a bot takes the obvious answer, the way most humans do.
+    const roll = hashString(`${bot.id}-${state.round}-alike`) % 100
+    const index = roll < 50 ? 0 : roll % prompt.answers.length
+    const answer = prompt.answers[index]
+    return { type: 'thinkAlikeAnswer', text: answer.charAt(0).toUpperCase() + answer.slice(1) }
   }
 
   return null

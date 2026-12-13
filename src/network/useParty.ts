@@ -57,7 +57,10 @@ function readRoomCache(code: string): PartyState | null {
     if (!record?.state || typeof record.savedAt !== 'number') return null
     if (Date.now() - record.savedAt > CACHE_TTL_MS) return null
     if (record.state.roomCode !== code) return null
-    return record.state
+    // Old rooms used 45/60 second phases. Upgrade them once so the picker still matches.
+    const legacyTimers: Record<number, number> = { 45: 90, 60: 120 }
+    const upgraded = legacyTimers[record.state.timerSeconds]
+    return upgraded ? { ...record.state, timerSeconds: upgraded } : record.state
   } catch {
     return null
   }

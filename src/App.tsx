@@ -21,6 +21,10 @@ import { PitchGame } from './games/PitchGame'
 import { AlibiGame } from './games/AlibiGame'
 import { TelephoneGame } from './games/TelephoneGame'
 import { AuctionGame } from './games/AuctionGame'
+import { TriviaGame } from './games/TriviaGame'
+import { ThisOrThatGame } from './games/ThisOrThatGame'
+import { WordBombGame } from './games/WordBombGame'
+import { ThinkAlikeGame } from './games/ThinkAlikeGame'
 
 function ConnectingScreen({
   code,
@@ -340,6 +344,10 @@ export default function App() {
               {activeGame === 'alibi' ? <AlibiGame {...gameProps} /> : null}
               {activeGame === 'telephone' ? <TelephoneGame {...gameProps} /> : null}
               {activeGame === 'auction' ? <AuctionGame {...gameProps} /> : null}
+              {activeGame === 'trivia' ? <TriviaGame {...gameProps} /> : null}
+              {activeGame === 'thisorthat' ? <ThisOrThatGame {...gameProps} /> : null}
+              {activeGame === 'wordbomb' ? <WordBombGame {...gameProps} /> : null}
+              {activeGame === 'thinkalike' ? <ThinkAlikeGame {...gameProps} /> : null}
               {state.phase === 'SCOREBOARD' ? (
                 <Scoreboard state={state} isHost={isHost} send={party.send} onLeaveRoom={handleLeave} />
               ) : null}

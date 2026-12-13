@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { GameId, PartyState, Profile } from '../types'
 import { GAMES, type GameMeta } from '../games'
 import { themeForState, type ThemeId } from '../lib/themes'
+import { PHASE_TIMER_OPTIONS } from '../games/timers'
 import { cn } from '../lib/utils'
 import { AvatarPicker, PlayerAvatar } from './Avatar'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -349,7 +350,7 @@ export function Lobby({
               <div>
                 <span className="label">Phase timer</span>
                 <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-ink/50 p-1">
-                  {[45, 60, 90].map((value) => (
+                  {PHASE_TIMER_OPTIONS.map((value) => (
                     <button
                       key={value}
                       type="button"
@@ -388,7 +389,7 @@ export function Lobby({
               </div>
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {isHost
-                  ? 'Timers apply to answer and vote phases. Intro and reveal use short fixed timers.'
+                  ? 'Timers apply to answer and vote phases. Intro, reveal, and scoreboard use fixed timers.'
                   : 'The host sets the pace. Ask them to change the timer or round count.'}
               </p>
             </div>
