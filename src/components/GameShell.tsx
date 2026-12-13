@@ -15,7 +15,7 @@ const STEPS: Record<GameId, string[]> = {
   trivia: ['Intro', 'Question', 'Scores'],
   draw: ['Intro', 'Draw', 'Scores'],
   emoji: ['Intro', 'Riddle', 'Scores'],
-  gift: ['Intro', 'Gift', 'Guess', 'Reveal'],
+  gift: ['Intro', 'Gift', 'Guess', 'Reveal', 'Scores'],
   split: ['Setup', 'Pick', 'Reveal'],
   folded: ['Setup', 'Relay', 'Story'],
   mural: ['Setup', 'Paint', 'Poster'],
@@ -26,7 +26,7 @@ function activeStep(state: PartyState): number {
   if (state.phase === 'INTRO') return 0
   if (state.gameId === 'gift') {
     if (state.phase === 'INPUT') return state.gift?.choice === null ? 1 : 2
-    return 3
+    return state.phase === 'REVEAL' ? 3 : 4
   }
   if (state.phase === 'INPUT') return 1
   if (state.phase === 'REVEAL') return isCoopGame(state.gameId) || state.gameId === 'split' ? 2 : 1

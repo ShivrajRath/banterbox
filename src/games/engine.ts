@@ -977,13 +977,18 @@ function finishDraw(state: PartyState, now: number): PartyState {
   )
 }
 
+/** The host picks a gift when the giver does not. */
+function autoGiftChoice(st: GiftState): number {
+  return Math.floor(Math.random() * Math.max(1, st.optionIds.length))
+}
+
 function finishGift(state: PartyState, now: number): PartyState {
   const st = state.gift
   if (!st) return finishScoreboard(state, now)
   const present = activeParticipants(state)
   const guessers = present.filter((id) => id !== st.giverId)
   // The pick clock can end before the giver chooses. The host picks one, so the reveal always has an answer.
-  const choice = st.choice ?? Math.floor(Math.random() * Math.max(1, st.optionIds.length))
+  const choice = st.choice ?? autoGiftChoice(st)
   const correctIds = guessers.filter((id) => st.guesses[id] === choice)
   const points: Record<string, number> = {}
   for (const id of correctIds) points[id] = GIFT_CORRECT_POINTS
@@ -1064,8 +1069,7 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
       const st = state.gift
       // If the pick clock runs out, the host picks one. The room still gets its guess.
       if (st && st.choice === null) {
-        const choice = Math.floor(Math.random() * Math.max(1, st.optionIds.length))
-        return enter({ ...state, gift: { ...st, choice } }, 'INPUT', GIFT_GUESS_SECONDS, now)
+        return enter({ ...state, gift: { ...st, choice: autoGiftChoice(st) } }, 'INPUT', GIFT_GUESS_SECONDS, now)
       }
       return finishGift(state, now)
     }
@@ -1572,6 +1576,7 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
 
     case 'giftPick': {
       if (state.phase !== 'INPUT' || state.gameId !== 'gift' || !state.gift) return state
+      if (state.deadline !== null && now >= state.deadline) return state
       const st = state.gift
       if (actorId !== st.giverId || st.choice !== null) return state
       const choice = Math.round(action.choice)
@@ -1586,6 +1591,7 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
 
     case 'giftGuess': {
       if (state.phase !== 'INPUT' || state.gameId !== 'gift' || !state.gift) return state
+      if (state.deadline !== null && now >= state.deadline) return state
       const st = state.gift
       if (!st.participants.includes(actorId) || actorId === st.giverId) return state
       if (st.choice === null || st.guesses[actorId] !== undefined) return state

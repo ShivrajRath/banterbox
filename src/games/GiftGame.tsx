@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Gift, Lock, Sparkles } from 'lucide-react'
 import type { PartyAction, PartyState } from '../types'
-import { GIFTS } from './giftDecks'
-import type { GiftOption } from './giftDecks'
+import { GIFTS, type GiftOption } from './giftDecks'
 import { GIFT_CORRECT_POINTS, GIFT_GIVER_POINTS } from './engine'
 import { GIFT_GUESS_SECONDS, GIFT_PICK_SECONDS } from './timers'
 import { cn } from '../lib/utils'
@@ -51,6 +50,32 @@ function GiftTile({
         </span>
       ) : null}
     </button>
+  )
+}
+
+function GiftGrid({
+  gifts,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  gifts: GiftOption[]
+  selected?: number | null
+  disabled?: boolean
+  onSelect?: (index: number) => void
+}) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {gifts.map((gift, index) => (
+        <GiftTile
+          key={gift.name}
+          gift={gift}
+          selected={selected === index}
+          disabled={disabled}
+          onSelect={() => onSelect?.(index)}
+        />
+      ))}
+    </div>
   )
 }
 
@@ -177,19 +202,14 @@ export function GiftGame({
                     The room will try to guess your choice. Pick something they can read, and keep it to yourself.
                   </p>
                 </GameCard>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {options.map((gift, index) => (
-                    <GiftTile
-                      key={gift.name}
-                      gift={gift}
-                      selected={selected === index}
-                      onSelect={() => {
-                        sfx.play('click')
-                        setSelected(index)
-                      }}
-                    />
-                  ))}
-                </div>
+                <GiftGrid
+                  gifts={options}
+                  selected={selected}
+                  onSelect={(index) => {
+                    sfx.play('click')
+                    setSelected(index)
+                  }}
+                />
                 <button
                   type="button"
                   className="btn w-full text-white shadow-[0_8px_0_-2px_rgba(15,23,42,.18)] disabled:cursor-not-allowed disabled:opacity-45"
@@ -253,17 +273,7 @@ export function GiftGame({
                 <p className="mt-1 text-slate-700">It stays secret until the reveal. The room is guessing now.</p>
               </LockedPanel>
               <ProgressCount done={guessedIds.length} total={guessers.length} noun="guessed" accent={ACCENT} />
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {options.map((gift, index) => (
-                  <GiftTile
-                    key={gift.name}
-                    gift={gift}
-                    selected={st.choice === index}
-                    disabled
-                    onSelect={() => undefined}
-                  />
-                ))}
-              </div>
+              <GiftGrid gifts={options} selected={st.choice} disabled />
               <p className="text-center text-[11px] text-slate-500">
                 You score {GIFT_GIVER_POINTS} points for each player who guesses right.
               </p>
@@ -279,17 +289,7 @@ export function GiftGame({
                 </p>
               </LockedPanel>
               <ProgressCount done={guessedIds.length} total={guessers.length} noun="guessed" accent={ACCENT} />
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {options.map((gift, index) => (
-                  <GiftTile
-                    key={gift.name}
-                    gift={gift}
-                    selected={myGuess === index}
-                    disabled
-                    onSelect={() => undefined}
-                  />
-                ))}
-              </div>
+              <GiftGrid gifts={options} selected={myGuess} disabled />
             </>
           ) : (
             <>
@@ -311,19 +311,14 @@ export function GiftGame({
                   <ProgressCount done={guessedIds.length} total={guessers.length} noun="guessed" accent={ACCENT} />
                 </div>
               </GameCard>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {options.map((gift, index) => (
-                  <GiftTile
-                    key={gift.name}
-                    gift={gift}
-                    selected={selected === index}
-                    onSelect={() => {
-                      sfx.play('click')
-                      setSelected(index)
-                    }}
-                  />
-                ))}
-              </div>
+              <GiftGrid
+                gifts={options}
+                selected={selected}
+                onSelect={(index) => {
+                  sfx.play('click')
+                  setSelected(index)
+                }}
+              />
               <button
                 type="button"
                 className="btn w-full text-white shadow-[0_8px_0_-2px_rgba(15,23,42,.18)] disabled:cursor-not-allowed disabled:opacity-45"
@@ -386,7 +381,9 @@ export function GiftGame({
                   ? ' You read it right.'
                   : myGuess !== undefined
                     ? ' Not this time.'
-                    : ' You watched this one.'}
+                    : amParticipant
+                      ? ' You did not guess.'
+                      : ' You watched this one.'}
             </p>
             {myGuess !== undefined && !iGuessedRight ? (
               <p className="mt-1 text-xs text-slate-500">
