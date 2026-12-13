@@ -17,7 +17,7 @@ export const SCOREBOARD_SECONDS = 12
 
 /** The three collaborative games. No scores, no rounds: one shared session each. */
 export const STORY_SETUP_SECONDS = 20
-export const STORY_TURN_SECONDS = 25
+export const STORY_TURN_SECONDS = 60
 /** The host waits this long past a turn timer before it writes a fallback line. */
 export const STORY_AUTO_GRACE_MS = 1400
 export const MURAL_SECONDS = 60

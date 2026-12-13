@@ -158,7 +158,7 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
   folded: [
     'The room picks a genre, then gets an opening line for the story.',
     'Players take turns in a random order. On your turn you see only the sentence right before yours.',
-    'Write one sentence, 140 characters at most. The clock is 25 seconds, and whatever you typed is sent when it ends.',
+    'Write one sentence, 140 characters at most. You get 60 seconds, and whatever you typed is sent when the clock ends.',
     'A short nudge tells you what the story needs: raise the stakes, add a complication, push to a climax, or close it.',
     'At 8 or more players the room splits into two tales, so nobody waits long.',
     'At the end the curtain lifts and the whole story plays out, sentence by sentence. Give hearts to your favourite lines, or have it read aloud.',

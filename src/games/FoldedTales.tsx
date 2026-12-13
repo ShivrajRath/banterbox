@@ -572,8 +572,6 @@ export function FoldedTales({
   const visibleLines = myThread ? myThread.lines : []
   const previousLine = visibleLines[visibleLines.length - 1] ?? ''
   const previousAuthor = myThread?.authors[visibleLines.length - 1] ?? ''
-  const earlierLines = visibleLines.slice(0, -1)
-  const hiddenEarlier = earlierLines.slice(-4)
   const mySlot = myThread ? myThread.order.indexOf(selfId) : -1
   const untilMe = myThread && mySlot >= 0 ? (mySlot - (cursor % rotation) + rotation) % rotation : 0
   const activeWriter = playerOf(state, writerId)
@@ -586,39 +584,27 @@ export function FoldedTales({
       <div className="min-w-0 space-y-3">
         {!myThread ? <SpectatorHint /> : null}
 
-        <GameCard accent={ACCENT}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="eyebrow flex items-center gap-1.5">
-              <BookOpen className="h-3.5 w-3.5" /> The line before yours
-            </p>
-            <span className="chip px-2 py-0.5 text-[10px]">
-              {written}/{totalTurns} sentences written
-            </span>
-          </div>
-
-          <div className="mt-3 space-y-1.5">
-            {hiddenEarlier.map((line, index) => (
-              <div
-                key={`hidden-${index}`}
-                className="select-none rounded-xl border border-slate-900/5 bg-slate-900/[0.02] px-3 py-2 text-sm leading-relaxed text-slate-500 opacity-70 blur-[6px]"
-                aria-hidden="true"
-              >
-                {line}
-              </div>
-            ))}
-            <div className="rounded-2xl border border-pink-400/25 bg-pink-400/10 px-3 py-3">
-              <p className="text-[10px] font-black uppercase tracking-wide text-pink-700">
-                {previousAuthor ? `Written by ${nameOf(state, previousAuthor)}` : 'The opening line'}
+        {isMyTurn ? (
+          <GameCard accent={ACCENT}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="eyebrow flex items-center gap-1.5">
+                <BookOpen className="h-3.5 w-3.5" /> The line before yours
               </p>
-              <p className="mt-1 text-base leading-relaxed text-slate-900 sm:text-lg">{previousLine}</p>
+              <span className="chip px-2 py-0.5 text-[10px]">
+                {written}/{totalTurns} sentences written
+              </span>
             </div>
-            {earlierLines.length ? (
-              <p className="text-center text-[10px] uppercase tracking-[0.2em] text-slate-500">
-                {earlierLines.length} earlier {earlierLines.length === 1 ? 'line is' : 'lines are'} hidden behind the curtain
-              </p>
-            ) : null}
-          </div>
-        </GameCard>
+
+            <div className="mt-3">
+              <div className="rounded-2xl border border-pink-400/25 bg-pink-400/10 px-3 py-3">
+                <p className="text-[10px] font-black uppercase tracking-wide text-pink-700">
+                  {previousAuthor ? `Written by ${nameOf(state, previousAuthor)}` : 'The opening line'}
+                </p>
+                <p className="mt-1 text-base leading-relaxed text-slate-900 sm:text-lg">{previousLine}</p>
+              </div>
+            </div>
+          </GameCard>
+        ) : null}
 
         {isMyTurn ? (
           <form
@@ -671,6 +657,14 @@ export function FoldedTales({
           </form>
         ) : (
           <GameCard accent={ACCENT}>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="eyebrow flex items-center gap-1.5">
+                <BookOpen className="h-3.5 w-3.5" /> The line is under wraps
+              </p>
+              <span className="chip px-2 py-0.5 text-[10px]">
+                {written}/{totalTurns} sentences written
+              </span>
+            </div>
             <div className="flex items-center gap-3">
               <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-pink-400/15">
                 {activeWriter ? <PlayerAvatar player={activeWriter} size="sm" /> : null}
@@ -687,6 +681,9 @@ export function FoldedTales({
                       : `You are up in ${untilMe} turn${untilMe === 1 ? '' : 's'}.`
                     : 'You joined mid-story, so you are watching this one.'}
                 </p>
+                {myThread && cursor < rotation * 2 ? (
+                  <p className="text-[11px] text-slate-500">Only the writer sees the last line.</p>
+                ) : null}
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
