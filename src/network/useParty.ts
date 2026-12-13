@@ -434,6 +434,24 @@ export function useParty(): PartyApi {
               await shared.set(restored)
             }
           }
+          // The host tab may be closed. Open the room here, so no player is stuck at the door.
+          // With other peers in the room, the peer with the lowest id opens it, so only one does.
+          const seedWithPeersAt = Date.now() + 8000
+          const giveUpAt = Date.now() + 20000
+          while (!stateRef.current) {
+            const others = Object.keys(room.getUsers()).filter((id) => id !== self.userId)
+            const lowest = others.every((id) => id > self.userId)
+            if (others.length === 0 || (lowest && Date.now() >= seedWithPeersAt) || Date.now() >= giveUpAt) {
+              const initial = createInitialState(self.userId, roomCode, profile)
+              adoptState(initial)
+              await shared.set(initial).catch(() => undefined)
+              for (const id of Object.keys(room.getUsers())) {
+                if (id !== self.userId) syncProfile(id)
+              }
+              break
+            }
+            await sleep(250)
+          }
         }
 
         // Give an existing signed state a moment to sync before deciding this is a fresh room.
