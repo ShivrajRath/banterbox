@@ -144,10 +144,14 @@ export function Landing({
             {GAMES.map((game) => (
               <div
                 key={game.id}
-                className="rounded-2xl border border-slate-900/10 bg-slate-900/[0.035] p-2.5 transition hover:border-slate-900/20 hover:bg-slate-900/[0.06]"
+                className="flex items-center gap-3 rounded-2xl border bg-slate-900/[0.035] p-2.5 transition hover:bg-slate-900/[0.06]"
+                style={{ borderColor: `${game.accent}40` }}
               >
                 <GameIcon game={game} size="md" />
-                <p className="mt-2 text-[11px] font-bold leading-tight text-slate-800">{game.name}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold leading-tight text-slate-800">{game.name}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600">{game.tagline}</p>
+                </div>
               </div>
             ))}
           </div>
