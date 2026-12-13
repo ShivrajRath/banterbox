@@ -27,7 +27,8 @@ export function EmojiGame({
   const [guess, setGuess] = useState('')
   const solved = st?.correctIds.includes(selfId) ?? false
   const myGuess = st?.guesses[selfId]
-  const amParticipant = st?.participants.includes(selfId) ?? false
+  // Anyone in the room can guess this round, even when the host added them after it began.
+  const amParticipant = (st?.participants.includes(selfId) ?? false) || state.players.some((player) => player.id === selfId)
 
   useEffect(() => {
     setGuess('')

@@ -150,7 +150,9 @@ export function BeatWeave({
   const [step, setStep] = useState(0)
   const [encoreLeft, setEncoreLeft] = useState(BEAT_ENCORE_SECONDS)
 
-  const myLane = beat && beat.lanes[selfId] !== undefined ? beat.lanes[selfId] : -1
+  const rawLane = beat?.lanes[selfId]
+  // A lane that is missing or out of range must read as "no layer", not crash the grid.
+  const myLane = typeof rawLane === 'number' && rawLane >= 0 && rawLane < BEAT_LANES.length ? rawLane : -1
   const active = state.phase === 'INPUT' || state.phase === 'REVEAL'
   const rows = beat?.rows ?? []
 
@@ -195,7 +197,12 @@ export function BeatWeave({
         machine.stop()
         machine.setMastered(false)
       }, BEAT_ENCORE_SECONDS * 1000)
-      return () => window.clearTimeout(id)
+      // Leaving the reveal early must stop the encore, not only cancel its timer.
+      return () => {
+        window.clearTimeout(id)
+        machine.stop()
+        machine.setMastered(false)
+      }
     }
     return () => machine.stop()
   }, [audioOn, active, state.phase, state.round])
@@ -329,15 +336,13 @@ export function BeatWeave({
                   <Download className="h-3.5 w-3.5" /> Save album cover
                 </button>
                 {isHost ? (
-                  <>
-                    <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'replay' })}>
-                      <RotateCcw className="h-3.5 w-3.5" /> Jam again
-                    </button>
-                    <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'lobby' })}>
-                      Back to lobby
-                    </button>
-                  </>
+                  <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'replay' })}>
+                    <RotateCcw className="h-3.5 w-3.5" /> Jam again
+                  </button>
                 ) : null}
+                <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'lobby' })}>
+                  Back to the game list
+                </button>
               </div>
             </div>
 

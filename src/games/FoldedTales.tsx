@@ -39,15 +39,15 @@ function nameOf(state: PartyState, id: string | undefined | null): string {
 }
 
 /** Wrap story text onto a canvas card and download it. */
-function saveStoryCard(state: PartyState) {
+function saveStoryCard(state: PartyState): boolean {
   const st = state.folded
-  if (!st) return
+  if (!st) return false
   const genre = STORY_GENRES[st.genreIndex] ?? STORY_GENRES[0]
   const width = 1000
   const pad = 64
   const bodyWidth = width - pad * 2
   const measure = document.createElement('canvas').getContext('2d')
-  if (!measure) return
+  if (!measure) return false
 
   type Block = { kind: 'seed' | 'line'; text: string; author: string; color: string; hearts: number }
   const sections: { title: string; blocks: Block[] }[] = st.threads.map((thread, threadIndex) => ({
@@ -81,7 +81,7 @@ function saveStoryCard(state: PartyState) {
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')
-  if (!ctx) return
+  if (!ctx) return false
 
   const gradient = ctx.createLinearGradient(0, 0, width, height)
   gradient.addColorStop(0, '#1b1030')
@@ -138,6 +138,7 @@ function saveStoryCard(state: PartyState) {
   ctx.fillText('Written together in Banterbox · no peeking, no winner', pad, height - 46)
 
   downloadCanvas(canvas, `folded-tales-${state.roomCode}.png`)
+  return true
 }
 
 function measureLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -399,8 +400,8 @@ function StoryReveal({
               className="btn px-3 py-2 text-xs text-slate-900"
               style={{ background: ACCENT }}
               onClick={() => {
-                saveStoryCard(state)
-                notify('Story card saved as a PNG.', 'success')
+                const ok = saveStoryCard(state)
+                notify(ok ? 'Story card saved as a PNG.' : 'Could not draw the story card.', ok ? 'success' : 'error')
               }}
             >
               <Download className="h-3.5 w-3.5" /> Save story card
@@ -490,13 +491,10 @@ function StoryReveal({
               <RotateCcw className="h-3.5 w-3.5" /> New tale
             </button>
           ) : null}
-          {isHost ? (
-            <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'lobby' })}>
-              Back to lobby
-            </button>
-          ) : (
-            <span className="text-[11px] text-slate-500">The host can start a new tale.</span>
-          )}
+          <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'lobby' })}>
+            Back to the game list
+          </button>
+          {isHost ? null : <span className="text-[11px] text-slate-500">The host can start a new tale.</span>}
         </div>
       </div>
     </div>
@@ -548,6 +546,8 @@ export function FoldedTales({
     const clean = cleanStoryLine(draft)
     if (!clean) return
     sfx.play('lock')
+    // Claim this turn, so the last-second auto-send cannot add the same line twice.
+    submittedRef.current = state.deadline ?? 0
     send({ type: 'foldedSubmit', text: clean })
     setDraft('')
   }
@@ -577,7 +577,9 @@ export function FoldedTales({
   const activeWriter = playerOf(state, writerId)
   const otherThread = st.threads.length > 1 && myThreadIndex >= 0 ? st.threads[1 - myThreadIndex] : null
   const otherCursor = st.threads.length > 1 && myThreadIndex >= 0 ? st.step[1 - myThreadIndex] ?? 0 : 0
-  const otherWriter = otherThread ? otherThread.order[otherCursor % otherThread.order.length] : null
+  const otherDone = otherThread ? otherCursor >= otherThread.order.length * 2 : false
+  const otherWriter =
+    otherThread && otherThread.order.length && !otherDone ? otherThread.order[otherCursor % otherThread.order.length] : null
 
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
@@ -708,11 +710,21 @@ export function FoldedTales({
 
         {otherThread ? (
           <div className="flex items-center gap-2 rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] px-3 py-2 text-[11px] text-slate-600">
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-slate-500" />
+            {otherDone ? (
+              <Check className="h-3.5 w-3.5 shrink-0 text-mint" />
+            ) : (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-slate-500" />
+            )}
             <span>
-              Tale {myThreadIndex === 0 ? 2 : 1} runs in parallel:{' '}
-              <strong className="text-slate-800">{nameOf(state, otherWriter)}</strong> is writing line{' '}
-              {otherCursor + 1}.
+              {otherDone ? (
+                <>Tale {myThreadIndex === 0 ? 2 : 1} is complete and waiting for the curtain.</>
+              ) : (
+                <>
+                  Tale {myThreadIndex === 0 ? 2 : 1} runs in parallel:{' '}
+                  <strong className="text-slate-800">{nameOf(state, otherWriter)}</strong> is writing line{' '}
+                  {otherCursor + 1}.
+                </>
+              )}
             </span>
           </div>
         ) : null}

@@ -6,7 +6,6 @@ import {
   createInitialState,
   makeHost,
   playerById,
-  reconnectPlayers,
   removePlayer,
   tick,
   upsertPlayer,
@@ -18,6 +17,8 @@ import { isCodeValid, normalizeCode, randomCode, roomIdFor, roomPasswordFor } fr
 import { APP_ID, loadTurnSettings, roomNetworkConfig } from '../lib/network'
 
 const HOST_GRACE_MS = 3200
+/** A peer that drops for a moment keeps its seat and its game place for this long. */
+const PLAYER_LEAVE_GRACE_MS = 6000
 const JOIN_WARNING_MS = 14000
 const CACHE_PREFIX = 'banterbox:room:'
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000
@@ -107,6 +108,8 @@ export function useParty(): PartyApi {
   const leavingRef = useRef(false)
   const codeRef = useRef<string | null>(null)
   const cacheTimerRef = useRef<number | null>(null)
+  const pendingRemovalRef = useRef(new Map<string, number>())
+  const resyncProfilesRef = useRef<() => void>(() => undefined)
 
   const clearTimers = useCallback(() => {
     for (const timer of timersRef.current) window.clearTimeout(timer)
@@ -146,6 +149,9 @@ export function useParty(): PartyApi {
       cacheTimerRef.current = null
     }
     clearTimers()
+    for (const timer of pendingRemovalRef.current.values()) window.clearTimeout(timer)
+    pendingRemovalRef.current.clear()
+    resyncProfilesRef.current = () => undefined
     sharedRef.current = null
     profileStoreRef.current = null
     senderRef.current = null
@@ -225,9 +231,8 @@ export function useParty(): PartyApi {
     if (current.hostId === me) return
     if (onlineRef.current.has(current.hostId)) return
     const now = Date.now()
-    const online = (id: string) => id === me || onlineRef.current.has(id)
-    const cleaned = reconnectPlayers(current, online, now)
-    const next = makeHost(cleaned, me, now)
+    // Do not drop players who are only briefly offline: a live tab must keep its seat.
+    const next = makeHost(current, me, now)
     isHostRef.current = true
     setIsHost(true)
     hostMissingRef.current = 0
@@ -338,6 +343,18 @@ export function useParty(): PartyApi {
           if (next !== current) commitAsHost(next)
         }
 
+        // A player who is online but missing from the room list is added again on the host loop.
+        resyncProfilesRef.current = () => {
+          if (!isHostRef.current) return
+          const live = stateRef.current
+          if (!live) return
+          for (const id of onlineRef.current) {
+            if (id === userIdRef.current) continue
+            if (live.players.some((player) => player.id === id)) continue
+            syncProfile(id)
+          }
+        }
+
         const upsertOnline = () => {
           setPeerCount(Math.max(1, onlineRef.current.size))
         }
@@ -370,6 +387,11 @@ export function useParty(): PartyApi {
         room.onUserJoin(({ userId }) => {
           onlineRef.current.add(userId)
           upsertOnline()
+          const pending = pendingRemovalRef.current.get(userId)
+          if (pending !== undefined) {
+            window.clearTimeout(pending)
+            pendingRemovalRef.current.delete(userId)
+          }
           if (isHostRef.current) {
             syncProfile(userId)
             const t1 = window.setTimeout(() => syncProfile(userId), 450)
@@ -383,9 +405,19 @@ export function useParty(): PartyApi {
           upsertOnline()
           if (!isHostRef.current) return
           const current = stateRef.current
-          if (!current) return
-          const next = removePlayer(current, userId, Date.now())
-          if (next !== current) commitAsHost(next)
+          if (!current || !current.players.some((player) => player.id === userId)) return
+          // A short network blip must not remove a player from a running round.
+          const existing = pendingRemovalRef.current.get(userId)
+          if (existing !== undefined) window.clearTimeout(existing)
+          const timer = window.setTimeout(() => {
+            pendingRemovalRef.current.delete(userId)
+            if (onlineRef.current.has(userId) || !isHostRef.current) return
+            const live = stateRef.current
+            if (!live) return
+            const next = removePlayer(live, userId, Date.now())
+            if (next !== live) commitAsHost(next)
+          }, PLAYER_LEAVE_GRACE_MS)
+          pendingRemovalRef.current.set(userId, timer)
         })
 
         await profileStore.set(profile).catch(() => undefined)
@@ -490,9 +522,11 @@ export function useParty(): PartyApi {
       const me = userIdRef.current
       const now = Date.now()
       if (isHostRef.current && current) {
-        const withBots = runBots(current, now)
+        resyncProfilesRef.current()
+        const live = stateRef.current ?? current
+        const withBots = runBots(live, now)
         const next = tick(withBots, now)
-        if (next !== current) commitAsHost(next)
+        if (next !== live) commitAsHost(next)
         return
       }
       if (!current || !me) return

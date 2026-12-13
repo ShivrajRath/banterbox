@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Copy, Crown, DoorOpen, QrCode } from 'lucide-react'
+import { Activity, Copy, Crown, DoorOpen, LayoutGrid, QrCode } from 'lucide-react'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Logo } from './Logo'
 import { SoundToggle } from './SoundToggle'
@@ -14,6 +14,7 @@ export function Header({
   onCopy,
   onShowQR,
   onConnectionCheck,
+  onBackToGames,
   onLeave,
 }: {
   code: string
@@ -25,6 +26,7 @@ export function Header({
   onCopy: () => void
   onShowQR: () => void
   onConnectionCheck: () => void
+  onBackToGames: () => void
   onLeave: () => void
 }) {
   const [confirm, setConfirm] = useState(false)
@@ -64,26 +66,46 @@ export function Header({
               {isHost ? <span className="text-amber">· host</span> : null}
             </span>
             <SoundToggle muted={muted} onToggle={onToggleMute} className="btn-icon h-9 w-9" />
-            <button type="button" className="btn-icon h-9 w-9 text-coral" onClick={() => setConfirm(true)} aria-label="Leave room">
-              <DoorOpen className="h-4 w-4" />
-            </button>
+            {gameActive ? (
+              <button
+                type="button"
+                className="btn-icon h-9 w-9 text-amber"
+                onClick={() => setConfirm(true)}
+                aria-label="Back to the game list"
+                title="Back to the game list"
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-icon h-9 w-9 text-coral"
+                onClick={() => setConfirm(true)}
+                aria-label="Leave room"
+                title="Leave room"
+              >
+                <DoorOpen className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       <ConfirmDialog
         open={confirm}
-        title={gameActive ? 'Leave the game?' : 'Leave the room?'}
+        tone={gameActive ? 'primary' : 'danger'}
+        title={gameActive ? 'Back to the game list?' : 'Leave the room?'}
         body={
           gameActive
-            ? 'You will disconnect from the party. The game continues for everyone else, and the host can start the next round without you.'
+            ? 'This ends the round for everyone and clears this game’s scores. The room stays open, so you can pick the next game.'
             : 'You will disconnect from the party. Rejoin later with the same room code and invite link.'
         }
-        confirmLabel="Leave"
+        confirmLabel={gameActive ? 'Back to the game list' : 'Leave'}
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
           setConfirm(false)
-          onLeave()
+          if (gameActive) onBackToGames()
+          else onLeave()
         }}
       />
     </>

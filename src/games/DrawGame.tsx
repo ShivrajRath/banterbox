@@ -277,7 +277,8 @@ export function DrawGame({
   const word = st ? DRAW_WORDS[st.wordIndex] : undefined
   const [guess, setGuess] = useState('')
   const isDrawer = st?.drawerId === selfId
-  const amParticipant = st?.participants.includes(selfId) ?? false
+  // Anyone in the room can guess this round, even when the host added them after it began.
+  const amParticipant = (st?.participants.includes(selfId) ?? false) || state.players.some((player) => player.id === selfId)
   const solved = st?.guesses[selfId]?.correct ?? false
   const myLastGuess = st?.guesses[selfId]
 

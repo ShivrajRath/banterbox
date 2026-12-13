@@ -96,10 +96,9 @@ export function GiftGame({
   const options = st ? st.optionIds.map((index) => GIFTS[index]) : []
   const giver = st ? state.players.find((player) => player.id === st.giverId) : undefined
   const isGiver = Boolean(st && st.giverId === selfId)
-  const amParticipant = st?.participants.includes(selfId) ?? false
-  const guessers = st
-    ? st.participants.filter((id) => id !== st.giverId && state.players.some((player) => player.id === id))
-    : []
+  // Everyone in the room plays, even when they joined after the round began.
+  const amParticipant = state.players.some((player) => player.id === selfId)
+  const guessers = st ? state.players.filter((player) => player.id !== st.giverId).map((player) => player.id) : []
   const picked = Boolean(st && st.choice !== null)
   const guessedIds = st ? guessers.filter((id) => st.guesses[id] !== undefined) : []
   const myGuess = st && !isGiver ? st.guesses[selfId] : undefined
@@ -112,14 +111,12 @@ export function GiftGame({
   useEffect(() => {
     if (state.phase !== 'REVEAL' || !state.gift || state.gift.choice === null) return
     const gift = state.gift
-    const readIt = gift.giverId === selfId
-      ? gift.participants.some(
-          (id) =>
-            id !== gift.giverId &&
-            gift.guesses[id] === gift.choice &&
-            state.players.some((player) => player.id === id),
-        )
-      : gift.guesses[selfId] === gift.choice
+    const readIt =
+      gift.giverId === selfId
+        ? state.players.some(
+            (player) => player.id !== gift.giverId && gift.guesses[player.id] === gift.choice,
+          )
+        : gift.guesses[selfId] === gift.choice
     if (readIt) burstConfetti()
   }, [state.phase, state.round])
 

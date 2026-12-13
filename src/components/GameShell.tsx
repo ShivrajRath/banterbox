@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BookOpen, Crown, DoorOpen, Eye, Sparkles } from 'lucide-react'
+import { BookOpen, Crown, Eye, Sparkles } from 'lucide-react'
 import type { GameId, PartyAction, PartyState } from '../types'
 import { GAME_BY_ID, HOW_TO_PLAY } from '../games'
 import { gameParticipants, isCoopGame, totalRounds } from '../games/engine'
@@ -8,7 +8,6 @@ import { cn } from '../lib/utils'
 import { GameIcon } from './GameIcon'
 import { PhaseBar } from './PhaseBar'
 import { Timer } from './Timer'
-import { ConfirmDialog } from './ConfirmDialog'
 import { PlayerAvatar } from './Avatar'
 
 const STEPS: Record<GameId, string[]> = {
@@ -106,7 +105,6 @@ export function GameShell({
   children: ReactNode
 }) {
   const [rulesOpen, setRulesOpen] = useState(false)
-  const [endOpen, setEndOpen] = useState(false)
   const game = state.gameId ? GAME_BY_ID[state.gameId] : null
   const steps = state.gameId ? STEPS[state.gameId] : ['Intro', 'Play', 'Reveal', 'Scores']
   const active = activeStep(state)
@@ -173,16 +171,6 @@ export function GameShell({
               >
                 <BookOpen className="h-4 w-4" />
               </button>
-              {isHost ? (
-                <button
-                  type="button"
-                  className="btn-icon h-8 w-8 text-coral sm:h-9 sm:w-9"
-                  onClick={() => setEndOpen(true)}
-                  aria-label="End game"
-                >
-                  <DoorOpen className="h-4 w-4" />
-                </button>
-              ) : null}
             </div>
           </div>
 
@@ -276,17 +264,6 @@ export function GameShell({
         </div>
       ) : null}
 
-      <ConfirmDialog
-        open={endOpen}
-        title="End this game?"
-        body="The round stops for everyone and the room returns to the lobby. Scores for this game are cleared."
-        confirmLabel="End game"
-        onCancel={() => setEndOpen(false)}
-        onConfirm={() => {
-          setEndOpen(false)
-          send({ type: 'lobby' })
-        }}
-      />
     </section>
   )
 }

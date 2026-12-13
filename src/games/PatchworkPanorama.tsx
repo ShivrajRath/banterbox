@@ -200,6 +200,9 @@ function posterBlob(state: PartyState): HTMLCanvasElement | null {
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   const theme = MURAL_THEMES[mural.themeIndex] ?? MURAL_THEMES[0]
+  const slots = mural.cols * mural.rows
+  // A late joiner can hold a place in the room without a slot in the grid.
+  const painters = mural.participants.slice(0, slots)
   ctx.fillStyle = '#fffdf8'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.fillStyle = '#0f172a'
@@ -209,7 +212,7 @@ function posterBlob(state: PartyState): HTMLCanvasElement | null {
   ctx.font = '600 20px system-ui, sans-serif'
   ctx.fillText('A Patchwork Panorama, painted one hidden tile at a time.', 44, 100)
 
-  mural.participants.forEach((id, index) => {
+  painters.forEach((id, index) => {
     const cx = (index % mural.cols) * TILE_W * cell
     const cy = header + Math.floor(index / mural.cols) * TILE_H * cell
     const raw = mural.tiles[id]
@@ -224,8 +227,7 @@ function posterBlob(state: PartyState): HTMLCanvasElement | null {
     }
   })
   // Spare slots in an uneven grid stay open sky, never blank paper.
-  const slots = mural.cols * mural.rows
-  for (let index = mural.participants.length; index < slots; index += 1) {
+  for (let index = painters.length; index < slots; index += 1) {
     const cx = (index % mural.cols) * TILE_W * cell
     const cy = header + Math.floor(index / mural.cols) * TILE_H * cell
     const sky = ctx.createLinearGradient(0, cy, 0, cy + TILE_H * cell)
@@ -237,7 +239,7 @@ function posterBlob(state: PartyState): HTMLCanvasElement | null {
 
   ctx.fillStyle = '#64748b'
   ctx.font = '600 18px system-ui, sans-serif'
-  const names = mural.participants
+  const names = painters
     .map((id) => state.players.find((player) => player.id === id)?.name)
     .filter(Boolean)
     .join(' · ')
@@ -301,6 +303,14 @@ export function PatchworkPanorama({
     return () => window.clearTimeout(id)
   }, [state.phase, state.round])
 
+  // A new session starts from a clean tile, so old undo steps never come back.
+  useEffect(() => {
+    if (state.phase !== 'INTRO') return
+    history.current = []
+    drawing.current = false
+    lastCell.current = null
+  }, [state.phase, state.round])
+
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
@@ -331,7 +341,9 @@ export function PatchworkPanorama({
   const owners = mural.participants
   const neighbors = myIndex >= 0 ? neighborsOf(myIndex, mural.cols, mural.rows, owners) : null
   const neighborPlayer = (id: string | null) => (id ? state.players.find((player) => player.id === id) ?? null : null)
-  const doneCount = owners.filter((id) => mural.done.includes(id)).length
+  // Count only players still in the room, so a player who left cannot stall the "done" chip.
+  const presentOwners = owners.filter((id) => state.players.some((player) => player.id === id))
+  const doneCount = presentOwners.filter((id) => mural.done.includes(id)).length
   const locked = isDone || state.phase !== 'INPUT' || !amParticipant
 
   const applyStamp = (cellX: number, cellY: number) => {
@@ -453,15 +465,13 @@ export function PatchworkPanorama({
                 <Download className="h-3.5 w-3.5" /> Download Team Poster
               </button>
               {isHost ? (
-                <>
-                  <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'replay' })}>
-                    <RotateCcw className="h-3.5 w-3.5" /> New panorama
-                  </button>
-                  <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'lobby' })}>
-                    Back to lobby
-                  </button>
-                </>
+                <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'replay' })}>
+                  <RotateCcw className="h-3.5 w-3.5" /> New panorama
+                </button>
               ) : null}
+              <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={() => send({ type: 'lobby' })}>
+                Back to the game list
+              </button>
             </div>
           </div>
 
@@ -522,14 +532,14 @@ export function PatchworkPanorama({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="eyebrow flex items-center gap-1.5">
-                <Pencil className="h-3.5 w-3.5" /> {amParticipant ? 'Your hidden tile' : 'The team panorama'}
+                <Pencil className="h-3.5 w-3.5" /> {amParticipant ? 'Your hidden tile' : 'No tile this time'}
               </p>
               <p className="mt-0.5 truncate text-sm font-bold text-slate-900">
                 {theme.emoji} {theme.name}
               </p>
             </div>
             <span className="chip px-2 py-0.5 text-[10px]">
-              <Lock className="h-3 w-3 text-amber" /> {doneCount}/{owners.length} done
+              <Lock className="h-3 w-3 text-amber" /> {doneCount}/{presentOwners.length} done
             </span>
           </div>
 
@@ -545,7 +555,7 @@ export function PatchworkPanorama({
                 onPointerCancel={finishStroke}
                 onContextMenu={(event) => event.preventDefault()}
                 className={cn('absolute inset-0 h-full w-full touch-none', locked ? 'cursor-default' : 'cursor-crosshair')}
-                aria-label={amParticipant ? 'Your mural tile' : 'The shared mural tile'}
+                aria-label={amParticipant ? 'Your mural tile' : 'An empty tile. You joined after the painting began.'}
               />
               {neighbors
                 ? (['left', 'right', 'up', 'down'] as const).map((side) => {

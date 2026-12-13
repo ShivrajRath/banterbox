@@ -50,7 +50,8 @@ function vibeFor(state: PartyState): Vibe {
   const split = state.split
   const empty: Vibe = { unanimous: [], closest: null, contrarian: null, twin: null }
   if (!split) return empty
-  const participants = split.participants.filter((id) => state.players.some((p) => p.id === id))
+  // Every player in the room counts, including the ones who joined mid-game.
+  const participants = state.players.map((p) => p.id)
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? 'A player'
   const unanimous: string[] = []
   let closest: { title: string; note: string; margin: number } | null = null
@@ -258,7 +259,8 @@ export function SplitDecision({
 
   if (!split) return null
 
-  const present = split.participants.filter((id) => state.players.some((player) => player.id === id))
+  // Anyone in the room can pick right away, even when the round already started.
+  const present = state.players.map((player) => player.id)
   const amParticipant = present.includes(selfId)
   const mySide = split.picks[selfId] ?? null
   const myFlame = split.flames.includes(selfId)
@@ -500,12 +502,16 @@ export function SplitDecision({
                 activeHint="Your pick"
                 idleHint={amParticipant ? 'Tap to pick this side' : 'Watching this round'}
                 onPick={() => send({ type: 'splitChoice', side: 'A' })}
-                flame={{
-                  on: myFlame && mySide === 'A',
-                  onToggle: () => send({ type: 'splitFlame' }),
-                  disabled: !amParticipant || (myTokens <= 0 && !(myFlame && mySide === 'A')),
-                  hint: myTokens > 0 ? `Flame · ${myTokens} left` : 'No flames left',
-                }}
+                flame={
+                  mySide === 'A'
+                    ? {
+                        on: myFlame,
+                        onToggle: () => send({ type: 'splitFlame' }),
+                        disabled: !amParticipant || (myTokens <= 0 && !myFlame),
+                        hint: myTokens > 0 ? `Flame · ${myTokens} left` : 'No flames left',
+                      }
+                    : undefined
+                }
               />
               <SideCard
                 side="B"
@@ -516,12 +522,16 @@ export function SplitDecision({
                 activeHint="Your pick"
                 idleHint={amParticipant ? 'Tap to pick this side' : 'Watching this round'}
                 onPick={() => send({ type: 'splitChoice', side: 'B' })}
-                flame={{
-                  on: myFlame && mySide === 'B',
-                  onToggle: () => send({ type: 'splitFlame' }),
-                  disabled: !amParticipant || (myTokens <= 0 && !(myFlame && mySide === 'B')),
-                  hint: myTokens > 0 ? `Flame · ${myTokens} left` : 'No flames left',
-                }}
+                flame={
+                  mySide === 'B'
+                    ? {
+                        on: myFlame,
+                        onToggle: () => send({ type: 'splitFlame' }),
+                        disabled: !amParticipant || (myTokens <= 0 && !myFlame),
+                        hint: myTokens > 0 ? `Flame · ${myTokens} left` : 'No flames left',
+                      }
+                    : undefined
+                }
               />
             </div>
 
@@ -672,7 +682,7 @@ export function SplitDecision({
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <ArrowLeftRight className="h-3.5 w-3.5" /> Switch sides while the room talks
             </p>
-            {amParticipant ? (
+            {amParticipant && mySide ? (
               <button
                 type="button"
                 onClick={() => send({ type: 'splitFlame' })}
@@ -778,17 +788,13 @@ export function SplitDecision({
               <Download className="h-4 w-4" /> Save the card
             </button>
             {isHost ? (
-              <>
-                <button type="button" className="btn-ghost" onClick={() => send({ type: 'replay' })}>
-                  Play again
-                </button>
-                <button type="button" className="btn-ghost" onClick={() => send({ type: 'lobby' })}>
-                  Back to lobby
-                </button>
-              </>
-            ) : (
-              <span className="self-center text-xs text-slate-500">Anyone can start a new game from the lobby.</span>
-            )}
+              <button type="button" className="btn-ghost" onClick={() => send({ type: 'replay' })}>
+                Play again
+              </button>
+            ) : null}
+            <button type="button" className="btn-ghost" onClick={() => send({ type: 'lobby' })}>
+              Back to the game list
+            </button>
           </div>
         </div>
       </div>

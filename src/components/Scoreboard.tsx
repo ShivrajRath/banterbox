@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { ArrowRight, Crown, DoorOpen, Medal, Trophy } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Crown, Medal, Trophy } from 'lucide-react'
 import type { PartyAction, PartyState } from '../types'
 import { cn } from '../lib/utils'
 import { celebrate } from '../lib/confetti'
@@ -16,12 +16,12 @@ export function Scoreboard({
   state,
   isHost,
   send,
-  onLeaveRoom,
+  onBackToGames,
 }: {
   state: PartyState
   isHost: boolean
   send: (action: PartyAction) => void
-  onLeaveRoom: () => void
+  onBackToGames: () => void
 }) {
   const total = totalRounds(state)
   const final = state.round >= total
@@ -125,28 +125,18 @@ export function Scoreboard({
       ) : null}
 
       <div className="mt-7 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
-        {isHost ? (
-          <>
-            {!final ? (
-              <button type="button" className="btn-amber w-full sm:w-auto" onClick={() => send({ type: 'nextRound' })}>
-                <ArrowRight className="h-4 w-4" /> Start next round now
-              </button>
-            ) : null}
-            <button type="button" className="btn-ghost w-full sm:w-auto" onClick={() => send({ type: 'lobby' })}>
-              <DoorOpen className="h-4 w-4" /> Back to lobby
-            </button>
-          </>
-        ) : (
-          <p className="text-sm text-slate-600">
-            {final ? 'Anyone can start a new game from the lobby.' : 'The next round starts automatically.'}
-          </p>
-        )}
-        {!isHost ? (
-          <button type="button" className="btn-ghost w-full sm:w-auto" onClick={onLeaveRoom}>
-            Leave room
+        {isHost && !final ? (
+          <button type="button" className="btn-amber w-full sm:w-auto" onClick={() => send({ type: 'nextRound' })}>
+            <ArrowRight className="h-4 w-4" /> Start next round now
           </button>
         ) : null}
+        <button type="button" className="btn-ghost w-full sm:w-auto" onClick={onBackToGames}>
+          <ArrowLeft className="h-4 w-4" /> Back to the game list
+        </button>
       </div>
+      {!final ? (
+        <p className="mt-2 text-center text-sm text-slate-600">The next round starts automatically.</p>
+      ) : null}
 
     </div>
   )

@@ -60,7 +60,8 @@ export function TriviaGame({
   if (!st || !question) return null
 
   const present = st.participants.filter((id) => state.players.some((player) => player.id === id))
-  const amParticipant = st.participants.includes(selfId)
+  // Anyone in the room can answer this round, even when the host added them after it began.
+  const amParticipant = st.participants.includes(selfId) || state.players.some((player) => player.id === selfId)
   const answeredCount = present.filter((id) => st.answers[id] !== undefined).length
   const correctIds = present.filter((id) => st.answers[id] === st.answer)
   const countFor = (index: number) => present.filter((id) => st.answers[id] === index).length
@@ -251,7 +252,7 @@ export function TriviaGame({
             </div>
 
             <div className="mt-4 space-y-2">
-              {question.choices.map((option, index) => {
+              {st.choices.map((option, index) => {
                 const correct = index === st.answer
                 const count = countFor(index)
                 const percent = present.length ? Math.round((count / present.length) * 100) : 0
