@@ -334,7 +334,7 @@ export function Lobby({
               )}
               {isHost && bots.length ? (
                 <p className="mt-2 text-center text-[10px] text-slate-500">
-                  Bots submit answers and vote automatically.
+                  Bots answer and guess automatically.
                 </p>
               ) : null}
             </div>
@@ -389,7 +389,7 @@ export function Lobby({
               </div>
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {isHost
-                  ? 'Timers apply to answer and vote phases. Intro, reveal, and scoreboard use fixed timers.'
+                  ? 'The timer applies to drawing rounds. Trivia and emoji rounds use short fixed clocks.'
                   : 'The host sets the pace. Ask them to change the timer or round count.'}
               </p>
             </div>
@@ -434,7 +434,7 @@ export function Lobby({
                 <div className="rounded-xl border border-white/10 bg-white/5 p-2.5">
                   <p className="text-[9px] font-black uppercase tracking-wide text-slate-500">Length</p>
                   <p className="mt-0.5 font-bold text-white">
-                    {state.rounds} rounds · {state.timerSeconds}s
+                    {state.rounds} rounds · {pending.id === 'draw' ? `${state.timerSeconds}s turns` : 'quick rounds'}
                   </p>
                 </div>
               </div>

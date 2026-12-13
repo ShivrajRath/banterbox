@@ -111,8 +111,8 @@ export function Landing({
             </span>
           </h1>
           <p className="mt-5 max-w-xl text-balance text-base leading-relaxed text-slate-300 sm:text-lg">
-            Nine fast, chaotic team-bonding games. One room code. Everyone plays in the browser — no accounts, no
-            downloads, no backend.
+            Three simple team games. One room code. Everyone plays in the browser — no accounts, no downloads, no
+            backend.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -140,7 +140,7 @@ export function Landing({
             </div>
           ) : null}
 
-          <div className="mt-7 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-7 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {GAMES.map((game) => (
               <div
                 key={game.id}

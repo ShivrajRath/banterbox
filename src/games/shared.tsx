@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { Check, CheckCircle2, Loader2, Play, Sparkles } from 'lucide-react'
-import type { PartyAction, PartyState, Player } from '../types'
+import { Check, CheckCircle2, Loader2, Play, Sparkles, Trophy } from 'lucide-react'
+import type { PartyAction, PartyState } from '../types'
 import { cn } from '../lib/utils'
+import { PlayerAvatar } from '../components/Avatar'
 import { gameParticipants } from './engine'
 import { HOW_TO_PLAY } from './index'
 
@@ -17,23 +18,6 @@ export function GameCard({
   return (
     <div className={cn('card p-4 sm:p-5', className)} style={{ borderColor: `${accent}2e` }}>
       {children}
-    </div>
-  )
-}
-
-export function Waiting({ text, accent }: { text: string; accent: string }) {
-  return (
-    <div className="flex min-h-[9rem] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-8 text-center">
-      <div className="flex gap-1.5">
-        {[0, 1, 2].map((index) => (
-          <span
-            key={index}
-            className="h-2.5 w-2.5 animate-bounce rounded-full"
-            style={{ background: accent, animationDelay: `${index * 130}ms` }}
-          />
-        ))}
-      </div>
-      <p className="max-w-sm text-sm leading-relaxed text-slate-400">{text}</p>
     </div>
   )
 }
@@ -184,29 +168,58 @@ export function IntroActions({
   )
 }
 
-export function PlayerLine({
-  player,
-  children,
+export function LiveScores({
+  state,
+  selfId,
   accent,
-  me = false,
+  status,
 }: {
-  player: Player
-  children: ReactNode
+  state: PartyState
+  selfId: string
   accent: string
-  me?: boolean
+  status?: ReactNode
 }) {
+  const ranked = [...state.players].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt)
+  const roundPoints =
+    state.trivia?.roundPoints ?? state.draw?.roundPoints ?? state.emoji?.roundPoints ?? {}
+
   return (
-    <div
-      className={cn(
-        'flex items-center gap-2.5 rounded-xl px-2.5 py-2',
-        me ? 'bg-white/[0.07]' : 'bg-white/[0.02]',
-      )}
-      style={me ? { boxShadow: `inset 2px 0 0 ${accent}` } : undefined}
-    >
-      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: player.color }} />
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-200">{player.name}</span>
-      {children}
-    </div>
+    <GameCard accent={accent}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="eyebrow flex items-center gap-1.5">
+          <Trophy className="h-3.5 w-3.5" /> Live scores
+        </p>
+        {status ?? null}
+      </div>
+      <ul className="mt-3 space-y-1">
+        {ranked.map((player, index) => {
+          const me = player.id === selfId
+          const won = roundPoints[player.id] ?? 0
+          return (
+            <li
+              key={player.id}
+              className={cn(
+                'flex items-center gap-2 rounded-xl px-2 py-1.5',
+                me ? 'bg-white/[0.07]' : 'bg-white/[0.02]',
+              )}
+            >
+              <span className="w-3 shrink-0 text-center text-[10px] font-black text-slate-500">{index + 1}</span>
+              <PlayerAvatar player={player} size="xs" />
+              <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-200">
+                {player.name}
+                {me ? <span className="ml-1 text-[9px] uppercase tracking-wide text-amber">you</span> : null}
+              </span>
+              {won > 0 ? (
+                <span className="rounded-full bg-mint/15 px-1.5 py-0.5 text-[9px] font-black text-mint">+{won}</span>
+              ) : null}
+              <span className="w-8 text-right font-display text-sm font-black tabular-nums text-white">
+                {player.score}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </GameCard>
   )
 }
 

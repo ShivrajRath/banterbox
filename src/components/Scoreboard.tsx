@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
-import { ArrowRight, Coins, Crown, DoorOpen, Medal, Trophy } from 'lucide-react'
-import type { GameId, PartyAction, PartyState } from '../types'
+import { ArrowRight, Crown, DoorOpen, Medal, Trophy } from 'lucide-react'
+import type { PartyAction, PartyState } from '../types'
 import { cn } from '../lib/utils'
 import { celebrate } from '../lib/confetti'
 import { GAME_BY_ID } from '../games'
@@ -8,10 +8,6 @@ import { PlayerAvatar } from './Avatar'
 
 const PODIUM_HEIGHTS = ['h-28 sm:h-36', 'h-20 sm:h-[6.5rem]', 'h-16 sm:h-20']
 const PODIUM_COLORS = ['#FBBF24', '#CBD5E1', '#FB923C']
-
-function unitFor(gameId: GameId | null): string {
-  return gameId === 'auction' ? 'tokens' : 'points'
-}
 
 export function Scoreboard({
   state,
@@ -65,7 +61,7 @@ export function Scoreboard({
                 <p className={cn('font-display text-2xl font-black', first ? 'text-amber' : 'text-slate-200')}>
                   {player.score}
                   <span className="ml-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                    {unitFor(state.gameId)}
+                    points
                   </span>
                 </p>
                 <div
@@ -103,7 +99,7 @@ export function Scoreboard({
         <p className="mt-4 flex items-center justify-center gap-2 text-center text-sm text-slate-400">
           {final ? <Trophy className="h-4 w-4 text-amber" /> : <Medal className="h-4 w-4 text-amber" />}
           <span>
-            <strong className="text-white">{winner.name}</strong> leads with {winner.score} {unitFor(state.gameId)}.
+            <strong className="text-white">{winner.name}</strong> leads with {winner.score} points.
           </span>
         </p>
       ) : null}
@@ -122,7 +118,7 @@ export function Scoreboard({
           </>
         ) : (
           <p className="text-sm text-slate-400">
-            {final ? 'The host can start a new game from the lobby.' : 'The next round starts when the host is ready.'}
+            {final ? 'The host can start a new game from the lobby.' : 'The next round starts on its own, or when the host starts it.'}
           </p>
         )}
         {!isHost ? (
@@ -132,11 +128,6 @@ export function Scoreboard({
         ) : null}
       </div>
 
-      {state.gameId === 'auction' ? (
-        <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-500">
-          <Coins className="h-3.5 w-3.5" /> Auction scores are your remaining tokens.
-        </p>
-      ) : null}
     </div>
   )
 }

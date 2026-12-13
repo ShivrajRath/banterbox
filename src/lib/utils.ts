@@ -3,9 +3,6 @@ import type { AvatarId, Profile } from '../types'
 export const cn = (...classes: Array<string | false | null | undefined>): string =>
   classes.filter(Boolean).join(' ')
 
-export const clamp = (value: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, value))
-
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 export function randomCode(length = 4): string {
@@ -71,11 +68,6 @@ export function pick<T>(input: readonly T[]): T {
   return input[Math.floor(Math.random() * input.length)]
 }
 
-export function pickIndexes(count: number, size: number, exclude: number[] = []): number[] {
-  const available = Array.from({ length: count }, (_, i) => i).filter((i) => !exclude.includes(i))
-  return shuffle(available).slice(0, Math.min(size, available.length))
-}
-
 export function hashString(value: string): number {
   let hash = 2166136261
   for (let i = 0; i < value.length; i += 1) {
@@ -92,15 +84,6 @@ export function formatClock(ms: number): string {
   return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
-export function secondsLeft(deadline: number | null): number {
-  if (!deadline) return 0
-  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-}
-
-export function plural(count: number, word: string, suffix = 's'): string {
-  return `${count} ${word}${count === 1 ? '' : suffix}`
-}
-
 export function initials(name: string): string {
   return (
     name
@@ -110,11 +93,6 @@ export function initials(name: string): string {
       .map((part) => part[0]?.toUpperCase() ?? '')
       .join('') || '?'
   )
-}
-
-export function lowerFirst(text: string): string {
-  if (!text) return text
-  return text[0].toLowerCase() + text.slice(1)
 }
 
 export const AVATARS: AvatarId[] = [
@@ -159,32 +137,6 @@ export const MAX_NAME = 18
 
 export function cleanName(raw: string): string {
   return raw.replace(/\s+/g, ' ').trimStart().slice(0, MAX_NAME)
-}
-
-export function isEmojiOnly(input: string): boolean {
-  return extractEmojis(input) === input.replace(/\s/g, '')
-}
-
-/** Keep only pictographs, modifiers, ZWJ sequences and selectors. */
-export function extractEmojis(input: string): string {
-  const regex =
-    /(?:\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\p{Emoji_Modifier})?)*)/gu
-  const found = input.match(regex)
-  return found ? found.join('') : ''
-}
-
-export function emojiGraphemes(input: string): string[] {
-  if (!input) return []
-  try {
-    const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' })
-    return Array.from(segmenter.segment(input)).map((part) => part.segment)
-  } catch {
-    return Array.from(input)
-  }
-}
-
-export function emojiCount(input: string): number {
-  return emojiGraphemes(input).length
 }
 
 export function safeJson<T>(raw: string | null, fallback: T): T {

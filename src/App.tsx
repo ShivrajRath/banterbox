@@ -16,15 +16,9 @@ import { ConnectionCheck } from './components/ConnectionCheck'
 import { Scoreboard } from './components/Scoreboard'
 import { GameShell } from './components/GameShell'
 import { Logo } from './components/Logo'
-import { SpectrumGame } from './games/SpectrumGame'
-import { PitchGame } from './games/PitchGame'
-import { AlibiGame } from './games/AlibiGame'
-import { TelephoneGame } from './games/TelephoneGame'
-import { AuctionGame } from './games/AuctionGame'
 import { TriviaGame } from './games/TriviaGame'
-import { ThisOrThatGame } from './games/ThisOrThatGame'
-import { WordBombGame } from './games/WordBombGame'
-import { ThinkAlikeGame } from './games/ThinkAlikeGame'
+import { DrawGame } from './games/DrawGame'
+import { EmojiGame } from './games/EmojiGame'
 
 function ConnectingScreen({
   code,
@@ -339,15 +333,9 @@ export default function App() {
             />
           ) : (
             <GameShell state={state} selfId={selfId} isHost={isHost} send={party.send}>
-              {activeGame === 'spectrum' ? <SpectrumGame {...gameProps} /> : null}
-              {activeGame === 'pitch' ? <PitchGame {...gameProps} /> : null}
-              {activeGame === 'alibi' ? <AlibiGame {...gameProps} /> : null}
-              {activeGame === 'telephone' ? <TelephoneGame {...gameProps} /> : null}
-              {activeGame === 'auction' ? <AuctionGame {...gameProps} /> : null}
               {activeGame === 'trivia' ? <TriviaGame {...gameProps} /> : null}
-              {activeGame === 'thisorthat' ? <ThisOrThatGame {...gameProps} /> : null}
-              {activeGame === 'wordbomb' ? <WordBombGame {...gameProps} /> : null}
-              {activeGame === 'thinkalike' ? <ThinkAlikeGame {...gameProps} /> : null}
+              {activeGame === 'draw' ? <DrawGame {...gameProps} /> : null}
+              {activeGame === 'emoji' ? <EmojiGame {...gameProps} /> : null}
               {state.phase === 'SCOREBOARD' ? (
                 <Scoreboard state={state} isHost={isHost} send={party.send} onLeaveRoom={handleLeave} />
               ) : null}

@@ -1,59 +1,41 @@
 import type {
-  AlibiState,
-  AlibiVoteResult,
-  AuctionPayout,
-  AuctionResult,
-  AuctionState,
+  DrawState,
+  DrawnStroke,
+  EmojiState,
   GameId,
+  GuessEntry,
   PartyAction,
   PartyState,
   Phase,
-  PitchAward,
-  PitchBadge,
-  PitchState,
   Player,
   Profile,
-  SpectrumResult,
-  SpectrumState,
-  TelephoneChain,
-  TelephoneState,
-  ThinkAlikeGroup,
-  ThinkAlikeState,
-  ThisOrThatState,
   TriviaState,
-  WordBombResult,
-  WordBombState,
 } from '../types'
-import {
-  ALIBI_CARDS,
-  HOT_TAKES,
-  PITCH_CONSTRAINTS,
-  PITCH_PRODUCTS,
-  SPECTRUM_PAIRS,
-  THINK_ALIKE_PROMPTS,
-  THIS_OR_THAT,
-  TRIVIA_QUESTIONS,
-  WORD_BOMB_COMBOS,
-} from './decks'
-import { isDictionaryWord } from './dictionary'
-import { emojiCount, hashString, shuffle } from '../lib/utils'
+import { DRAW_WORDS, EMOJI_RIDDLES, TRIVIA_QUESTIONS } from './decks'
 import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
+import { shuffle } from '../lib/utils'
 import {
   DEFAULT_TIMER_SECONDS,
+  EMOJI_SECONDS,
   PHASE_TIMER_OPTIONS,
-  PHONE_CHAIN_REVEAL_MS,
-  TELEPHONE_REVEAL_SECONDS,
+  REVEAL_SECONDS,
+  SCOREBOARD_SECONDS,
+  TRIVIA_SECONDS,
   type PhaseTimerSeconds,
 } from './timers'
 
-export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 12
 
-const INTRO_SECONDS = 60
-const REVEAL_SECONDS = 32
-const SCOREBOARD_SECONDS = 24
-const EARLY_ADVANCE_MS = 5200
-const PHONE_READ_MS = 12000
+/** Keep the synced room state under Trystero's 64 KB state limit. */
+export const MAX_INK_POINTS = 2200
+const MAX_STROKES = 250
+const INTRO_SECONDS = 45
+const EARLY_ADVANCE_MS = 4200
+
+export const CORRECT_POINTS = 10
+export const SPEED_BONUS = 5
+export const DRAW_POINTS = 10
+export const DRAWER_POINTS = 5
 
 function activeParticipants(state: PartyState): string[] {
   const ids = gameParticipants(state)
@@ -62,24 +44,12 @@ function activeParticipants(state: PartyState): string[] {
 
 export function gameParticipants(state: PartyState): string[] {
   switch (state.gameId) {
-    case 'spectrum':
-      return state.spectrum?.participants ?? []
-    case 'pitch':
-      return state.pitch?.participants ?? []
-    case 'alibi':
-      return state.alibi?.participants ?? []
-    case 'telephone':
-      return state.telephone?.participants ?? []
-    case 'auction':
-      return state.auction?.participants ?? []
     case 'trivia':
       return state.trivia?.participants ?? []
-    case 'thisorthat':
-      return state.thisOrThat?.participants ?? []
-    case 'wordbomb':
-      return state.wordBomb?.participants ?? []
-    case 'thinkalike':
-      return state.thinkAlike?.participants ?? []
+    case 'draw':
+      return state.draw?.participants ?? []
+    case 'emoji':
+      return state.emoji?.participants ?? []
     default:
       return []
   }
@@ -89,13 +59,9 @@ export function playerById(state: PartyState, id: string): Player | undefined {
   return state.players.find((p) => p.id === id)
 }
 
-function byId(players: Player[]): Record<string, Player> {
-  return Object.fromEntries(players.map((p) => [p.id, p]))
-}
-
 function addLog(state: PartyState, text: string, tone: 'info' | 'good' | 'note', now: number): PartyState['log'] {
   const entry = {
-    id: `${now}-${state.log.length}-${text.slice(0, 12).replace(/\s/g, '')}`,
+    id: `${now}-${state.log.length}-${text.slice(0, 10).replace(/\s/g, '')}`,
     text,
     at: now,
     tone,
@@ -127,18 +93,7 @@ function enter(
 }
 
 function resetGameFields(state: PartyState): PartyState {
-  return {
-    ...state,
-    spectrum: null,
-    pitch: null,
-    alibi: null,
-    telephone: null,
-    auction: null,
-    trivia: null,
-    thisOrThat: null,
-    wordBomb: null,
-    thinkAlike: null,
-  }
+  return { ...state, trivia: null, draw: null, emoji: null }
 }
 
 export function createInitialState(
@@ -174,15 +129,9 @@ export function createInitialState(
     deadline: null,
     ready: [],
     log: [{ id: `${now}-welcome`, text: 'Party room opened. Invite the crew.', at: now, tone: 'good' }],
-    spectrum: null,
-    pitch: null,
-    alibi: null,
-    telephone: null,
-    auction: null,
     trivia: null,
-    thisOrThat: null,
-    wordBomb: null,
-    thinkAlike: null,
+    draw: null,
+    emoji: null,
   }
 }
 
@@ -219,7 +168,7 @@ export function upsertPlayer(
     avatar: profile.avatar,
     color: profile.color,
     joinedAt: now,
-    score: state.scoreMemory[id] ?? (state.gameId === 'auction' ? 100 : 0),
+    score: state.scoreMemory[id] ?? 0,
     isBot,
   }
   return stamp(
@@ -259,288 +208,116 @@ export function makeHost(state: PartyState, hostId: string, now: number): PartyS
   )
 }
 
-function introSeconds(game: GameId): number {
-  if (game === 'alibi') return 75
-  if (game === 'telephone') return 66
-  return INTRO_SECONDS
-}
-
-function chooseCardIndex(size: number, round: number, roomCode: string): number {
-  return (hashString(`${roomCode}-${round}`) + round * 13) % size
-}
-
-function drawIndexes(size: number, count: number, used: number[]): { indexes: number[]; used: number[] } {
-  let base = used
-  let pool = Array.from({ length: size }, (_, i) => i).filter((i) => !base.includes(i))
-  if (pool.length < count) {
+function drawIndex(size: number, used: number[]): { index: number; used: number[] } {
+  const all = Array.from({ length: size }, (_, i) => i)
+  let base = used.filter((value) => value >= 0 && value < size)
+  let pool = all.filter((value) => !base.includes(value))
+  if (!pool.length) {
     base = []
-    pool = Array.from({ length: size }, (_, i) => i)
+    pool = all
   }
-  const indexes = shuffle(pool).slice(0, count)
-  return { indexes, used: [...base, ...indexes] }
-}
-
-function setupSpectrum(state: PartyState, now: number): PartyState {
-  const participants = state.players.map((p) => p.id)
-  const pairIndex = chooseCardIndex(SPECTRUM_PAIRS.length, state.round, state.roomCode)
-  const clueGiver = state.players[(state.round - 1) % Math.max(1, state.players.length)]
-  const target = 8 + Math.floor(Math.random() * 85)
-  const spectrum: SpectrumState = {
-    pairIndex,
-    target,
-    clueGiverId: clueGiver?.id ?? participants[0] ?? '',
-    participants,
-    clue: '',
-    guesses: {},
-    results: null,
-    bonus: {},
-  }
-  return {
-    ...state,
-    spectrum,
-    log: addLog(
-      state,
-      `Round ${state.round}: ${clueGiver?.name ?? 'Someone'} holds the secret target.`,
-      'info',
-      now,
-    ),
-  }
-}
-
-function setupPitch(state: PartyState, now: number): PartyState {
-  const participants = state.players.map((p) => p.id)
-  let usedProducts: number[] = []
-  let usedConstraints: number[] = []
-  const options: PitchState['options'] = {}
-  for (const player of state.players) {
-    const chosen: Array<{ product: string; constraint: string }> = []
-    const productDraw = drawIndexes(PITCH_PRODUCTS.length, 2, usedProducts)
-    usedProducts = productDraw.used
-    const constraintDraw = drawIndexes(PITCH_CONSTRAINTS.length, 2, usedConstraints)
-    usedConstraints = constraintDraw.used
-    for (let i = 0; i < 2; i += 1) {
-      chosen.push({
-        product: PITCH_PRODUCTS[productDraw.indexes[i]],
-        constraint: PITCH_CONSTRAINTS[constraintDraw.indexes[i]],
-      })
-    }
-    options[player.id] = chosen
-  }
-  const pitch: PitchState = {
-    participants,
-    options,
-    usedProducts,
-    usedConstraints,
-    submissions: {},
-    order: [],
-    ballots: {},
-    awards: null,
-  }
-  return {
-    ...state,
-    pitch,
-    log: addLog(state, `Round ${state.round}: two cursed briefs per founder. Choose wisely.`, 'info', now),
-  }
-}
-
-function setupAlibi(state: PartyState, now: number): PartyState {
-  const participants = state.players.map((p) => p.id)
-  const card = ALIBI_CARDS[chooseCardIndex(ALIBI_CARDS.length, state.round + 3, state.roomCode)]
-  const impostorCount = participants.length >= 7 ? 2 : 1
-  const impostors = shuffle(participants).slice(0, Math.min(impostorCount, participants.length))
-  const alibi: AlibiState = {
-    card,
-    participants,
-    impostors,
-    alibis: {},
-    votes: {},
-    results: null,
-  }
-  return {
-    ...state,
-    alibi,
-    log: addLog(state, `Round ${state.round}: ${card.scenario}.`, 'info', now),
-  }
-}
-
-function setupTelephone(state: PartyState, now: number): PartyState {
-  const participants = state.players.map((p) => p.id)
-  const order = shuffle(participants)
-  const n = order.length
-  const chains: TelephoneChain[] = order.map((authorId, index) => ({
-    id: `chain-${state.round}-${authorId}`,
-    authorId,
-    translatorId: n > 1 ? order[(index + 1) % n] : authorId,
-    guesserId: n > 2 ? order[(index + 2) % n] : authorId,
-    phrase: '',
-    emojis: '',
-    guess: '',
-  }))
-  const telephone: TelephoneState = {
-    participants,
-    chains,
-    step: 1,
-    stars: {},
-    starred: null,
-  }
-  return { ...state, telephone, log: addLog(state, `Round ${state.round}: the whisper chain begins.`, 'info', now) }
-}
-
-function setupAuction(state: PartyState, now: number, previousTakes: number[]): PartyState {
-  const participants = state.players.map((p) => p.id)
-  const draw = drawIndexes(HOT_TAKES.length, 1, previousTakes)
-  const stipend: Record<string, number> = {}
-  let players = state.players
-  for (const player of players) {
-    if (player.score < 10) {
-      const tip = 10 - player.score
-      stipend[player.id] = tip
-      players = players.map((p) => (p.id === player.id ? { ...p, score: p.score + tip } : p))
-    }
-  }
-  const auction: AuctionState = {
-    takeIndex: draw.indexes[0],
-    usedTakes: draw.used,
-    participants,
-    bets: {},
-    result: null,
-    stipend,
-  }
-  return {
-    ...state,
-    players,
-    auction,
-    log: addLog(
-      state,
-      Object.keys(stipend).length
-        ? `Round ${state.round}: the house tipped a few low rollers 10 tokens.`
-        : `Round ${state.round}: place your secret bets.`,
-      'info',
-      now,
-    ),
-  }
+  const index = pool[Math.floor(Math.random() * pool.length)]
+  return { index, used: [...base, index] }
 }
 
 function setupTrivia(state: PartyState, now: number, previous: number[]): PartyState {
-  const draw = drawIndexes(TRIVIA_QUESTIONS.length, 1, previous)
-  const question = TRIVIA_QUESTIONS[draw.indexes[0]]
+  const participants = state.players.map((p) => p.id)
+  const all = TRIVIA_QUESTIONS.map((_, index) => index)
+  const unused = all.filter((index) => !previous.includes(index))
+  const base = unused.length ? unused : all
+  const pictures = base.filter((index) => Boolean(TRIVIA_QUESTIONS[index].image))
+  const words = base.filter((index) => !TRIVIA_QUESTIONS[index].image)
+  // Every second round is a picture round when one is left.
+  const pool = state.round % 2 === 0 && pictures.length ? pictures : words.length ? words : base
+  const questionIndex = pool[Math.floor(Math.random() * pool.length)] ?? 0
+  const question = TRIVIA_QUESTIONS[questionIndex]
+  // Shuffle the choices each setup, so the right answer is not always in slot A.
+  const order = shuffle(question.choices.map((_, index) => index))
   const trivia: TriviaState = {
-    participants: state.players.map((p) => p.id),
-    questionIndex: draw.indexes[0],
-    usedQuestions: draw.used,
+    participants,
+    questionIndex,
+    usedQuestions: [...previous.filter((index) => index !== questionIndex), questionIndex],
+    choices: order.map((index) => question.choices[index]),
+    answer: order.indexOf(question.answer),
     answers: {},
     answeredAt: {},
     fastestId: null,
+    roundPoints: {},
   }
   return {
     ...state,
     trivia,
     log: addLog(
       state,
-      `Round ${state.round}: ${question?.category ?? 'Trivia'} question. Four answers, one is right.`,
+      `Round ${state.round}: ${question.image ? 'a picture round is ready.' : 'the quiz question is ready.'}`,
       'info',
       now,
     ),
   }
 }
 
-function setupThisOrThat(
-  state: PartyState,
-  now: number,
-  previous: number[],
-  carry: number | null,
-): PartyState {
-  let used = previous
-  let champion = carry
-  if (champion === null) {
-    const draw = drawIndexes(THIS_OR_THAT.length, 1, used)
-    used = draw.used
-    champion = draw.indexes[0]
+function setupDraw(state: PartyState, now: number, previous: number[]): PartyState {
+  const participants = state.players.map((p) => p.id)
+  const humans = participants.filter((id) => !playerById(state, id)?.isBot)
+  const pool = humans.length ? humans : participants
+  const drawerId = pool[(state.round - 1) % Math.max(1, pool.length)] ?? participants[0] ?? ''
+  const draw = drawIndex(DRAW_WORDS.length, previous)
+  const drawState: DrawState = {
+    participants,
+    drawerId,
+    wordIndex: draw.index,
+    usedWords: draw.used,
+    strokes: [],
+    ink: 0,
+    guesses: {},
+    correctIds: [],
+    roundPoints: {},
   }
-  const challengerDraw = drawIndexes(THIS_OR_THAT.length, 1, used)
-  used = challengerDraw.used
-  const challenger = challengerDraw.indexes[0]
-  const thisOrThat: ThisOrThatState = {
-    participants: state.players.map((p) => p.id),
-    pair: [champion, challenger],
-    used,
-    votes: {},
-    result: null,
-  }
-  const left = THIS_OR_THAT[champion]?.label ?? 'Option A'
-  const right = THIS_OR_THAT[challenger]?.label ?? 'Option B'
   return {
     ...state,
-    thisOrThat,
-    log: addLog(state, `Round ${state.round}: ${left} or ${right}?`, 'info', now),
+    draw: drawState,
+    log: addLog(
+      state,
+      `Round ${state.round}: ${playerById(state, drawerId)?.name ?? 'Someone'} is drawing.`,
+      'info',
+      now,
+    ),
   }
 }
 
-function setupWordBomb(state: PartyState, now: number, previous: string[]): PartyState {
-  const available = WORD_BOMB_COMBOS.filter((combo) => !previous.includes(combo))
-  const pool = available.length ? available : WORD_BOMB_COMBOS
-  const combo = pool[chooseCardIndex(pool.length, state.round + 2, state.roomCode)]
-  const wordBomb: WordBombState = {
-    participants: state.players.map((p) => p.id),
-    combo,
-    usedCombos: [...previous, combo],
-    words: {},
-    results: null,
+function setupEmoji(state: PartyState, now: number, previous: number[]): PartyState {
+  const participants = state.players.map((p) => p.id)
+  const draw = drawIndex(EMOJI_RIDDLES.length, previous)
+  const emoji: EmojiState = {
+    participants,
+    riddleIndex: draw.index,
+    usedRiddles: draw.used,
+    guesses: {},
+    correctIds: [],
+    roundPoints: {},
   }
   return {
     ...state,
-    wordBomb,
-    log: addLog(state, `Round ${state.round}: the bomb shows ${combo}. Type a word before it blows.`, 'info', now),
-  }
-}
-
-function setupThinkAlike(state: PartyState, now: number, previous: number[]): PartyState {
-  const draw = drawIndexes(THINK_ALIKE_PROMPTS.length, 1, previous)
-  const prompt = THINK_ALIKE_PROMPTS[draw.indexes[0]]
-  const thinkAlike: ThinkAlikeState = {
-    participants: state.players.map((p) => p.id),
-    promptIndex: draw.indexes[0],
-    usedPrompts: draw.used,
-    answers: {},
-    groups: null,
-  }
-  return {
-    ...state,
-    thinkAlike,
-    log: addLog(state, `Round ${state.round}: ${prompt?.prompt ?? 'A think-alike prompt.'}`, 'info', now),
+    emoji,
+    log: addLog(state, `Round ${state.round}: the emoji riddle is ready.`, 'info', now),
   }
 }
 
 function beginRound(state: PartyState, now: number): PartyState {
-  const round = state.round + 1
-  const previousTakes = state.auction?.usedTakes ?? []
   const previousQuestions = state.trivia?.usedQuestions ?? []
-  const previousPrompts = state.thinkAlike?.usedPrompts ?? []
-  const previousCombos = state.wordBomb?.usedCombos ?? []
-  const previousPairs = state.thisOrThat?.used ?? []
-  const previousResult = state.thisOrThat?.result ?? null
-  const carry = previousResult ? (state.thisOrThat?.pair[previousResult.winner ?? 0] ?? null) : null
-  let next: PartyState = {
-    ...resetGameFields(state),
-    round,
-    phase: 'INTRO',
-    ready: [],
-  }
-  if (state.gameId === 'spectrum') next = setupSpectrum(next, now)
-  if (state.gameId === 'pitch') next = setupPitch(next, now)
-  if (state.gameId === 'alibi') next = setupAlibi(next, now)
-  if (state.gameId === 'telephone') next = setupTelephone(next, now)
-  if (state.gameId === 'auction') next = setupAuction(next, now, previousTakes)
+  const previousWords = state.draw?.usedWords ?? []
+  const previousRiddles = state.emoji?.usedRiddles ?? []
+  const round = state.round + 1
+  let next: PartyState = { ...resetGameFields(state), round, phase: 'INTRO', ready: [] }
   if (state.gameId === 'trivia') next = setupTrivia(next, now, previousQuestions)
-  if (state.gameId === 'thisorthat') next = setupThisOrThat(next, now, previousPairs, carry)
-  if (state.gameId === 'wordbomb') next = setupWordBomb(next, now, previousCombos)
-  if (state.gameId === 'thinkalike') next = setupThinkAlike(next, now, previousPrompts)
-  return enter(next, 'INTRO', introSeconds(state.gameId ?? 'spectrum'), now)
+  if (state.gameId === 'draw') next = setupDraw(next, now, previousWords)
+  if (state.gameId === 'emoji') next = setupEmoji(next, now, previousRiddles)
+  return enter(next, 'INTRO', INTRO_SECONDS, now)
 }
 
 export function startGame(state: PartyState, gameId: GameId, now = Date.now()): PartyState {
   if (!state.players.length) return state
-  const players = state.players.map((p) => ({ ...p, score: gameId === 'auction' ? 100 : 0 }))
+  const players = state.players.map((p) => ({ ...p, score: 0 }))
   let next: PartyState = {
     ...resetGameFields(state),
     players,
@@ -559,15 +336,9 @@ export function startGame(state: PartyState, gameId: GameId, now = Date.now()): 
 }
 
 export const GAME_LABELS: Record<GameId, string> = {
-  spectrum: 'Spectrum Sync',
-  pitch: 'Pitch Imperfect',
-  alibi: 'Alibi Detective',
-  telephone: 'Emoji Telephone',
-  auction: 'Hot Take Auction',
-  trivia: 'Trivia Night',
-  thisorthat: 'This or That',
-  wordbomb: 'Word Bomb',
-  thinkalike: 'Think Alike',
+  trivia: 'Quiz Rush',
+  draw: 'Doodle Dash',
+  emoji: 'Emoji Riddle',
 }
 
 export function backToLobby(state: PartyState, now = Date.now()): PartyState {
@@ -589,16 +360,9 @@ export function backToLobby(state: PartyState, now = Date.now()): PartyState {
 }
 
 function beginInput(state: PartyState, now: number): PartyState {
-  switch (state.gameId) {
-    case 'spectrum':
-      return enter(state, 'INPUT', state.timerSeconds, now)
-    case 'telephone':
-      return enter(state, 'INPUT', state.timerSeconds, now)
-    case 'thisorthat':
-      return enter(state, 'VOTE', state.timerSeconds, now)
-    default:
-      return enter(state, 'INPUT', state.timerSeconds, now)
-  }
+  const seconds =
+    state.gameId === 'trivia' ? TRIVIA_SECONDS : state.gameId === 'emoji' ? EMOJI_SECONDS : state.timerSeconds
+  return enter(state, 'INPUT', seconds, now)
 }
 
 function addPoints(state: PartyState, points: Record<string, number>): PartyState {
@@ -610,296 +374,29 @@ function addPoints(state: PartyState, points: Record<string, number>): PartyStat
   }
 }
 
-function finishSpectrum(state: PartyState, now: number): PartyState {
-  const st = state.spectrum
-  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-  const guesses = Object.entries(st.guesses)
-    .filter(([id]) => id !== st.clueGiverId)
-    .sort((a, b) => Math.abs(a[1] - st.target) - Math.abs(b[1] - st.target))
-  const rows = guesses.map(([playerId, guess]) => ({
-    playerId,
-    guess,
-    distance: Math.abs(guess - st.target),
-    base: 0,
-    twin: 0,
-    total: 0,
-  }))
-  const twins = new Set<string>()
-  for (let i = 0; i < rows.length; i += 1) {
-    for (let j = i + 1; j < rows.length; j += 1) {
-      if (Math.abs(rows[i].guess - rows[j].guess) <= 3) {
-        twins.add(rows[i].playerId)
-        twins.add(rows[j].playerId)
-      }
-    }
-  }
-  const results: SpectrumResult[] = rows.map((row) => {
-    const base = row.distance <= 5 ? 4 : row.distance <= 12 ? 2 : 0
-    const twin = twins.has(row.playerId) ? 1 : 0
-    return { ...row, base, twin, total: base + twin }
-  })
-  const clueBonus = Math.min(4, results.filter((r) => r.base === 4).length)
-  const points: Record<string, number> = {}
-  for (const result of results) points[result.playerId] = (points[result.playerId] ?? 0) + result.total
-  if (clueBonus) points[st.clueGiverId] = (points[st.clueGiverId] ?? 0) + clueBonus
-  const next = addPoints(state, points)
-  const closest = results[0]
-  return enter(
-    {
-      ...next,
-      spectrum: { ...st, results, bonus: { [st.clueGiverId]: clueBonus } },
-      log: addLog(
-        next,
-        closest
-          ? `Target ${st.target}. ${playerById(next, closest.playerId)?.name ?? 'Someone'} was closest at ${closest.guess}.`
-          : `Target ${st.target}. Nobody locked a guess. Bold strategy.`,
-        'note',
-        now,
-      ),
-    },
-    'REVEAL',
-    REVEAL_SECONDS,
-    now,
-  )
-}
-
-function finishPitch(state: PartyState, now: number): PartyState {
-  const st = state.pitch
-  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-  const valid = new Set(Object.keys(st.submissions))
-  const badgesByPlayer = new Map<string, PitchBadge[]>()
-  for (const playerId of valid) badgesByPlayer.set(playerId, [])
-  for (const ballot of Object.values(st.ballots)) {
-    for (const badge of ['fundable', 'unhinged', 'useful'] as PitchBadge[]) {
-      const target = ballot[badge]
-      if (valid.has(target)) badgesByPlayer.get(target)?.push(badge)
-    }
-  }
-  const awards: PitchAward[] = [...valid].map((playerId) => {
-    const badges = badgesByPlayer.get(playerId) ?? []
-    return { playerId, badges, points: badges.length * 2 }
-  })
-  const points: Record<string, number> = {}
-  for (const award of awards) points[award.playerId] = award.points
-  const next = addPoints(state, points)
-  const best = awards.reduce<PitchAward | null>(
-    (top, award) => (!top || award.points > top.points ? award : top),
-    null,
-  )
-  return enter(
-    {
-      ...next,
-      pitch: { ...st, awards },
-      log: addLog(
-        next,
-        best && best.points > 0
-          ? `${playerById(next, best.playerId)?.name ?? 'Someone'} won the badge battle with ${best.points} points.`
-          : 'The pitches were so balanced that nobody won a badge.',
-        'note',
-        now,
-      ),
-    },
-    'REVEAL',
-    REVEAL_SECONDS,
-    now,
-  )
-}
-
-function finishAlibi(state: PartyState, now: number): PartyState {
-  const st = state.alibi
-  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-  const votesFor = new Map<string, number>()
-  for (const suspect of Object.values(st.votes)) votesFor.set(suspect, (votesFor.get(suspect) ?? 0) + 1)
-  const maxVotes = Math.max(0, ...votesFor.values())
-  const points: Record<string, number> = {}
-  const results: AlibiVoteResult[] = st.impostors.map((impostorId) => {
-    const votes = votesFor.get(impostorId) ?? 0
-    const caught = maxVotes > 0 && votes === maxVotes
-    const impostorPoints = caught ? 0 : 6
-    if (impostorPoints) points[impostorId] = (points[impostorId] ?? 0) + impostorPoints
-    for (const [voterId, suspectId] of Object.entries(st.votes)) {
-      if (suspectId !== impostorId) continue
-      points[voterId] = (points[voterId] ?? 0) + (caught ? 3 : 1)
-    }
-    return { suspectId: impostorId, votes, caught, points: impostorPoints }
-  })
-  for (const result of results) {
-    if (result.caught) result.points = 0
-  }
-  const next = addPoints(state, points)
-  const anyCaught = results.some((r) => r.caught)
-  return enter(
-    {
-      ...next,
-      alibi: { ...st, results },
-      log: addLog(
-        next,
-        anyCaught
-          ? 'The room caught an impostor. Suspiciously good teamwork.'
-          : 'The impostor slipped away. The passphrase stays a mystery.',
-        anyCaught ? 'good' : 'note',
-        now,
-      ),
-    },
-    'REVEAL',
-    REVEAL_SECONDS,
-    now,
-  )
-}
-
-function fillPhoneFallbacks(state: PartyState, _now: number): { state: PartyState; st: TelephoneState } {
-  const st = state.telephone
-  if (!st) return { state, st: st as unknown as TelephoneState }
-  let changed = false
-  const chains = st.chains.map((chain) => {
-    if (st.step === 1 && !chain.phrase) {
-      changed = true
-      return {
-        ...chain,
-        phrase: `A very mysterious silence (${playerById(state, chain.authorId)?.name ?? 'someone'}'s cue was missed)`.slice(
-          0,
-          160,
-        ),
-      }
-    }
-    if (st.step === 2 && !chain.emojis) {
-      changed = true
-      return { ...chain, emojis: '🤷‍♀️🎈🫥✨' }
-    }
-    if (st.step === 3 && !chain.guess) {
-      changed = true
-      return { ...chain, guess: 'A confusing but memorable scene' }
-    }
-    return chain
-  })
-  const next = changed ? { ...state, telephone: { ...st, chains } } : state
-  return { state: next, st: { ...st, chains } }
-}
-
-function scorePhoneStars(state: PartyState, now: number): PartyState {
-  const st = state.telephone
-  if (!st || st.starred) return state
-  const counts: Record<string, number> = {}
-  for (const chainId of Object.values(st.stars)) {
-    if (st.chains.some((c) => c.id === chainId)) counts[chainId] = (counts[chainId] ?? 0) + 1
-  }
-  const points: Record<string, number> = {}
-  for (const chain of st.chains) {
-    const stars = counts[chain.id] ?? 0
-    if (!stars) continue
-    for (const member of [chain.authorId, chain.translatorId, chain.guesserId]) {
-      points[member] = (points[member] ?? 0) + stars
-    }
-  }
-  const next = addPoints(state, points)
-  return {
-    ...next,
-    telephone: { ...st, starred: counts },
-    log: addLog(
-      next,
-      Object.keys(counts).length
-        ? 'Stars counted. The chain that made the least sense usually wins.'
-        : 'No stars this round. The chains remain undefeated.',
-      'note',
-      now,
-    ),
-  }
-}
-
-function finishAuction(state: PartyState, now: number): PartyState {
-  const st = state.auction
-  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS + 4, now)
-  const entries = Object.entries(st.bets)
-  const agree = entries.filter(([, bet]) => bet.stance === 'agree').length
-  const total = entries.length
-  const percent = total ? Math.round((agree / total) * 100) : 0
-  const payouts: AuctionPayout[] = entries.map(([playerId, bet]) => {
-    const distance = Math.abs(bet.percent - percent)
-    const hit: AuctionPayout['hit'] = distance === 0 ? 'triple' : distance <= 5 ? 'double' : 'miss'
-    const delta = hit === 'triple' ? bet.bet * 2 : hit === 'double' ? bet.bet : -bet.bet
-    return { playerId, delta, hit, distance }
-  })
-  const result: AuctionResult = { agree, disagree: total - agree, total, percent, payouts }
-  const points: Record<string, number> = {}
-  for (const payout of payouts) points[payout.playerId] = payout.delta
-  const next = addPoints(state, points)
-  return enter(
-    {
-      ...next,
-      auction: { ...st, result },
-      log: addLog(next, `The room landed at ${percent}% agree. The market has spoken.`, 'note', now),
-    },
-    'REVEAL',
-    REVEAL_SECONDS + 4,
-    now,
-  )
-}
-
 function finishTrivia(state: PartyState, now: number): PartyState {
   const st = state.trivia
   if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-  const question = TRIVIA_QUESTIONS[st.questionIndex]
-  if (!question) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-  const correct = Object.entries(st.answers).filter(([, choice]) => choice === question.answer)
-  // One speed bonus only. If two answers land in the same tick, the first one received wins it.
-  const fastestId = correct.reduce<string | null>((best, [id]) => {
-    if (best === null) return id
-    const at = st.answeredAt[id] ?? Number.MAX_SAFE_INTEGER
-    const bestAt = st.answeredAt[best] ?? Number.MAX_SAFE_INTEGER
-    return at < bestAt ? id : best
-  }, null)
+  const present = activeParticipants(state)
+  const correctIds = present.filter((id) => st.answers[id] === st.answer)
+  const fastestId =
+    [...correctIds].sort((a, b) => (st.answeredAt[a] ?? 0) - (st.answeredAt[b] ?? 0))[0] ?? null
   const points: Record<string, number> = {}
-  for (const [id] of correct) {
-    points[id] = 3 + (id === fastestId ? 2 : 0)
-  }
-  const next = addPoints(state, points)
-  return enter(
+  for (const id of correctIds) points[id] = CORRECT_POINTS + (id === fastestId ? SPEED_BONUS : 0)
+  const next = addPoints(
     {
-      ...next,
-      trivia: { ...st, fastestId },
-      log: addLog(
-        next,
-        correct.length
-          ? `Round ${state.round}: ${correct.length} of ${st.participants.length} got “${question.choices[question.answer]}”.`
-          : `Round ${state.round}: nobody got “${question.choices[question.answer]}”. Bold room.`,
-        correct.length ? 'good' : 'note',
-        now,
-      ),
+      ...state,
+      trivia: { ...st, fastestId, roundPoints: points },
     },
-    'REVEAL',
-    REVEAL_SECONDS + 4,
-    now,
+    points,
   )
-}
-
-function finishThisOrThat(state: PartyState, now: number): PartyState {
-  const st = state.thisOrThat
-  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-  const entries = Object.entries(st.votes)
-  const a = entries.filter(([, side]) => side === 0).length
-  const b = entries.length - a
-  const tie = a === b
-  const winner: 0 | 1 | null = tie ? null : a > b ? 0 : 1
-  const points: Record<string, number> = {}
-  for (const [id, side] of entries) {
-    if (tie) points[id] = 1
-    else if (side === winner) points[id] = 2
-  }
-  const next = addPoints(state, points)
-  const left = THIS_OR_THAT[st.pair[0]]?.label ?? 'Option A'
-  const right = THIS_OR_THAT[st.pair[1]]?.label ?? 'Option B'
   return enter(
     {
       ...next,
-      thisOrThat: { ...st, result: { a, b, winner, tie } },
       log: addLog(
         next,
-        entries.length
-          ? tie
-            ? `${left} and ${right} split the room ${a}–${b}. Everyone scores 1.`
-            : `${winner === 0 ? left : right} wins ${Math.max(a, b)}–${Math.min(a, b)}.`
-          : 'Nobody voted. The options feel unseen.',
-        entries.length ? 'note' : 'info',
+        `The answer was ${st.choices[st.answer]}. ${correctIds.length} of ${present.length} got it.`,
+        'note',
         now,
       ),
     },
@@ -909,40 +406,17 @@ function finishThisOrThat(state: PartyState, now: number): PartyState {
   )
 }
 
-function finishWordBomb(state: PartyState, now: number): PartyState {
-  const st = state.wordBomb
+function finishDraw(state: PartyState, now: number): PartyState {
+  const st = state.draw
   if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-  const rows = st.participants.map((playerId) => {
-    const word = normalizeWord(st.words[playerId] ?? '')
-    return { playerId, word, valid: wordBombValid(word, st.combo) }
-  })
-  const counts = new Map<string, number>()
-  for (const row of rows) {
-    if (!row.valid) continue
-    counts.set(row.word, (counts.get(row.word) ?? 0) + 1)
-  }
-  const validRows = rows.filter((row) => row.valid)
-  const longest = validRows.length ? Math.max(...validRows.map((row) => row.word.length)) : 0
-  const points: Record<string, number> = {}
-  const results: WordBombResult[] = rows.map((row) => {
-    const unique = row.valid && (counts.get(row.word) ?? 0) === 1
-    const longestWord = row.valid && longest >= 3 && row.word.length === longest
-    const rowPoints = row.valid ? 3 + (unique ? 2 : 0) + (longestWord ? 2 : 0) : 0
-    if (rowPoints) points[row.playerId] = rowPoints
-    return { playerId: row.playerId, word: row.word, valid: row.valid, unique, longest: longestWord, points: rowPoints }
-  })
-  const next = addPoints(state, points)
-  const best = results.filter((result) => result.longest).map((result) => result.word)[0]
+  const word = DRAW_WORDS[st.wordIndex]?.word ?? 'a secret word'
   return enter(
     {
-      ...next,
-      wordBomb: { ...st, results },
+      ...state,
       log: addLog(
-        next,
-        validRows.length
-          ? `Bomb defused with ${validRows.length} valid word${validRows.length === 1 ? '' : 's'}. Longest: ${best ?? '—'}.`
-          : `The bomb showed ${st.combo} and nobody typed a word. The bomb wins.`,
-        validRows.length ? 'good' : 'note',
+        state,
+        `The word was "${word}". ${st.correctIds.length} player${st.correctIds.length === 1 ? '' : 's'} got it.`,
+        'note',
         now,
       ),
     },
@@ -952,52 +426,22 @@ function finishWordBomb(state: PartyState, now: number): PartyState {
   )
 }
 
-function finishThinkAlike(state: PartyState, now: number): PartyState {
-  const st = state.thinkAlike
+function finishEmoji(state: PartyState, now: number): PartyState {
+  const st = state.emoji
   if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-  const grouped = new Map<string, { label: string; members: string[] }>()
-  for (const id of st.participants) {
-    const raw = (st.answers[id] ?? '').trim()
-    const key = thinkAlikeKey(raw)
-    if (!key) continue
-    const existing = grouped.get(key)
-    if (existing) {
-      existing.members.push(id)
-      continue
-    }
-    grouped.set(key, { label: raw, members: [id] })
-  }
-  const groups: ThinkAlikeGroup[] = [...grouped.entries()]
-    .map(([key, group]) => ({
-      key,
-      label: group.label,
-      members: group.members,
-      points: group.members.length > 1 ? Math.min(3, group.members.length - 1) : 0,
-    }))
-    .sort((a, b) => b.members.length - a.members.length || a.label.localeCompare(b.label))
-  const points: Record<string, number> = {}
-  for (const group of groups) {
-    if (!group.points) continue
-    for (const member of group.members) points[member] = group.points
-  }
-  const next = addPoints(state, points)
-  const biggest = groups[0]
-  const matched = groups.filter((group) => group.points > 0).reduce((total, group) => total + group.members.length, 0)
+  const riddle = EMOJI_RIDDLES[st.riddleIndex]
   return enter(
     {
-      ...next,
-      thinkAlike: { ...st, groups },
+      ...state,
       log: addLog(
-        next,
-        biggest && biggest.members.length > 1
-          ? `“${biggest.label}” brought ${biggest.members.length} players together. ${matched} of ${st.participants.length} scored.`
-          : 'Nobody thought alike. Everybody thought alone.',
-        matched ? 'good' : 'note',
+        state,
+        `The answer was "${riddle.answer}". ${st.correctIds.length} player${st.correctIds.length === 1 ? '' : 's'} got it.`,
+        'note',
         now,
       ),
     },
     'REVEAL',
-    REVEAL_SECONDS + 4,
+    REVEAL_SECONDS,
     now,
   )
 }
@@ -1011,101 +455,6 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
   }
   if (state.phase === 'INTRO') return beginInput(state, now)
 
-  if (game === 'spectrum') {
-    if (state.phase === 'INPUT') {
-      const st = state.spectrum
-      const fallback = st && !st.clue ? 'No clue arrived. Trust your gut and your worst instincts.' : null
-      const next = st && fallback ? { ...state, spectrum: { ...st, clue: fallback } } : state
-      return enter(next, 'VOTE', state.timerSeconds, now)
-    }
-    if (state.phase === 'VOTE') return finishSpectrum(state, now)
-    if (state.phase === 'REVEAL') {
-      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
-    }
-  }
-
-  if (game === 'pitch') {
-    if (state.phase === 'INPUT') {
-      const st = state.pitch
-      if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-      const order = shuffle(Object.keys(st.submissions))
-      if (!order.length) {
-        return enter(
-          {
-            ...state,
-            pitch: { ...st, order, awards: [] },
-            log: addLog(state, 'No pitches made it in. The investors have left the building.', 'note', now),
-          },
-          'REVEAL',
-          REVEAL_SECONDS,
-          now,
-        )
-      }
-      return enter({ ...state, pitch: { ...st, order } }, 'VOTE', state.timerSeconds, now)
-    }
-    if (state.phase === 'VOTE') return finishPitch(state, now)
-    if (state.phase === 'REVEAL') {
-      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
-    }
-  }
-
-  if (game === 'alibi') {
-    if (state.phase === 'INPUT') {
-      if (!Object.keys(state.alibi?.alibis ?? {}).length) {
-        return enter(state, 'REVEAL', REVEAL_SECONDS, now)
-      }
-      return enter(state, 'VOTE', state.timerSeconds, now)
-    }
-    if (state.phase === 'VOTE') return finishAlibi(state, now)
-    if (state.phase === 'REVEAL') {
-      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
-    }
-  }
-
-  if (game === 'telephone') {
-    if (state.phase === 'INPUT' && state.telephone?.step === 1) {
-      const filled = fillPhoneFallbacks(state, now)
-      return enter(
-        {
-          ...filled.state,
-          telephone: { ...filled.st, step: 2 },
-          log: addLog(filled.state, 'Phrases are in. Time to speak fluent emoji.', 'info', now),
-        },
-        'INPUT',
-        state.timerSeconds,
-        now,
-      )
-    }
-    if (state.phase === 'INPUT' && state.telephone?.step === 2) {
-      const filled = fillPhoneFallbacks(state, now)
-      return enter(
-        {
-          ...filled.state,
-          telephone: { ...filled.st, step: 3 },
-          log: addLog(filled.state, 'Emojis dispatched. Decode with confidence.', 'info', now),
-        },
-        'GUESS',
-        state.timerSeconds,
-        now,
-      )
-    }
-    if (state.phase === 'GUESS') {
-      const filled = fillPhoneFallbacks(state, now)
-      return enter({ ...filled.state, telephone: { ...filled.st, step: 3 } }, 'REVEAL', TELEPHONE_REVEAL_SECONDS, now)
-    }
-    if (state.phase === 'REVEAL') {
-      const scored = scorePhoneStars(state, now)
-      return enter(scored, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
-    }
-  }
-
-  if (game === 'auction') {
-    if (state.phase === 'INPUT') return finishAuction(state, now)
-    if (state.phase === 'REVEAL') {
-      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
-    }
-  }
-
   if (game === 'trivia') {
     if (state.phase === 'INPUT') return finishTrivia(state, now)
     if (state.phase === 'REVEAL') {
@@ -1113,22 +462,15 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
     }
   }
 
-  if (game === 'thisorthat') {
-    if (state.phase === 'VOTE') return finishThisOrThat(state, now)
+  if (game === 'draw') {
+    if (state.phase === 'INPUT') return finishDraw(state, now)
     if (state.phase === 'REVEAL') {
       return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
     }
   }
 
-  if (game === 'wordbomb') {
-    if (state.phase === 'INPUT') return finishWordBomb(state, now)
-    if (state.phase === 'REVEAL') {
-      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
-    }
-  }
-
-  if (game === 'thinkalike') {
-    if (state.phase === 'INPUT') return finishThinkAlike(state, now)
+  if (game === 'emoji') {
+    if (state.phase === 'INPUT') return finishEmoji(state, now)
     if (state.phase === 'REVEAL') {
       return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
     }
@@ -1143,59 +485,20 @@ function isReady(state: PartyState): boolean {
   const current = activeParticipants(state)
   if (!current.length) return false
 
-  // The intro waits for real people to read it. Bots are ready at once.
   if (state.phase === 'INTRO') {
     const ready = state.ready ?? []
     return current.every((id) => ready.includes(id) || playerById(state, id)?.isBot)
   }
 
-  if (game === 'spectrum' && state.phase === 'VOTE' && state.spectrum) {
-    const st = state.spectrum
-    const guessers = current.filter((id) => id !== st.clueGiverId)
-    return guessers.length > 0 && guessers.every((id) => st.guesses[id] !== undefined)
-  }
-  if (game === 'pitch' && state.phase === 'INPUT' && state.pitch) {
-    return current.every((id) => state.pitch?.submissions[id] !== undefined)
-  }
-  if (game === 'pitch' && state.phase === 'VOTE' && state.pitch) {
-    const st = state.pitch
-    return Object.keys(st.submissions).length >= 3 && current.every((id) => st.ballots[id] !== undefined)
-  }
-  if (game === 'alibi' && state.phase === 'INPUT' && state.alibi) {
-    return current.every((id) => state.alibi?.alibis[id] !== undefined)
-  }
-  if (game === 'alibi' && state.phase === 'VOTE' && state.alibi) {
-    return current.every((id) => state.alibi?.votes[id] !== undefined)
-  }
-  if (game === 'telephone' && state.telephone) {
-    const st = state.telephone
-    if (state.phase === 'INPUT' && st.step === 1) {
-      return current.every((id) => st.chains.some((c) => c.authorId === id && c.phrase))
-    }
-    if (state.phase === 'INPUT' && st.step === 2) {
-      return current.every((id) => st.chains.some((c) => c.translatorId === id && c.emojis))
-    }
-    if (state.phase === 'GUESS') {
-      return current.every((id) => st.chains.some((c) => c.guesserId === id && c.guess))
-    }
-    if (state.phase === 'REVEAL') {
-      return current.every((id) => st.stars[id] !== undefined)
-    }
-  }
-  if (game === 'auction' && state.phase === 'INPUT' && state.auction) {
-    return current.every((id) => state.auction?.bets[id] !== undefined)
-  }
   if (game === 'trivia' && state.phase === 'INPUT' && state.trivia) {
     return current.every((id) => state.trivia?.answers[id] !== undefined)
   }
-  if (game === 'thisorthat' && state.phase === 'VOTE' && state.thisOrThat) {
-    return current.every((id) => state.thisOrThat?.votes[id] !== undefined)
+  if (game === 'draw' && state.phase === 'INPUT' && state.draw) {
+    const guessers = current.filter((id) => id !== state.draw?.drawerId)
+    return guessers.length > 0 && guessers.every((id) => state.draw?.guesses[id]?.correct)
   }
-  if (game === 'wordbomb' && state.phase === 'INPUT' && state.wordBomb) {
-    return current.every((id) => state.wordBomb?.words[id] !== undefined)
-  }
-  if (game === 'thinkalike' && state.phase === 'INPUT' && state.thinkAlike) {
-    return current.every((id) => state.thinkAlike?.answers[id] !== undefined)
+  if (game === 'emoji' && state.phase === 'INPUT' && state.emoji) {
+    return current.every((id) => state.emoji?.correctIds.includes(id))
   }
   return false
 }
@@ -1203,20 +506,93 @@ function isReady(state: PartyState): boolean {
 export function tick(state: PartyState, now = Date.now()): PartyState {
   if (state.phase === 'LOBBY') return state
   if (state.phase === 'SCOREBOARD' && state.round >= state.rounds) return state
-  if (state.deadline !== null && now >= state.deadline) return advancePhase(state, now)
-  if (now - state.phaseStartedAt >= EARLY_ADVANCE_MS && isReady(state)) {
-    if (state.gameId === 'telephone' && state.phase === 'REVEAL' && state.telephone) {
-      // Chains reveal one at a time. Give the room time to see and read all of them.
-      const readTime = Math.max(PHONE_READ_MS, state.telephone.chains.length * PHONE_CHAIN_REVEAL_MS + 6000)
-      if (now - state.phaseStartedAt < readTime) return state
-    }
-    return advancePhase(state, now)
+  if (state.gameId === 'draw' && state.phase === 'INPUT' && state.draw) {
+    if (!playerById(state, state.draw.drawerId)) return advancePhase(state, now)
   }
+  if (state.deadline !== null && now >= state.deadline) return advancePhase(state, now)
+  if (now - state.phaseStartedAt >= EARLY_ADVANCE_MS && isReady(state)) return advancePhase(state, now)
   return state
 }
 
 function sanitizeText(text: string, max: number): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
+/** Compare answers without case, spaces, punctuation or a leading "the". */
+export function normalizeAnswer(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(the|a|an) /, '')
+    .replace(/ /g, '')
+}
+
+function isCorrectDrawGuess(text: string, word: string): boolean {
+  const guess = normalizeAnswer(text)
+  return guess.length > 0 && guess === normalizeAnswer(word)
+}
+
+function isCorrectEmojiGuess(text: string, answer: string, accept: string[] = []): boolean {
+  const guess = normalizeAnswer(text)
+  if (!guess) return false
+  return [answer, ...accept].some((option) => normalizeAnswer(option) === guess)
+}
+
+function countPathPoints(path: string): number {
+  return path ? path.trim().split(/\s+/).length / 2 : 0
+}
+
+function cleanStroke(stroke: DrawnStroke): { stroke: DrawnStroke; points: number } | null {
+  if (!stroke || typeof stroke.id !== 'string' || !stroke.id || stroke.id.length > 80) return null
+  if (typeof stroke.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(stroke.color)) return null
+  if (!Number.isFinite(stroke.width) || stroke.width < 1 || stroke.width > 40) return null
+  if (typeof stroke.path !== 'string') return null
+  const raw = stroke.path.trim()
+  if (!raw || raw.length > 5000 || !/^[0-9 ]+$/.test(raw)) return null
+  const numbers = raw.split(/\s+/)
+  if (numbers.length < 2 || numbers.length % 2 !== 0) return null
+  const points = numbers.length / 2
+  if (points > 700) return null
+  for (let i = 0; i < numbers.length; i += 2) {
+    const x = Number(numbers[i])
+    const y = Number(numbers[i + 1])
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1000 || y < 0 || y > 700) return null
+  }
+  return {
+    stroke: {
+      id: stroke.id,
+      color: stroke.color.toLowerCase(),
+      width: Math.round(stroke.width),
+      path: numbers.join(' '),
+    },
+    points,
+  }
+}
+
+function addRoundPoints(state: PartyState, points: Record<string, number>): PartyState {
+  if (!state.gameId) return state
+  const merge = (base: Record<string, number>): Record<string, number> => {
+    const next = { ...base }
+    for (const [id, value] of Object.entries(points)) next[id] = (next[id] ?? 0) + value
+    return next
+  }
+  if (state.gameId === 'trivia' && state.trivia) {
+    return { ...state, trivia: { ...state.trivia, roundPoints: merge(state.trivia.roundPoints) } }
+  }
+  if (state.gameId === 'draw' && state.draw) {
+    return { ...state, draw: { ...state.draw, roundPoints: merge(state.draw.roundPoints) } }
+  }
+  if (state.gameId === 'emoji' && state.emoji) {
+    return { ...state, emoji: { ...state.emoji, roundPoints: merge(state.emoji.roundPoints) } }
+  }
+  return state
+}
+
+function award(state: PartyState, points: Record<string, number>): PartyState {
+  return addRoundPoints(addPoints(state, points), points)
 }
 
 const HOST_ONLY = new Set<PartyAction['type']>([
@@ -1339,194 +715,14 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
   if (!actor) return state
 
   switch (action.type) {
-    case 'spectrumClue': {
-      if (state.phase !== 'INPUT' || state.gameId !== 'spectrum' || !state.spectrum) return state
-      if (actorId !== state.spectrum.clueGiverId) return state
-      const clue = sanitizeText(action.text, 140)
-      if (clue.length < 1) return state
-      const next = {
-        ...state,
-        spectrum: { ...state.spectrum, clue },
-        log: addLog(state, `${actor.name} dropped the clue: "${clue}"`, 'note', now),
-      }
-      return enter(next, 'VOTE', state.timerSeconds, now)
-    }
-    case 'spectrumGuess': {
-      if (state.phase !== 'VOTE' || state.gameId !== 'spectrum' || !state.spectrum) return state
-      if (actorId === state.spectrum.clueGiverId) return state
-      if (!state.spectrum.participants.includes(actorId)) return state
-      const value = Math.max(0, Math.min(100, Math.round(action.value)))
-      const next = stamp(
-        {
-          ...state,
-          spectrum: {
-            ...state.spectrum,
-            guesses: { ...state.spectrum.guesses, [actorId]: value },
-          },
-        },
-        now,
-      )
-      return isReady(next) ? advancePhase(next, now) : next
-    }
-    case 'pitchSubmit': {
-      if (state.phase !== 'INPUT' || state.gameId !== 'pitch' || !state.pitch) return state
-      if (!state.pitch.participants.includes(actorId)) return state
-      const option = state.pitch.options[actorId]?.[action.optionIndex]
-      if (!option) return state
-      const text = sanitizeText(action.text, 190)
-      if (text.length < 8) return state
-      const next = stamp(
-        {
-          ...state,
-          pitch: {
-            ...state.pitch,
-            submissions: {
-              ...state.pitch.submissions,
-              [actorId]: {
-                optionIndex: action.optionIndex,
-                product: option.product,
-                constraint: option.constraint,
-                text,
-              },
-            },
-          },
-        },
-        now,
-      )
-      return isReady(next) ? advancePhase(next, now) : next
-    }
-    case 'pitchBallot': {
-      if (state.phase !== 'VOTE' || state.gameId !== 'pitch' || !state.pitch) return state
-      if (!state.pitch.participants.includes(actorId)) return state
-      const st = state.pitch
-      const valid = new Set(Object.keys(st.submissions))
-      const values = [action.ballot.fundable, action.ballot.unhinged, action.ballot.useful]
-      if (values.some((v) => !valid.has(v))) return state
-      if (new Set(values).size !== 3) return state
-      if (valid.size >= 4 && values.includes(actorId)) return state
-      const next = stamp(
-        { ...state, pitch: { ...st, ballots: { ...st.ballots, [actorId]: action.ballot } } },
-        now,
-      )
-      return isReady(next) ? advancePhase(next, now) : next
-    }
-    case 'alibiSubmit': {
-      if (state.phase !== 'INPUT' || state.gameId !== 'alibi' || !state.alibi) return state
-      if (!state.alibi.participants.includes(actorId)) return state
-      const text = sanitizeText(action.text, 190)
-      if (text.length < 8) return state
-      const next = stamp(
-        { ...state, alibi: { ...state.alibi, alibis: { ...state.alibi.alibis, [actorId]: text } } },
-        now,
-      )
-      return isReady(next) ? advancePhase(next, now) : next
-    }
-    case 'alibiVote': {
-      if (state.phase !== 'VOTE' || state.gameId !== 'alibi' || !state.alibi) return state
-      if (!state.alibi.participants.includes(actorId)) return state
-      if (action.suspectId === actorId) return state
-      if (!state.alibi.participants.includes(action.suspectId)) return state
-      const next = stamp(
-        { ...state, alibi: { ...state.alibi, votes: { ...state.alibi.votes, [actorId]: action.suspectId } } },
-        now,
-      )
-      return isReady(next) ? advancePhase(next, now) : next
-    }
-    case 'phonePhrase': {
-      if (state.phase !== 'INPUT' || state.telephone?.step !== 1) return state
-      if (!state.telephone.participants.includes(actorId)) return state
-      const text = sanitizeText(action.text, 140)
-      if (text.length < 4) return state
-      const st = state.telephone
-      const next = stamp(
-        {
-          ...state,
-          telephone: {
-            ...st,
-            chains: st.chains.map((c) => (c.authorId === actorId ? { ...c, phrase: text } : c)),
-          },
-        },
-        now,
-      )
-      return isReady(next) ? advancePhase(next, now) : next
-    }
-    case 'phoneEmoji': {
-      if (state.phase !== 'INPUT' || state.telephone?.step !== 2) return state
-      const st = state.telephone
-      if (!st.participants.includes(actorId)) return state
-      if (emojiCount(action.emojis) < 4 || emojiCount(action.emojis) > 6) return state
-      const next = stamp(
-        {
-          ...state,
-          telephone: {
-            ...st,
-            chains: st.chains.map((c) => (c.translatorId === actorId ? { ...c, emojis: action.emojis } : c)),
-          },
-        },
-        now,
-      )
-      return isReady(next) ? advancePhase(next, now) : next
-    }
-    case 'phoneGuess': {
-      if (state.phase !== 'GUESS' || state.gameId !== 'telephone' || !state.telephone) return state
-      const st = state.telephone
-      if (!st.participants.includes(actorId)) return state
-      const text = sanitizeText(action.text, 140)
-      if (text.length < 2) return state
-      const next = stamp(
-        {
-          ...state,
-          telephone: {
-            ...st,
-            chains: st.chains.map((c) => (c.guesserId === actorId ? { ...c, guess: text } : c)),
-          },
-        },
-        now,
-      )
-      return isReady(next) ? advancePhase(next, now) : next
-    }
-    case 'phoneStar': {
-      if (state.phase !== 'REVEAL' || state.gameId !== 'telephone' || !state.telephone) return state
-      const st = state.telephone
-      if (!st.participants.includes(actorId)) return state
-      const chain = st.chains.find((c) => c.id === action.chainId)
-      if (!chain) return state
-      const mine = chain.authorId === actorId || chain.translatorId === actorId || chain.guesserId === actorId
-      const options = st.chains.filter(
-        (c) => c.authorId !== actorId && c.translatorId !== actorId && c.guesserId !== actorId,
-      )
-      if (mine && options.length > 0) return state
-      return stamp({ ...state, telephone: { ...st, stars: { ...st.stars, [actorId]: action.chainId } } }, now)
-    }
-    case 'auctionBet': {
-      if (state.phase !== 'INPUT' || state.gameId !== 'auction' || !state.auction) return state
-      if (!state.auction.participants.includes(actorId)) return state
-      if (action.stance !== 'agree' && action.stance !== 'disagree') return state
-      const percent = Math.max(0, Math.min(100, Math.round(action.percent)))
-      const bet = [10, 25, 50].includes(action.bet) ? action.bet : 10
-      if (bet > actor.score) return state
-      const next = stamp(
-        {
-          ...state,
-          auction: {
-            ...state.auction,
-            bets: { ...state.auction.bets, [actorId]: { stance: action.stance, percent, bet } },
-          },
-        },
-        now,
-      )
-      return isReady(next) ? advancePhase(next, now) : next
-    }
     case 'triviaAnswer': {
       if (state.phase !== 'INPUT' || state.gameId !== 'trivia' || !state.trivia) return state
       const st = state.trivia
       if (!st.participants.includes(actorId)) return state
       if (st.answers[actorId] !== undefined) return state
-      const question = TRIVIA_QUESTIONS[st.questionIndex]
-      if (!question) return state
       const choice = Math.round(action.choice)
-      if (!Number.isFinite(choice) || choice < 0 || choice >= question.choices.length) return state
-      const next = stamp(
+      if (!Number.isInteger(choice) || choice < 0 || choice >= st.choices.length) return state
+      return stamp(
         {
           ...state,
           trivia: {
@@ -1537,67 +733,111 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
         },
         now,
       )
-      return isReady(next) ? advancePhase(next, now) : next
     }
-    case 'thisOrThatVote': {
-      if (state.phase !== 'VOTE' || state.gameId !== 'thisorthat' || !state.thisOrThat) return state
-      const st = state.thisOrThat
-      if (!st.participants.includes(actorId)) return state
-      if (st.votes[actorId] !== undefined) return state
-      const side: 0 | 1 = action.side === 1 ? 1 : 0
-      const next = stamp({ ...state, thisOrThat: { ...st, votes: { ...st.votes, [actorId]: side } } }, now)
-      return isReady(next) ? advancePhase(next, now) : next
+
+    case 'drawStroke': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'draw' || !state.draw) return state
+      const st = state.draw
+      if (actorId !== st.drawerId) return state
+      const cleaned = cleanStroke(action.stroke)
+      if (!cleaned) return state
+      const existingIndex = st.strokes.findIndex((stroke) => stroke.id === cleaned.stroke.id)
+      if (existingIndex < 0 && st.strokes.length >= MAX_STROKES) return state
+      const previousPoints = existingIndex >= 0 ? countPathPoints(st.strokes[existingIndex].path) : 0
+      const ink = st.ink - previousPoints + cleaned.points
+      if (ink > MAX_INK_POINTS) return state
+      const strokes =
+        existingIndex >= 0
+          ? st.strokes.map((stroke, index) => (index === existingIndex ? cleaned.stroke : stroke))
+          : [...st.strokes, cleaned.stroke]
+      return stamp({ ...state, draw: { ...st, strokes, ink } }, now)
     }
-    case 'wordBombWord': {
-      if (state.phase !== 'INPUT' || state.gameId !== 'wordbomb' || !state.wordBomb) return state
-      const st = state.wordBomb
-      if (!st.participants.includes(actorId)) return state
-      if (st.words[actorId] !== undefined) return state
-      const word = normalizeWord(action.text)
-      if (!wordBombValid(word, st.combo)) return state
-      const next = stamp({ ...state, wordBomb: { ...st, words: { ...st.words, [actorId]: word } } }, now)
-      return isReady(next) ? advancePhase(next, now) : next
+
+    case 'drawUndo': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'draw' || !state.draw) return state
+      const st = state.draw
+      if (actorId !== st.drawerId || !st.strokes.length) return state
+      const last = st.strokes[st.strokes.length - 1]
+      return stamp(
+        {
+          ...state,
+          draw: {
+            ...st,
+            strokes: st.strokes.slice(0, -1),
+            ink: Math.max(0, st.ink - countPathPoints(last.path)),
+          },
+        },
+        now,
+      )
     }
-    case 'thinkAlikeAnswer': {
-      if (state.phase !== 'INPUT' || state.gameId !== 'thinkalike' || !state.thinkAlike) return state
-      const st = state.thinkAlike
-      if (!st.participants.includes(actorId)) return state
-      if (st.answers[actorId] !== undefined) return state
-      const text = sanitizeText(action.text, 60)
-      if (text.length < 2) return state
-      const next = stamp({ ...state, thinkAlike: { ...st, answers: { ...st.answers, [actorId]: text } } }, now)
-      return isReady(next) ? advancePhase(next, now) : next
+
+    case 'drawClear': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'draw' || !state.draw) return state
+      const st = state.draw
+      if (actorId !== st.drawerId || !st.strokes.length) return state
+      return stamp({ ...state, draw: { ...st, strokes: [], ink: 0 } }, now)
     }
+
+    case 'drawGuess': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'draw' || !state.draw) return state
+      const st = state.draw
+      if (!st.participants.includes(actorId) || actorId === st.drawerId) return state
+      if (st.guesses[actorId]?.correct) return state
+      const text = sanitizeText(action.text, 48)
+      if (!text) return state
+      const word = DRAW_WORDS[st.wordIndex]?.word ?? ''
+      const correct = isCorrectDrawGuess(text, word)
+      const entry: GuessEntry = { text, correct, at: now }
+      const guesses = { ...st.guesses, [actorId]: entry }
+      if (!correct) {
+        return stamp({ ...state, draw: { ...st, guesses } }, now)
+      }
+      const points = { [actorId]: DRAW_POINTS, [st.drawerId]: DRAWER_POINTS }
+      const next = award(
+        {
+          ...state,
+          draw: {
+            ...st,
+            guesses,
+            correctIds: [...new Set([...st.correctIds, actorId])],
+          },
+        },
+        points,
+      )
+      return stamp(next, now)
+    }
+
+    case 'emojiGuess': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'emoji' || !state.emoji) return state
+      const st = state.emoji
+      if (!st.participants.includes(actorId) || st.correctIds.includes(actorId)) return state
+      const text = sanitizeText(action.text, 48)
+      if (!text) return state
+      const riddle = EMOJI_RIDDLES[st.riddleIndex]
+      if (!riddle) return state
+      const correct = isCorrectEmojiGuess(text, riddle.answer, riddle.accept)
+      const guesses = { ...st.guesses, [actorId]: { text, correct, at: now } }
+      if (!correct) {
+        return stamp({ ...state, emoji: { ...st, guesses } }, now)
+      }
+      const bonus = st.correctIds.length === 0 ? SPEED_BONUS : 0
+      const next = award(
+        {
+          ...state,
+          emoji: {
+            ...st,
+            guesses,
+            correctIds: [...st.correctIds, actorId],
+          },
+        },
+        { [actorId]: CORRECT_POINTS + bonus },
+      )
+      return stamp(next, now)
+    }
+
     default:
       return state
   }
-}
-
-/** Lowercase and drop anything that is not a letter. */
-export function normalizeWord(raw: string): string {
-  return raw.toLowerCase().replace(/[^a-z]/g, '')
-}
-
-/** 3–10 letters, the round combo in order, and a real word in the built-in list. */
-export function wordBombValid(word: string, combo: string): boolean {
-  if (word.length < 3 || word.length > 10) return false
-  if (!word.includes(combo.toLowerCase())) return false
-  return isDictionaryWord(word)
-}
-
-/** Answers that mean the same thing land on the same group key. */
-export function thinkAlikeKey(raw: string): string {
-  const cleaned = raw
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\b(a|an|the|some)\b/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return cleaned.replace(/s$/, '')
-}
-
-export function connectedPlayerIds(state: PartyState, online: (id: string) => boolean): string[] {
-  return state.players.filter((p) => p.isBot || online(p.id)).map((p) => p.id)
 }
 
 export function reconnectPlayers(state: PartyState, online: (id: string) => boolean, now: number): PartyState {
@@ -1609,5 +849,3 @@ export function reconnectPlayers(state: PartyState, online: (id: string) => bool
   }
   return stamp({ ...state, players, scoreMemory: memory }, now)
 }
-
-export { byId }

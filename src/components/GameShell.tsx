@@ -12,91 +12,34 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { PlayerAvatar } from './Avatar'
 
 const STEPS: Record<GameId, string[]> = {
-  spectrum: ['Intro', 'Clue', 'Lock in', 'Reveal', 'Scores'],
-  pitch: ['Intro', 'Pitch', 'Badges', 'Reveal', 'Scores'],
-  alibi: ['Intro', 'Alibi', 'Vote', 'Reveal', 'Scores'],
-  telephone: ['Intro', 'Phrase', 'Emoji', 'Decode', 'Reveal', 'Scores'],
-  auction: ['Intro', 'Bets', 'Reveal', 'Scores'],
-  trivia: ['Intro', 'Question', 'Reveal', 'Scores'],
-  thisorthat: ['Intro', 'Vote', 'Reveal', 'Scores'],
-  wordbomb: ['Intro', 'Word', 'Reveal', 'Scores'],
-  thinkalike: ['Intro', 'Answer', 'Reveal', 'Scores'],
+  trivia: ['Intro', 'Question', 'Answer', 'Scores'],
+  draw: ['Intro', 'Draw', 'Reveal', 'Scores'],
+  emoji: ['Intro', 'Riddle', 'Reveal', 'Scores'],
 }
 
 function activeStep(state: PartyState): number {
-  const phase = state.phase
-  if (phase === 'INTRO') return 0
-  if (state.gameId === 'telephone') {
-    if (phase === 'INPUT') return state.telephone?.step === 2 ? 2 : 1
-    if (phase === 'GUESS') return 3
-    if (phase === 'REVEAL') return 4
-    return 5
-  }
-  if (state.gameId === 'auction') {
-    if (phase === 'INPUT') return 1
-    if (phase === 'REVEAL') return 2
-    return 3
-  }
-  if (state.gameId === 'thisorthat') {
-    if (phase === 'VOTE') return 1
-    if (phase === 'REVEAL') return 2
-    return 3
-  }
-  if (state.gameId === 'trivia' || state.gameId === 'wordbomb' || state.gameId === 'thinkalike') {
-    if (phase === 'INPUT') return 1
-    if (phase === 'REVEAL') return 2
-    return 3
-  }
-  if (phase === 'INPUT') return 1
-  if (phase === 'VOTE') return 2
-  if (phase === 'REVEAL') return 3
-  return 4
+  if (state.phase === 'INTRO') return 0
+  if (state.phase === 'INPUT') return 1
+  if (state.phase === 'REVEAL') return 2
+  return 3
 }
 
 function phaseCopy(state: PartyState, amParticipant: boolean): string {
   const game = state.gameId
-  if (state.phase === 'SCOREBOARD') return 'Scores are in. The host starts the next round.'
+  if (state.phase === 'SCOREBOARD') return 'Scores are in. The next round starts automatically, or the host can start it now.'
   if (state.phase === 'INTRO') {
-    if (game === 'alibi') return 'Read your private role and the rules. The round starts when everyone is ready.'
-    if (game === 'telephone') return 'Three steps. One whisper chain. Read the rules, then tap ready.'
     return 'Read the rules below. The round starts when everyone is ready, or when the host starts it.'
   }
-  if (state.phase === 'REVEAL') return 'The truth comes out. Take a look before the next round.'
+  if (state.phase === 'REVEAL') {
+    if (game === 'trivia') return 'The right answer is out. Here is how the room voted.'
+    if (game === 'draw') return 'The word is out. Take a look at the finished drawing.'
+    if (game === 'emoji') return 'The answer is out. Here is what the room guessed.'
+    return 'The truth comes out. Take a look before the next round.'
+  }
   if (!amParticipant) return 'You joined mid-round. Watch this one, then jump in next round.'
-  if (game === 'spectrum') {
-    if (state.phase === 'INPUT') return 'Clue giver: land the room on your secret spot. Everyone else: stand by.'
-    return 'Slide to your best guess, then lock it in.'
-  }
-  if (game === 'pitch') {
-    if (state.phase === 'INPUT') return 'Pick a brief, write one sentence, and make it sound expensive.'
-    return 'Award all three badges to different pitches. No author names yet.'
-  }
-  if (game === 'alibi') {
-    if (state.phase === 'INPUT') return 'Write a one-sentence alibi. Survivors: hide the passphrase in plain sight.'
-    return 'Talk it out. When you are ready, vote for one suspect.'
-  }
-  if (game === 'telephone') {
-    if (state.telephone?.step === 1) return 'Write a phrase that is specific enough to survive three translations.'
-    if (state.telephone?.step === 2) return 'Translate the phrase into 4–6 emojis. Strip every word.'
-    return 'Decode the emojis into your best English guess.'
-  }
-  if (game === 'auction') return 'Pick a side, predict the room, and place a secret bet.'
-  if (game === 'trivia') {
-    if (state.phase === 'INPUT') return 'Pick one answer. Correct scores 3, and the fastest correct scores 2 more.'
-    return 'The right answer is out. Here is how the room voted.'
-  }
-  if (game === 'thisorthat') {
-    if (state.phase === 'VOTE') return 'Pick a side. Keep it secret, then lock it in.'
-    return 'The room has voted. The winning side takes the points and stays for the next round.'
-  }
-  if (game === 'wordbomb') {
-    if (state.phase === 'INPUT') return 'Type one real word with both letters, in order, before the bomb goes off.'
-    return 'The bomb is defused. Here is every word and every point.'
-  }
-  if (game === 'thinkalike') {
-    if (state.phase === 'INPUT') return 'Write the answer you think most of the room will write.'
-    return 'Answers are grouped. Matches score, and the biggest group wins the round.'
-  }
+  if (game === 'trivia') return 'Pick one answer. Correct scores 10 points. The fastest correct answer scores 5 more.'
+  if (game === 'draw') return 'Drawer: draw the word. Guessers: type what you see as fast as you can.'
+  if (game === 'emoji') return 'Read the emojis and type the answer. Correct scores 10 points, and the fastest gets 5 more.'
   return ''
 }
 
@@ -139,7 +82,7 @@ export function GameShell({
     <section className="mt-4">
       <div className="card overflow-hidden">
         <div className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${game.accent}, ${game.accent}22)` }} />
-        <div className="p-4 sm:p-5">
+        <div className="p-3 sm:p-4">
           <div className="flex items-start justify-between gap-2 sm:gap-3">
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               <GameIcon game={game} size="sm" />
@@ -176,10 +119,10 @@ export function GameShell({
             </div>
           </div>
 
-          <div className="mt-4">
+          <div className="mt-3">
             <PhaseBar steps={steps} active={active} accent={game.accent} />
           </div>
-          <p className="mt-3 min-h-[2.5rem] text-sm leading-relaxed text-slate-400">{phaseCopy(state, amParticipant)}</p>
+          <p className="mt-2 text-xs leading-relaxed text-slate-400 sm:text-sm">{phaseCopy(state, amParticipant)}</p>
         </div>
       </div>
 

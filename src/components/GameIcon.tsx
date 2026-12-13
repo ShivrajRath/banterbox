@@ -1,17 +1,11 @@
-import { Bomb, Brain, Gavel, HelpCircle, Radio, Rocket, Search, Shuffle, Smile } from 'lucide-react'
+import { HelpCircle, Pencil, Smile } from 'lucide-react'
 import type { GameMeta } from '../games'
 import { cn } from '../lib/utils'
 
 const ICONS = {
-  radio: Radio,
-  rocket: Rocket,
-  search: Search,
-  smile: Smile,
-  gavel: Gavel,
   help: HelpCircle,
-  shuffle: Shuffle,
-  bomb: Bomb,
-  brain: Brain,
+  pencil: Pencil,
+  smile: Smile,
 } as const
 
 export function GameIcon({

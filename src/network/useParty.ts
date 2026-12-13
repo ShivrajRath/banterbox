@@ -106,6 +106,7 @@ export function useParty(): PartyApi {
   const timersRef = useRef<number[]>([])
   const leavingRef = useRef(false)
   const codeRef = useRef<string | null>(null)
+  const cacheTimerRef = useRef<number | null>(null)
 
   const clearTimers = useCallback(() => {
     for (const timer of timersRef.current) window.clearTimeout(timer)
@@ -140,6 +141,10 @@ export function useParty(): PartyApi {
   }, [updateStatus])
 
   const resetSession = useCallback(() => {
+    if (cacheTimerRef.current !== null) {
+      window.clearTimeout(cacheTimerRef.current)
+      cacheTimerRef.current = null
+    }
     clearTimers()
     sharedRef.current = null
     profileStoreRef.current = null
@@ -510,9 +515,14 @@ export function useParty(): PartyApi {
   }, [claimHost, commitAsHost])
 
   // Keep the host's room in this tab so a refresh can resume it.
+  // Drawing changes can arrive many times per second, so write at most once per 1.2s.
   useEffect(() => {
     if (!state || !isHost || !code) return
-    writeRoomCache(code, state)
+    if (cacheTimerRef.current !== null) return
+    cacheTimerRef.current = window.setTimeout(() => {
+      cacheTimerRef.current = null
+      if (stateRef.current && codeRef.current) writeRoomCache(codeRef.current, stateRef.current)
+    }, 1200)
   }, [state, isHost, code])
 
   return {
