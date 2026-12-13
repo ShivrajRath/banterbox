@@ -240,10 +240,6 @@ input[type='range'].range:disabled {
   animation: tileDrift 16s linear infinite;
 }
 
-.tile-octagon {
-  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
-}
-
 .game-tile[data-icon='help']::before {
   background-image: repeating-linear-gradient(135deg, currentColor 0 1.6px, transparent 1.6px 7px);
 }

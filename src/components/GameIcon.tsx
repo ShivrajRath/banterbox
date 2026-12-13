@@ -12,7 +12,6 @@ const SHAPES: Record<IconKey, string> = {
   split: 'rounded-[0.7rem] rotate-[3deg]',
   book: 'rounded-tl-[0.35rem] rounded-tr-[1.15rem] rounded-br-[0.7rem] rounded-bl-[0.35rem]',
   palette: 'rounded-[0.35rem]',
-  music: 'rounded-[0.55rem]',
 }
 
 const SIZES = {
@@ -173,25 +172,6 @@ function Motif({ icon }: { icon: IconKey }) {
           <path d="M24 5.5v37M5.5 24h37" stroke="currentColor" strokeOpacity=".4" strokeWidth="1.5" strokeDasharray="2 4" />
         </svg>
       )
-    case 'music':
-      return (
-        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
-          <circle cx="24" cy="24" r="15.5" stroke="currentColor" strokeWidth="1.8" strokeOpacity=".45" />
-          {[0, 1, 2, 3].map((index) => (
-            <rect
-              key={index}
-              className="g-bar"
-              x={11.5 + index * 7.2}
-              y={16}
-              width="4.6"
-              height="16"
-              rx="2.3"
-              fill="currentColor"
-              style={{ animationDelay: `${index * 0.16}s` }}
-            />
-          ))}
-        </svg>
-      )
   }
 }
 
@@ -212,7 +192,6 @@ export function GameIcon({
       data-icon={game.icon}
       className={cn(
         'game-tile flex shrink-0 items-center justify-center border',
-        game.icon === 'music' && 'tile-octagon',
         SHAPES[game.icon],
         dims.tile,
         className,

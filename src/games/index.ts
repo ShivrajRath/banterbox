@@ -9,7 +9,7 @@ export type GameMeta = {
   minutes: string
   accent: string
   minPlayers: number
-  icon: 'help' | 'pencil' | 'smile' | 'gift' | 'split' | 'book' | 'palette' | 'music'
+  icon: 'help' | 'pencil' | 'smile' | 'gift' | 'split' | 'book' | 'palette'
   /** Collaborative games run one shared session and keep no scores. */
   coop?: boolean
   /** Games that run rounds but keep no scoreboard. */
