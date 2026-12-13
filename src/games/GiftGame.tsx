@@ -138,7 +138,8 @@ export function GiftGame({
             ))}
           </div>
           <p className="mt-3 text-center text-sm leading-relaxed text-slate-600">
-            One player picks a gift in secret. The room gets six gifts and tries to guess the pick.
+            One player picks the gift they would keep for themselves, in secret. The room gets six gifts and
+            tries to guess the pick.
           </p>
           <p className="mt-1 text-center text-[11px] text-slate-500">
             {GIFT_PICK_SECONDS} seconds to pick, then {GIFT_GUESS_SECONDS} seconds to guess.
@@ -162,8 +163,8 @@ export function GiftGame({
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
                   {picked
-                    ? `${giver?.name ?? 'The giver'} picked a gift. The room is guessing now.`
-                    : `${giver?.name ?? 'The giver'} is choosing a gift in secret.`}
+                    ? `${giver?.name ?? 'The picker'} picked a gift. The room is guessing now.`
+                    : `${giver?.name ?? 'The picker'} is choosing a gift in secret.`}
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {options.map((gift) => (
@@ -186,15 +187,15 @@ export function GiftGame({
                 <GameCard accent={ACCENT}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="eyebrow flex items-center gap-1.5">
-                      <Gift className="h-3.5 w-3.5" /> You are the gift giver
+                      <Gift className="h-3.5 w-3.5" /> You pick a gift to keep
                     </p>
                     <span className="chip px-2 py-0.5 text-[10px]">{GIFT_PICK_SECONDS}s to pick</span>
                   </div>
                   <h2 className="mt-1 font-display text-2xl font-black leading-tight text-slate-900 sm:text-3xl">
-                    Pick the gift you would give.
+                    Which gift would you keep for yourself?
                   </h2>
                   <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                    The room will try to guess your choice. Pick something they can read, and keep it to yourself.
+                    The room will try to guess your choice. Pick the one you really want, and keep it to yourself.
                   </p>
                 </GameCard>
                 <GiftGrid
@@ -227,9 +228,9 @@ export function GiftGame({
                       🎁
                     </span>
                     <div className="min-w-0">
-                      <p className="eyebrow">A gift is being wrapped</p>
+                      <p className="eyebrow">A gift is being chosen</p>
                       <h2 className="mt-0.5 font-display text-2xl font-black leading-tight text-slate-900">
-                        {giver?.name ?? 'The gift giver'} is choosing.
+                        {giver?.name ?? 'The picker'} is choosing what to keep.
                       </h2>
                       <p className="mt-1 text-sm leading-relaxed text-slate-600">
                         The six gifts stay on the table. You get {GIFT_GUESS_SECONDS} seconds to guess when the
@@ -254,7 +255,7 @@ export function GiftGame({
                     ))}
                   </div>
                   <p className="mt-3 text-[11px] text-slate-500">
-                    One player chooses. Everyone else guesses. It is not a test; it is a read.
+                    One player chooses a gift to keep. Everyone else guesses. It is not a test; it is a read.
                   </p>
                 </GameCard>
               </>
@@ -265,7 +266,9 @@ export function GiftGame({
                 <p className="font-bold text-slate-900">
                   Gift locked: {options[st.choice ?? 0]?.emoji} {options[st.choice ?? 0]?.name}
                 </p>
-                <p className="mt-1 text-slate-700">It stays secret until the reveal. The room is guessing now.</p>
+                <p className="mt-1 text-slate-700">
+                  It stays secret until the reveal. The room is guessing what you would keep.
+                </p>
               </LockedPanel>
               <ProgressCount done={guessedIds.length} total={guessers.length} noun="guessed" accent={ACCENT} />
               <GiftGrid gifts={options} selected={st.choice} disabled />
@@ -296,7 +299,7 @@ export function GiftGame({
                   <span className="chip px-2 py-0.5 text-[10px]">{GIFT_GUESS_SECONDS}s to guess</span>
                 </div>
                 <h2 className="mt-1 font-display text-2xl font-black leading-tight text-slate-900 sm:text-3xl">
-                  Which gift did {giver?.name ?? 'the giver'} pick?
+                  Which gift would {giver?.name ?? 'the picker'} keep?
                 </h2>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
                   You get one guess. Tap a gift, then lock it in. A correct guess scores {GIFT_CORRECT_POINTS}{' '}
@@ -365,7 +368,7 @@ export function GiftGame({
                 <p className="font-display text-2xl font-black leading-tight text-slate-900 sm:text-3xl">
                   {chosen?.name ?? 'A mystery gift'}
                 </p>
-                <p className="mt-1 text-sm text-slate-600">Chosen by {giver?.name ?? 'the giver'}.</p>
+                <p className="mt-1 text-sm text-slate-600">Picked by {giver?.name ?? 'the picker'} to keep.</p>
               </div>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-700">
@@ -400,7 +403,7 @@ export function GiftGame({
                 })}
               </div>
             ) : (
-              <p className="mt-3 text-xs text-slate-500">Nobody read it. The giver keeps a secret.</p>
+              <p className="mt-3 text-xs text-slate-500">Nobody read it. The picker keeps a secret.</p>
             )}
           </GameCard>
 

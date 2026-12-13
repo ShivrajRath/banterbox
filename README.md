@@ -11,7 +11,7 @@ A host creates a room and gets a four-letter code. Everyone else joins with the 
 | Quiz Rush | 2–12 | Multiple-choice trivia with live scores. |
 | Doodle Dash | 2–12 | One player draws, everyone else guesses. |
 | Emoji Riddle | 2–12 | Guess the answer from a few emojis. |
-| Secret Gift | 2–12 | One player hides a gift, the room guesses which. |
+| Secret Gift | 2–12 | One player hides the gift they would keep, the room guesses which. |
 | Folded Tales | 3–12 | Everyone writes one sentence of a story, blind. |
 | Patchwork Panorama | 2–12 | Each player paints one tile of a shared poster. |
 | BeatWeave | 1–12 | A live loop station locked to one safe scale. |

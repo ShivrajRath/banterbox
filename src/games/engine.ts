@@ -185,7 +185,7 @@ export function isCoopGame(game: GameId | null): boolean {
   return game === 'folded' || game === 'mural' || game === 'beat'
 }
 
-/** Games where one player takes the lead each round: the drawer and the gift giver. */
+/** Games where one player takes the lead each round: the drawer and the gift picker. */
 export function isLeadGame(game: GameId | null): boolean {
   return game === 'draw' || game === 'gift'
 }
@@ -484,7 +484,7 @@ function setupEmoji(state: PartyState, now: number, previous: number[]): PartySt
 
 function setupGift(state: PartyState, now: number, previous: number[]): PartyState {
   const participants = state.players.map((p) => p.id)
-  // The giver role rotates through the humans. Bots give only when every player is a bot.
+  // The picker role rotates through the humans. Bots pick only when every player is a bot.
   const humans = participants.filter((id) => !playerById(state, id)?.isBot)
   const pool = humans.length ? humans : participants
   const giverId = pool[(state.round - 1) % Math.max(1, pool.length)] ?? participants[0] ?? ''
@@ -507,7 +507,7 @@ function setupGift(state: PartyState, now: number, previous: number[]): PartySta
     gift,
     log: addLog(
       state,
-      `Round ${state.round}: ${playerById(state, giverId)?.name ?? 'Someone'} is choosing a gift.`,
+      `Round ${state.round}: ${playerById(state, giverId)?.name ?? 'Someone'} is choosing a gift to keep.`,
       'info',
       now,
     ),
@@ -1098,7 +1098,7 @@ function finishGift(state: PartyState, now: number): PartyState {
       ...next,
       log: addLog(
         next,
-        `${playerById(next, st.giverId)?.name ?? 'The giver'} picked ${pickedGift?.name ?? 'a gift'}. ${correctIds.length} of ${guessers.length} guessed it.`,
+        `${playerById(next, st.giverId)?.name ?? 'The picker'} would keep ${pickedGift?.name ?? 'a gift'}. ${correctIds.length} of ${guessers.length} guessed it.`,
         'note',
         now,
       ),

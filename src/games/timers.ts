@@ -25,8 +25,8 @@ export const MURAL_SECONDS = 60
 export const BEAT_SECONDS = 90
 export const BEAT_ENCORE_SECONDS = 15
 
-/** Secret Gift: the giver picks in secret, then the room guesses. */
-export const GIFT_PICK_SECONDS = 20
+/** Secret Gift: the picker picks the gift they would keep, in secret, then the room guesses. */
+export const GIFT_PICK_SECONDS = 30
 export const GIFT_GUESS_SECONDS = 40
 export const GIFT_REVEAL_SECONDS = 14
 

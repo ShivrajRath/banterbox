@@ -51,4 +51,8 @@ Follow the checklist in `README.md`. In short: add the id and state to `src/type
 
 ## Commits
 
-Say why the change was made, not only what changed. Keep the message short. Do not add AI attribution.
+Say why the change was made, not only what changed. Keep the message short.
+
+Never add AI attribution to a commit, in any form. This covers `Co-Authored-By` lines for an AI tool,
+`Generated with ...` footers, and any similar trailer. Do not ask the user about it before a commit:
+this rule always applies.

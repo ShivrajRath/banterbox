@@ -9,8 +9,8 @@ export type GiftOption = {
 export const GIFT_OPTIONS_PER_ROUND = 6
 
 /**
- * The room reads the giver from these gifts. Mix the lovely, the safe and the silly,
- * because the fun is in guessing what one person would actually choose.
+ * The room reads the picker from these gifts. Mix the lovely, the safe and the silly,
+ * because the fun is in guessing what one person would actually keep for themselves.
  */
 export const GIFTS: GiftOption[] = [
   { name: 'A box of posh chocolate', emoji: '🍫', note: 'Gone before the walk home.' },

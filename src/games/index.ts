@@ -55,8 +55,8 @@ export const GAMES: GameMeta[] = [
   {
     id: 'gift',
     name: 'Secret Gift',
-    tagline: 'One player hides a gift. The room guesses which.',
-    rules: 'One player picks a gift in secret. Everyone else guesses which one they chose, then the room sees who read them best.',
+    tagline: 'One player hides the gift they would keep. The room guesses which.',
+    rules: 'One player picks the gift they would keep for themselves, in secret. Everyone else guesses which one they chose, then the room sees who read them best.',
     players: '2–12 players',
     minutes: '5–8 min',
     accent: '#EF4444',
@@ -141,11 +141,11 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'You get 90 seconds to type, and the riddles are the tricky ones.',
   ],
   gift: [
-    'Each round, one player is the gift giver. They get six gifts and pick one in secret.',
-    'The giver has 20 seconds to choose. Then the room gets 40 seconds to guess.',
+    'Each round, one player is the gift picker. They get six gifts and pick the one they would keep for themselves, in secret.',
+    'The picker has 30 seconds to choose. Then the room gets 40 seconds to guess.',
     'Everyone else locks in one guess. A correct guess scores 10 points.',
-    'The giver scores 5 points for each player who guesses right, so pick a gift the room can read.',
-    'The giver role goes round the room, so every player gives one gift.',
+    'The picker scores 5 points for each player who guesses right, so keep a gift the room can read.',
+    'The picker role goes round the room, so every player gets a turn.',
     'The reveal shows every gift and every guess, so you can see how the room reads each other.',
   ],
   split: [

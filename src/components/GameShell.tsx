@@ -60,7 +60,7 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
     if (game === 'draw') return 'The word is out. Take a look at the finished drawing.'
     if (game === 'emoji') return 'The answer is out. Here is what the room guessed.'
     if (game === 'folded') return 'The curtain is up. Read the whole tale, then give hearts to your favorite lines.'
-    if (game === 'gift') return 'The gift is out. See who read the giver best.'
+    if (game === 'gift') return 'The gift is out. See who read the picker best.'
     if (game === 'mural') return 'The tiles flew together. Take a look at what the room made, then download the poster.'
     if (game === 'beat') return 'The mix is locked. The encore is playing, and the album cover lists the whole band.'
     return 'The truth comes out. Take a look before the next round.'
@@ -72,12 +72,12 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
     if (!amParticipant) return 'You joined mid-round. Watch this one, then take a turn next round.'
     if (selfId === state.gift.giverId) {
       return state.gift.choice === null
-        ? 'You are the gift giver. Pick one gift in secret, and the room will try to read your choice.'
+        ? 'You pick a gift to keep. Choose in secret, and the room will try to read your choice.'
         : 'Your gift is locked. The room is guessing now. It stays secret until the reveal.'
     }
     return state.gift.choice === null
-      ? `${state.players.find((player) => player.id === state.gift?.giverId)?.name ?? 'The gift giver'} is choosing a gift in secret. The six gifts are already on the table.`
-      : `Pick the gift you think ${state.players.find((player) => player.id === state.gift?.giverId)?.name ?? 'the giver'} chose. One guess only.`
+      ? `${state.players.find((player) => player.id === state.gift?.giverId)?.name ?? 'The picker'} is choosing a gift in secret. The six gifts are already on the table.`
+      : `Pick the gift you think ${state.players.find((player) => player.id === state.gift?.giverId)?.name ?? 'the picker'} would keep. One guess only.`
   }
   if (!amParticipant) return 'You joined mid-round. Watch this one, then jump in next round.'
   if (game === 'trivia') return 'Pick one answer. Correct scores 10 points. The fastest correct answer scores 5 more.'
