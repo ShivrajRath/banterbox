@@ -308,7 +308,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     choices: ['China', 'Japan', 'India', 'Mongolia'],
     answer: 0,
     level: 2,
-    image: 'images/trivia/greatwall.jpg',
+    image: 'images/trivia/greatwall.svg',
     note: 'The Great Wall runs across northern China.',
   },
   {
@@ -317,7 +317,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     choices: ['Italy', 'Greece', 'Spain', 'Turkey'],
     answer: 0,
     level: 2,
-    image: 'images/trivia/colosseum.jpg',
+    image: 'images/trivia/colosseum.svg',
     note: 'The Colosseum stands in Rome, Italy.',
   },
   {
@@ -326,7 +326,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     choices: ['Brazil', 'Argentina', 'Peru', 'Portugal'],
     answer: 0,
     level: 2,
-    image: 'images/trivia/redeemer.jpg',
+    image: 'images/trivia/redeemer.svg',
     note: 'Christ the Redeemer looks over Rio de Janeiro, Brazil.',
   },
   {
@@ -335,7 +335,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     choices: ['Peru', 'Bolivia', 'Chile', 'Ecuador'],
     answer: 0,
     level: 2,
-    image: 'images/trivia/machupicchu.jpg',
+    image: 'images/trivia/machupicchu.svg',
     note: 'Machu Picchu sits high in the Andes of Peru.',
   },
 ]

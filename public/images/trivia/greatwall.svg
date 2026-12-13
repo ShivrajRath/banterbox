@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="A stone wall winding over green mountains">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ec9e8"/>
+      <stop offset="1" stop-color="#d9eef7"/>
+    </linearGradient>
+    <linearGradient id="ridgeA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4e7d52"/>
+      <stop offset="1" stop-color="#2f5540"/>
+    </linearGradient>
+    <linearGradient id="ridgeB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#69956a"/>
+      <stop offset="1" stop-color="#3d6248"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <circle cx="660" cy="110" r="46" fill="#fff3cf" opacity=".8"/>
+  <path d="M0 340 L120 220 L230 320 L340 190 L470 330 L590 240 L700 330 L800 260 L800 600 L0 600 Z" fill="#9dbb9a"/>
+  <path d="M0 400 L110 300 L250 390 L380 280 L520 400 L640 320 L800 410 L800 600 L0 600 Z" fill="url(#ridgeB)"/>
+  <path d="M0 470 L160 360 L330 470 L470 380 L640 480 L800 400 L800 600 L0 600 Z" fill="url(#ridgeA)"/>
+  <path d="M-20 500 C 140 470 210 400 320 420 C 430 440 480 350 560 330 C 640 310 700 360 820 330" fill="none" stroke="#b9a88f" stroke-width="34" stroke-linecap="round"/>
+  <path d="M-20 500 C 140 470 210 400 320 420 C 430 440 480 350 560 330 C 640 310 700 360 820 330" fill="none" stroke="#d8cbb6" stroke-width="20" stroke-linecap="round"/>
+  <g fill="#a8967d">
+    <rect x="90" y="430" width="34" height="52" rx="3"/>
+    <rect x="276" y="374" width="34" height="52" rx="3"/>
+    <rect x="462" y="356" width="34" height="52" rx="3"/>
+    <rect x="650" y="318" width="34" height="52" rx="3"/>
+    <rect x="88" y="424" width="38" height="10" rx="2"/>
+    <rect x="274" y="368" width="38" height="10" rx="2"/>
+    <rect x="460" y="350" width="38" height="10" rx="2"/>
+    <rect x="648" y="312" width="38" height="10" rx="2"/>
+  </g>
+  <path d="M0 560 Q 200 520 400 560 T 800 550 L800 600 L0 600 Z" fill="#24402f"/>
+</svg>

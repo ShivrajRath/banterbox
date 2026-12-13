@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Stone ruins on green terraces below a tall peak">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93c6e2"/>
+      <stop offset="1" stop-color="#e7f1ea"/>
+    </linearGradient>
+    <linearGradient id="peak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6d7f74"/>
+      <stop offset="1" stop-color="#3f5b4c"/>
+    </linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#77a05f"/>
+      <stop offset="1" stop-color="#436b3f"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <ellipse cx="170" cy="90" rx="80" ry="26" fill="#ffffff" opacity=".55"/>
+  <path d="M560 60 L700 330 L420 330 Z" fill="url(#peak)"/>
+  <path d="M585 110 L660 330 L500 330 Z" fill="#8fa094" opacity=".55"/>
+  <path d="M0 330 L150 220 L300 340 L430 270 L520 340 L800 300 L800 420 L0 420 Z" fill="#557a52"/>
+  <path d="M360 380 L800 350 L800 600 L0 600 L0 400 L220 380 Z" fill="url(#grass)"/>
+  <g fill="#a89a7d" stroke="#7d7158" stroke-width="2">
+    <path d="M60 470 L740 470 L760 500 L40 500 Z"/>
+    <g fill="#c2b493">
+      <rect x="120" y="420" width="80" height="34"/>
+      <rect x="240" y="410" width="70" height="44"/>
+      <rect x="350" y="416" width="90" height="38"/>
+      <rect x="480" y="404" width="70" height="50"/>
+      <rect x="590" y="418" width="100" height="36"/>
+    </g>
+    <path d="M80 540 L720 540 L740 570 L60 570 Z"/>
+    <g fill="#c2b493">
+      <rect x="150" y="508" width="60" height="26"/>
+      <rect x="260" y="500" width="86" height="34"/>
+      <rect x="400" y="506" width="66" height="28"/>
+      <rect x="520" y="498" width="94" height="36"/>
+    </g>
+  </g>
+  <g fill="#31513a">
+    <ellipse cx="90" cy="430" rx="60" ry="22"/>
+    <ellipse cx="720" cy="450" rx="70" ry="26"/>
+    <circle cx="60" cy="520" r="26"/>
+  </g>
+</svg>
