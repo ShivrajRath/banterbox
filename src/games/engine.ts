@@ -32,7 +32,7 @@ import {
   parseSplitPrompt,
 } from './splitDecks'
 import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
-import { shuffle } from '../lib/utils'
+import { AVATARS, COLORS, pick, shuffle } from '../lib/utils'
 import {
   BEAT_SECONDS,
   DEFAULT_TIMER_SECONDS,
@@ -216,6 +216,18 @@ export function createInitialState(
   }
 }
 
+/** Give a new player a face and colour that no one else in the room uses. */
+function uniqueLook(state: PartyState, profile: Profile): Profile {
+  const usedAvatars = new Set(state.players.map((player) => player.avatar))
+  const usedColors = new Set(state.players.map((player) => player.color))
+  const freeAvatars = AVATARS.filter((id) => !usedAvatars.has(id))
+  const freeColors = COLORS.filter((hex) => !usedColors.has(hex))
+  const avatar = usedAvatars.has(profile.avatar) && freeAvatars.length ? pick(freeAvatars) : profile.avatar
+  const color = usedColors.has(profile.color) && freeColors.length ? pick(freeColors) : profile.color
+  if (avatar === profile.avatar && color === profile.color) return profile
+  return { ...profile, avatar, color }
+}
+
 export function upsertPlayer(
   state: PartyState,
   id: string,
@@ -243,11 +255,12 @@ export function upsertPlayer(
     )
   }
   if (state.players.length >= MAX_PLAYERS) return state
+  const look = uniqueLook(state, profile)
   const player: Player = {
     id,
     name: profile.name || 'Mystery Guest',
-    avatar: profile.avatar,
-    color: profile.color,
+    avatar: look.avatar,
+    color: look.color,
     joinedAt: now,
     score: state.scoreMemory[id] ?? 0,
     isBot,

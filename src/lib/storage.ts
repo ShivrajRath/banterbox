@@ -4,15 +4,25 @@ import { AVATARS, COLORS, DEFAULT_PROFILE, safeJson } from './utils'
 const PROFILE_KEY = 'banterbox:profile:v1'
 const MUTED_KEY = 'banterbox:muted:v1'
 
+/** A new player gets a random face and colour. The room makes them unique on join. */
+function randomProfile(): Profile {
+  return {
+    name: '',
+    avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)],
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+  }
+}
+
 export function loadProfile(): Profile {
   if (typeof window === 'undefined') return DEFAULT_PROFILE
   const parsed = safeJson<Partial<Profile>>(window.localStorage.getItem(PROFILE_KEY), {})
-  const avatar = AVATARS.includes(parsed.avatar as AvatarId) ? (parsed.avatar as AvatarId) : DEFAULT_PROFILE.avatar
-  const color = typeof parsed.color === 'string' && /^#[0-9a-f]{6}$/i.test(parsed.color) ? parsed.color : DEFAULT_PROFILE.color
+  const fallback = randomProfile()
+  const avatar = AVATARS.includes(parsed.avatar as AvatarId) ? (parsed.avatar as AvatarId) : fallback.avatar
+  const color = typeof parsed.color === 'string' && /^#[0-9a-f]{6}$/i.test(parsed.color) ? parsed.color : fallback.color
   return {
     name: typeof parsed.name === 'string' ? parsed.name.slice(0, 18) : '',
     avatar,
-    color: COLORS.includes(color) ? color : DEFAULT_PROFILE.color,
+    color: COLORS.includes(color) ? color : fallback.color,
   }
 }
 

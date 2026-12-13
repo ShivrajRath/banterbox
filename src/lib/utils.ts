@@ -125,7 +125,21 @@ export const AVATAR_LABELS: Record<AvatarId, string> = {
   dino: 'Dino',
 }
 
-export const COLORS = ['#FB7185', '#FBBF24', '#34D399', '#38BDF8', '#A78BFA', '#F472B6', '#FB923C', '#A3E635']
+/** Twelve colours, so a full room of twelve players can each have their own. */
+export const COLORS = [
+  '#FB7185',
+  '#FBBF24',
+  '#34D399',
+  '#38BDF8',
+  '#A78BFA',
+  '#F472B6',
+  '#FB923C',
+  '#A3E635',
+  '#22D3EE',
+  '#F87171',
+  '#818CF8',
+  '#FACC15',
+]
 
 export const DEFAULT_PROFILE: Profile = {
   name: '',
