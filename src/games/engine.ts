@@ -1,13 +1,17 @@
 import type {
+  BeatState,
   DifficultyLevel,
   DrawState,
   DrawnStroke,
   EmojiState,
+  FoldedState,
+  FoldedThread,
   GameId,
   GuessEntry,
   PartyAction,
   PartyState,
   Phase,
+  MuralState,
   Player,
   Profile,
   TriviaState,
@@ -16,13 +20,28 @@ import { DRAW_WORDS, EMOJI_RIDDLES, TRIVIA_QUESTIONS } from './decks'
 import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
 import { shuffle } from '../lib/utils'
 import {
+  BEAT_SECONDS,
   DEFAULT_TIMER_SECONDS,
   difficultyForRound,
+  MURAL_SECONDS,
   phaseSecondsFor,
   PHASE_TIMER_OPTIONS,
   SCOREBOARD_SECONDS,
+  STORY_AUTO_GRACE_MS,
+  STORY_SETUP_SECONDS,
+  STORY_TURN_SECONDS,
   type PhaseTimerSeconds,
 } from './timers'
+import {
+  BOT_STORY_LINES,
+  MURAL_THEMES,
+  STORY_FALLBACKS,
+  STORY_GENRES,
+  STORY_NUDGES,
+  laneRows,
+  type StoryStage,
+} from './coopDecks'
+import { EMPTY_TILE, botTile, isTilePayload, layoutFor } from './muralGrid'
 
 export const MAX_PLAYERS = 12
 
@@ -50,9 +69,20 @@ export function gameParticipants(state: PartyState): string[] {
       return state.draw?.participants ?? []
     case 'emoji':
       return state.emoji?.participants ?? []
+    case 'folded':
+      return state.folded?.participants ?? []
+    case 'mural':
+      return state.mural?.participants ?? []
+    case 'beat':
+      return state.beat?.participants ?? []
     default:
       return []
   }
+}
+
+/** The three collaborative games share one session and keep no scores. */
+export function isCoopGame(game: GameId | null): boolean {
+  return game === 'folded' || game === 'mural' || game === 'beat'
 }
 
 export function playerById(state: PartyState, id: string): Player | undefined {
@@ -93,7 +123,15 @@ function enter(
 }
 
 function resetGameFields(state: PartyState): PartyState {
-  return { ...state, trivia: null, draw: null, emoji: null }
+  return {
+    ...state,
+    trivia: null,
+    draw: null,
+    emoji: null,
+    folded: null,
+    mural: null,
+    beat: null,
+  }
 }
 
 export function createInitialState(
@@ -132,6 +170,9 @@ export function createInitialState(
     trivia: null,
     draw: null,
     emoji: null,
+    folded: null,
+    mural: null,
+    beat: null,
   }
 }
 
@@ -321,6 +362,236 @@ function setupEmoji(state: PartyState, now: number, previous: number[]): PartySt
   }
 }
 
+// ---------------------------------------------------------------- collaborative games
+
+const STORY_REACTIONS = ['👀', '😱', '😂', '🔥']
+const STORY_LINE_MAX = 140
+const BEAT_LANES_COUNT = 5
+
+function presentIds(state: PartyState, ids: string[]): string[] {
+  return ids.filter((id) => state.players.some((p) => p.id === id))
+}
+
+function setupFolded(state: PartyState): PartyState {
+  const folded: FoldedState = {
+    participants: state.players.map((p) => p.id),
+    genreIndex: 0,
+    votes: {},
+    seeds: [],
+    threads: [],
+    step: [],
+    hearts: [],
+    reactions: [],
+  }
+  return { ...state, folded }
+}
+
+function setupMural(state: PartyState): PartyState {
+  const participants = state.players.map((p) => p.id)
+  const layout = layoutFor(participants.length)
+  const tiles: Record<string, string> = {}
+  for (const id of participants) {
+    const player = playerById(state, id)
+    tiles[id] = player?.isBot ? botTile(id) : EMPTY_TILE
+  }
+  const mural: MuralState = {
+    participants,
+    themeIndex: Math.floor(Math.random() * MURAL_THEMES.length),
+    cols: layout.cols,
+    rows: layout.rows,
+    tiles,
+    done: [],
+  }
+  return { ...state, mural }
+}
+
+function beatMask(steps: number[]): number {
+  return steps.reduce((mask, step) => mask | (1 << step), 0)
+}
+
+/** A gentle starting groove, so the room hears something on the first bar. */
+const DEFAULT_BEAT_ROWS = [
+  beatMask([0, 8]),
+  beatMask([4, 12]),
+  beatMask([0, 2, 4, 6, 8, 10, 12, 14]),
+  0,
+  beatMask([0, 6, 10]),
+  beatMask([2, 10]),
+  0,
+  0,
+  0,
+  0,
+  0,
+]
+
+function setupBeat(state: PartyState): PartyState {
+  const participants = state.players.map((p) => p.id)
+  const lanes: Record<string, number> = {}
+  participants.forEach((id, index) => {
+    lanes[id] = index % BEAT_LANES_COUNT
+  })
+  const beat: BeatState = { participants, rows: [...DEFAULT_BEAT_ROWS], lanes }
+  return { ...state, beat }
+}
+
+function setupCoop(state: PartyState, gameId: GameId): PartyState {
+  if (gameId === 'folded') return setupFolded(state)
+  if (gameId === 'mural') return setupMural(state)
+  return setupBeat(state)
+}
+
+export type { StoryStage }
+
+export function storyStageForStep(step: number, rotation: number): StoryStage {
+  const total = Math.max(2, rotation * 2)
+  if (step >= total - 1) return 'final'
+  if (step === total - 2) return 'climax'
+  if (step < rotation) return 'early'
+  return 'middle'
+}
+
+export function storyNudgeForStep(step: number, rotation: number): string {
+  return STORY_NUDGES[storyStageForStep(step, rotation)]
+}
+
+/** Keep one punchy sentence. New lines and paragraphs never reach the story. */
+export function cleanStoryLine(raw: string): string {
+  let text = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : ''
+  if (!text) return ''
+  const stop = text.search(/[.!?…](\s|$)/)
+  if (stop >= 0) text = text.slice(0, stop + 1)
+  text = text.slice(0, STORY_LINE_MAX).trim()
+  if (!text) return ''
+  if (!/[.!?…]$/.test(text)) text = `${text.slice(0, STORY_LINE_MAX - 1)}.`
+  return text
+}
+
+function autoStoryLine(thread: FoldedThread, step: number): string {
+  const stage = storyStageForStep(step, thread.order.length)
+  const bank =
+    stage === 'final' ? BOT_STORY_LINES.final : stage === 'climax' ? BOT_STORY_LINES.climax : STORY_FALLBACKS
+  return bank[Math.floor(Math.random() * bank.length)] ?? STORY_FALLBACKS[0]
+}
+
+function beginFolded(state: PartyState, now: number): PartyState {
+  const st = state.folded
+  if (!st) return state
+  const present = presentIds(state, st.participants)
+  if (!present.length) return state
+  const tally = new Map<number, number>()
+  for (const id of present) {
+    const vote = st.votes[id]
+    if (typeof vote !== 'number' || !STORY_GENRES[vote]) continue
+    tally.set(vote, (tally.get(vote) ?? 0) + 1)
+  }
+  let genreIndex = STORY_GENRES[st.genreIndex] ? st.genreIndex : 0
+  let best = -1
+  for (const [index, count] of tally) {
+    if (count > best) {
+      best = count
+      genreIndex = index
+    }
+  }
+  const genre = STORY_GENRES[genreIndex]
+  const order = shuffle(present)
+  // Eight or more players split into two parallel tales.
+  const threadCount = order.length >= 8 ? 2 : 1
+  const groups: string[][] = Array.from({ length: threadCount }, () => [])
+  order.forEach((id, index) => {
+    groups[index % threadCount].push(id)
+  })
+  const seeds = shuffle(genre.seeds)
+  const threads: FoldedThread[] = groups.map((group, index) => ({
+    order: group,
+    lines: [seeds[index % seeds.length] ?? genre.seeds[0]],
+    authors: [''],
+  }))
+  const next: PartyState = {
+    ...state,
+    folded: {
+      ...st,
+      genreIndex,
+      participants: present,
+      seeds: threads.map((thread) => thread.lines[0]),
+      threads,
+      step: threads.map(() => 0),
+      hearts: [],
+      reactions: [],
+    },
+    log: addLog(
+      state,
+      `${genre.emoji} ${genre.name}: the relay begins. ${threadCount === 2 ? 'Two tales run side by side.' : 'One tale, one sentence at a time.'}`,
+      'good',
+      now,
+    ),
+  }
+  return enter(next, 'INPUT', STORY_TURN_SECONDS, now)
+}
+
+function writeStoryLine(
+  state: PartyState,
+  threadIndex: number,
+  actorId: string,
+  raw: string,
+  now: number,
+): PartyState {
+  const st = state.folded
+  if (!st) return state
+  const thread = st.threads[threadIndex]
+  if (!thread) return state
+  const cursor = st.step[threadIndex] ?? 0
+  if (cursor >= thread.order.length * 2) return state
+  const text = cleanStoryLine(raw) || autoStoryLine(thread, cursor)
+  const step = [...st.step]
+  step[threadIndex] = cursor + 1
+  const threads = st.threads.map((item, index) =>
+    index === threadIndex
+      ? { ...item, lines: [...item.lines, text], authors: [...item.authors, actorId] }
+      : item,
+  )
+  const complete = threads.every((item, index) => (step[index] ?? 0) >= item.order.length * 2)
+  const folded = { ...st, threads, step, reactions: [] }
+  if (complete) {
+    return enter(
+      {
+        ...state,
+        folded,
+        log: addLog(state, 'The last line is in. Curtain up.', 'good', now),
+      },
+      'REVEAL',
+      null,
+      now,
+    )
+  }
+  return enter({ ...state, folded }, 'INPUT', STORY_TURN_SECONDS, now)
+}
+
+function tickCoop(state: PartyState, now: number): PartyState {
+  if (state.phase !== 'INPUT') return state
+  if (state.gameId === 'folded') {
+    const st = state.folded
+    if (!st || state.deadline === null) return state
+    if (now < state.deadline + STORY_AUTO_GRACE_MS) return state
+    let next = state
+    for (let index = 0; index < st.threads.length; index += 1) {
+      const thread = next.folded?.threads[index]
+      if (!thread) continue
+      if ((next.folded?.step[index] ?? 0) >= thread.order.length * 2) continue
+      next = writeStoryLine(next, index, '', '', now)
+    }
+    if (next === state) return enter(state, 'REVEAL', null, now)
+    return next
+  }
+  if (state.deadline !== null && now >= state.deadline) return enter(state, 'REVEAL', null, now)
+  if (state.gameId === 'mural' && state.mural) {
+    const present = presentIds(state, state.mural.participants)
+    if (present.length && present.every((id) => state.mural?.done.includes(id))) {
+      return enter(state, 'REVEAL', null, now)
+    }
+  }
+  return state
+}
+
 function beginRound(state: PartyState, now: number): PartyState {
   const previousQuestions = state.trivia?.usedQuestions ?? []
   const previousWords = state.draw?.usedWords ?? []
@@ -347,10 +618,24 @@ export function startGame(state: PartyState, gameId: GameId, now = Date.now()): 
     phase: 'LOBBY',
     deadline: null,
     phaseStartedAt: now,
+    ready: [],
   }
+  const coop = isCoopGame(gameId)
   next = {
     ...next,
-    log: addLog(next, `New game: ${GAME_LABELS[gameId]}. ${state.rounds} rounds on the clock.`, 'good', now),
+    log: addLog(
+      next,
+      coop
+        ? `New session: ${GAME_LABELS[gameId]}. One shared piece, no scores.`
+        : `New game: ${GAME_LABELS[gameId]}. ${state.rounds} rounds on the clock.`,
+      'good',
+      now,
+    ),
+  }
+  if (coop) {
+    const withSetup = setupCoop({ ...next, round: 1 }, gameId)
+    const intro = gameId === 'folded' ? STORY_SETUP_SECONDS : INTRO_SECONDS
+    return enter(withSetup, 'INTRO', intro, now)
   }
   return beginRound(next, now)
 }
@@ -359,6 +644,9 @@ export const GAME_LABELS: Record<GameId, string> = {
   trivia: 'Quiz Rush',
   draw: 'Doodle Dash',
   emoji: 'Emoji Riddle',
+  folded: 'Folded Tales',
+  mural: 'Patchwork Panorama',
+  beat: 'BeatWeave',
 }
 
 export function backToLobby(state: PartyState, now = Date.now()): PartyState {
@@ -381,6 +669,9 @@ export function backToLobby(state: PartyState, now = Date.now()): PartyState {
 
 function beginInput(state: PartyState, now: number): PartyState {
   if (!state.gameId) return state
+  if (state.gameId === 'folded') return beginFolded(state, now)
+  if (state.gameId === 'mural') return enter(state, 'INPUT', MURAL_SECONDS, now)
+  if (state.gameId === 'beat') return enter(state, 'INPUT', BEAT_SECONDS, now)
   const level = difficultyForRound(state.round, state.rounds)
   return enter(state, 'INPUT', phaseSecondsFor(state.gameId, state.timerSeconds, level), now)
 }
@@ -473,6 +764,11 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
   }
   if (state.phase === 'INTRO') return beginInput(state, now)
 
+  if (isCoopGame(game)) {
+    if (state.phase === 'INPUT') return enter(state, 'REVEAL', null, now)
+    return state
+  }
+
   if (game === 'trivia') {
     if (state.phase === 'INPUT') return finishTrivia(state, now)
     if (state.phase === 'REVEAL') {
@@ -523,6 +819,7 @@ function isReady(state: PartyState): boolean {
 
 export function tick(state: PartyState, now = Date.now()): PartyState {
   if (state.phase === 'LOBBY') return state
+  if (state.phase === 'INPUT' && isCoopGame(state.gameId)) return tickCoop(state, now)
   if (state.phase === 'SCOREBOARD' && state.round >= state.rounds) return state
   if (state.gameId === 'draw' && state.phase === 'INPUT' && state.draw) {
     if (!playerById(state, state.draw.drawerId)) return advancePhase(state, now)
@@ -625,6 +922,8 @@ const HOST_ONLY = new Set<PartyAction['type']>([
   'lobby',
   'addBots',
   'removeBots',
+  'replay',
+  'foldedSpin',
 ])
 
 export function applyAction(state: PartyState, actorId: string, action: PartyAction, now = Date.now()): PartyState {
@@ -732,6 +1031,18 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
     return backToLobby(state, now)
   }
 
+  if (action.type === 'replay') {
+    if (!state.gameId || !isCoopGame(state.gameId)) return state
+    return startGame(state, state.gameId, now)
+  }
+
+  if (action.type === 'foldedSpin') {
+    if (state.phase !== 'INTRO' || state.gameId !== 'folded' || !state.folded) return state
+    const genre = Math.floor(Math.random() * STORY_GENRES.length)
+    const next = { ...state, folded: { ...state.folded, genreIndex: genre, votes: { [actorId]: genre } } }
+    return beginInput(next, now)
+  }
+
   if (!actor) return state
 
   switch (action.type) {
@@ -825,6 +1136,83 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
         points,
       )
       return stamp(next, now)
+    }
+
+    case 'foldedVote': {
+      if (state.phase !== 'INTRO' || state.gameId !== 'folded' || !state.folded) return state
+      if (!state.folded.participants.includes(actorId)) return state
+      const genre = Math.round(action.genre)
+      if (!Number.isInteger(genre) || genre < 0 || genre >= STORY_GENRES.length) return state
+      return stamp(
+        { ...state, folded: { ...state.folded, votes: { ...state.folded.votes, [actorId]: genre } } },
+        now,
+      )
+    }
+
+    case 'foldedSubmit': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'folded' || !state.folded) return state
+      const threadIndex = state.folded.threads.findIndex((thread, index) => {
+        const cursor = state.folded?.step[index] ?? 0
+        return cursor < thread.order.length * 2 && thread.order[cursor % thread.order.length] === actorId
+      })
+      if (threadIndex < 0) return state
+      return writeStoryLine(state, threadIndex, actorId, action.text, now)
+    }
+
+    case 'foldedReact': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'folded' || !state.folded) return state
+      if (!STORY_REACTIONS.includes(action.emoji)) return state
+      const reaction = { id: `${now}-${actorId}-${Math.random().toString(36).slice(2, 7)}`, emoji: action.emoji, by: actorId, at: now }
+      return stamp(
+        { ...state, folded: { ...state.folded, reactions: [...state.folded.reactions, reaction].slice(-10) } },
+        now,
+      )
+    }
+
+    case 'foldedHeart': {
+      if (state.phase !== 'REVEAL' || state.gameId !== 'folded' || !state.folded) return state
+      const thread = state.folded.threads[action.thread]
+      const line = Math.round(action.line)
+      if (!thread || !Number.isInteger(line) || line < 0 || line >= thread.lines.length) return state
+      const key = `${action.thread}:${line}`
+      const hearts = state.folded.hearts.includes(key)
+        ? state.folded.hearts.filter((item) => item !== key)
+        : [...state.folded.hearts, key].slice(-200)
+      return stamp({ ...state, folded: { ...state.folded, hearts } }, now)
+    }
+
+    case 'muralTile': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'mural' || !state.mural) return state
+      if (!state.mural.participants.includes(actorId)) return state
+      if (!isTilePayload(action.tile)) return state
+      return stamp({ ...state, mural: { ...state.mural, tiles: { ...state.mural.tiles, [actorId]: action.tile } } }, now)
+    }
+
+    case 'muralDone': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'mural' || !state.mural) return state
+      if (!state.mural.participants.includes(actorId) || state.mural.done.includes(actorId)) return state
+      const done = [...state.mural.done, actorId]
+      const present = presentIds(state, state.mural.participants)
+      const finish = present.length > 0 && present.every((id) => done.includes(id))
+      const next = stamp({ ...state, mural: { ...state.mural, done } }, now)
+      return finish ? enter(next, 'REVEAL', null, now) : next
+    }
+
+    case 'beatToggle': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'beat' || !state.beat) return state
+      const st = state.beat
+      if (!st.participants.includes(actorId)) return state
+      const row = Math.round(action.row)
+      const step = Math.round(action.step)
+      if (!Number.isInteger(row) || !Number.isInteger(step)) return state
+      if (row < 0 || row >= st.rows.length || step < 0 || step >= 16) return state
+      const lane = st.lanes[actorId]
+      if (lane === undefined) return state
+      if (actorId !== state.hostId && !laneRows(lane).includes(row)) return state
+      const rows = st.rows.map((mask, index) =>
+        index === row ? mask ^ (1 << step) : mask,
+      )
+      return stamp({ ...state, beat: { ...st, rows } }, now)
     }
 
     case 'emojiGuess': {

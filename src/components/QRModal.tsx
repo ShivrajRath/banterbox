@@ -49,7 +49,7 @@ export function QRModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/80 p-3 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/40 p-3 backdrop-blur-sm sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label="Invite players"
@@ -62,7 +62,7 @@ export function QRModal({
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="eyebrow">Invite the crew</p>
-            <h2 className="mt-1 font-display text-2xl font-black text-white">Scan to join</h2>
+            <h2 className="mt-1 font-display text-2xl font-black text-slate-900">Scan to join</h2>
           </div>
           <button type="button" className="btn-icon h-9 w-9" onClick={onClose} aria-label="Close invite">
             <X className="h-4 w-4" />
@@ -84,7 +84,7 @@ export function QRModal({
         <div className="mt-5 text-center">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Room code</p>
           <p className="font-display text-5xl font-black tracking-[0.16em] text-amber">{code}</p>
-          <p className="mt-2 text-sm text-slate-400">Point a phone camera at the code. No app needed.</p>
+          <p className="mt-2 text-sm text-slate-600">Point a phone camera at the code. No app needed.</p>
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-2">

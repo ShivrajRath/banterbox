@@ -51,7 +51,7 @@ export function EmojiGame({
             <Sparkles className="h-3.5 w-3.5" /> A taste of the game
           </p>
           <p className="mt-3 text-center text-5xl leading-tight">{EMOJI_DEMO_RIDDLE.emojis}</p>
-          <p className="mt-2 text-center text-sm font-bold text-white">
+          <p className="mt-2 text-center text-sm font-bold text-slate-900">
             {EMOJI_DEMO_RIDDLE.question} → {EMOJI_DEMO_RIDDLE.answer}
           </p>
           <p className="mt-2 text-center text-[11px] text-slate-500">
@@ -78,7 +78,7 @@ export function EmojiGame({
                 <Check className="h-3 w-3 text-mint" /> {solvedIds.length}/{present.length} solved
               </span>
             </div>
-            <p className="mt-2 font-display text-2xl font-black leading-tight text-white sm:text-3xl">
+            <p className="mt-2 font-display text-2xl font-black leading-tight text-slate-900 sm:text-3xl">
               {riddle.question}
             </p>
             <p className="mt-5 break-words text-center text-5xl leading-tight sm:text-7xl">{riddle.emojis}</p>
@@ -89,14 +89,14 @@ export function EmojiGame({
 
           {!amParticipant ? null : solved ? (
             <LockedPanel accent={ACCENT}>
-              <p className="font-bold text-white">You solved it.</p>
-              <p className="mt-1 text-slate-300">
+              <p className="font-bold text-slate-900">You solved it.</p>
+              <p className="mt-1 text-slate-700">
                 +{pointsFor(selfId)} points. Watch the rest of the room fight over the obvious answer.
               </p>
             </LockedPanel>
           ) : (
             <form
-              className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+              className="rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] p-3"
               onSubmit={(event) => {
                 event.preventDefault()
                 const text = guess.trim()
@@ -181,9 +181,9 @@ export function EmojiGame({
         <div className="min-w-0 space-y-3">
           <GameCard accent={ACCENT}>
             <p className="eyebrow">The answer was</p>
-            <p className="mt-1 font-display text-4xl font-black leading-tight text-white sm:text-5xl">{riddle.answer}</p>
+            <p className="mt-1 font-display text-4xl font-black leading-tight text-slate-900 sm:text-5xl">{riddle.answer}</p>
             <p className="mt-3 text-lg">{riddle.emojis}</p>
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm text-slate-600">
               {solvedIds.length} of {present.length} players solved it.
             </p>
             {solvedIds.length ? (
@@ -202,8 +202,8 @@ export function EmojiGame({
               </div>
             ) : null}
             {myGuess ? (
-              <p className="mt-3 text-xs text-slate-400">
-                Your last answer: <span className="font-bold text-slate-200">{myGuess.text}</span>{' '}
+              <p className="mt-3 text-xs text-slate-600">
+                Your last answer: <span className="font-bold text-slate-800">{myGuess.text}</span>{' '}
                 {solved ? <span className="text-mint">— correct</span> : <span className="text-coral">— not correct</span>}
               </p>
             ) : null}
@@ -222,12 +222,12 @@ export function EmojiGame({
                       key={id}
                       className={cn(
                         'flex items-center gap-2 rounded-xl px-2.5 py-2',
-                        id === selfId ? 'bg-white/[0.07]' : 'bg-white/[0.02]',
+                        id === selfId ? 'bg-slate-900/[0.07]' : 'bg-slate-900/[0.02]',
                       )}
                     >
                       <PlayerAvatar player={player} size="xs" />
-                      <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-200">{player.name}</span>
-                      <span className={cn('max-w-[10rem] truncate text-[11px]', entry.correct ? 'text-mint' : 'text-slate-400')}>
+                      <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">{player.name}</span>
+                      <span className={cn('max-w-[10rem] truncate text-[11px]', entry.correct ? 'text-mint' : 'text-slate-600')}>
                         {entry.correct ? `solved it · +${pointsFor(id)}` : entry.text}
                       </span>
                     </div>

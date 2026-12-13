@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { BookOpen, Crown, DoorOpen, Eye, Sparkles } from 'lucide-react'
 import type { GameId, PartyAction, PartyState } from '../types'
 import { GAME_BY_ID, HOW_TO_PLAY } from '../games'
-import { gameParticipants } from '../games/engine'
+import { gameParticipants, isCoopGame } from '../games/engine'
 import { DIFFICULTY_LABELS, difficultyForRound } from '../games/timers'
 import { cn } from '../lib/utils'
 import { GameIcon } from './GameIcon'
@@ -16,11 +16,15 @@ const STEPS: Record<GameId, string[]> = {
   trivia: ['Intro', 'Question', 'Scores'],
   draw: ['Intro', 'Draw', 'Scores'],
   emoji: ['Intro', 'Riddle', 'Scores'],
+  folded: ['Setup', 'Relay', 'Story'],
+  mural: ['Setup', 'Paint', 'Poster'],
+  beat: ['Setup', 'Jam', 'Encore'],
 }
 
 function activeStep(state: PartyState): number {
   if (state.phase === 'INTRO') return 0
-  if (state.phase === 'INPUT' || state.phase === 'REVEAL') return 1
+  if (state.phase === 'INPUT') return 1
+  if (state.phase === 'REVEAL') return isCoopGame(state.gameId) ? 2 : 1
   return 2
 }
 
@@ -32,14 +36,22 @@ function phaseCopy(state: PartyState, amParticipant: boolean): string {
       : 'Scores are in. The next round starts automatically.'
   }
   if (state.phase === 'INTRO') {
-    return 'Read the rules below. The round starts when everyone is ready, or when the host starts it.'
+    return game === 'folded'
+      ? 'Vote for a genre, then get ready. The host can spin the wheel or start the tale now.'
+      : 'Read the rules below. The round starts when everyone is ready, or when the host starts it.'
   }
   if (state.phase === 'REVEAL') {
     if (game === 'trivia') return 'The right answer is out. Here is how the room voted.'
     if (game === 'draw') return 'The word is out. Take a look at the finished drawing.'
     if (game === 'emoji') return 'The answer is out. Here is what the room guessed.'
+    if (game === 'folded') return 'The curtain is up. Read the whole tale, then give hearts to your favourite lines.'
+    if (game === 'mural') return 'The tiles flew together. Take a look at what the room made, then download the poster.'
+    if (game === 'beat') return 'The mix is locked. The encore is playing, and the album cover lists the whole band.'
     return 'The truth comes out. Take a look before the next round.'
   }
+  if (game === 'folded') return 'One writer in each tale. They see only the line before theirs, and the clock sends the line for them.'
+  if (game === 'mural') return 'Every player paints one hidden tile. Only the shared edges are visible, and the 60-second clock ends it.'
+  if (game === 'beat') return 'The loop is live. Tap beats in your layer; the whole room hears the groove change at once.'
   if (!amParticipant) return 'You joined mid-round. Watch this one, then jump in next round.'
   if (game === 'trivia') return 'Pick one answer. Correct scores 10 points. The fastest correct answer scores 5 more.'
   if (game === 'draw') return 'Drawer: draw the word. Guessers: type what you see as fast as you can.'
@@ -95,12 +107,18 @@ export function GameShell({
                 <p className="truncate text-[9px] font-black uppercase tracking-[0.08em] text-slate-500 sm:text-[10px] sm:tracking-[0.18em]">
                   {game.name}
                 </p>
-                <h1 className="font-display text-lg font-black leading-tight tracking-tight text-white sm:text-3xl">
-                  Round {Math.max(1, state.round)}{' '}
-                  <span className="text-xs font-bold text-slate-500 sm:text-lg">of {state.rounds}</span>
+                <h1 className="font-display text-lg font-black leading-tight tracking-tight text-slate-900 sm:text-3xl">
+                  {game.coop ? (
+                    'One shared session'
+                  ) : (
+                    <>
+                      Round {Math.max(1, state.round)}{' '}
+                      <span className="text-xs font-bold text-slate-500 sm:text-lg">of {state.rounds}</span>
+                    </>
+                  )}
                 </h1>
                 <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 sm:text-[10px]">
-                  {DIFFICULTY_LABELS[level]} difficulty · rounds get harder
+                  {game.coop ? 'No scores · the room makes one thing together' : `${DIFFICULTY_LABELS[level]} difficulty · rounds get harder`}
                 </p>
               </div>
             </div>
@@ -130,7 +148,7 @@ export function GameShell({
           <div className="mt-3">
             <PhaseBar steps={steps} active={active} accent={game.accent} />
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-400 sm:text-sm">{phaseCopy(state, amParticipant)}</p>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">{phaseCopy(state, amParticipant)}</p>
         </div>
       </div>
 
@@ -142,24 +160,26 @@ export function GameShell({
               key={player.id}
               className={cn(
                 'flex shrink-0 items-center gap-2 rounded-2xl border px-2.5 py-1.5',
-                me ? 'border-white/30 bg-white/10' : 'border-white/10 bg-white/[0.04]',
+                me ? 'border-slate-900/30 bg-slate-900/10' : 'border-slate-900/10 bg-slate-900/[0.04]',
               )}
               title={`${player.name}${player.isBot ? ' (demo bot)' : ''}`}
             >
               <PlayerAvatar player={player} size="xs" />
-              <span className="max-w-[7rem] truncate text-xs font-bold text-slate-200">
+              <span className="max-w-[7rem] truncate text-xs font-bold text-slate-800">
                 {player.name}
                 {me ? <span className="ml-1 text-[9px] uppercase tracking-wide text-amber">you</span> : null}
               </span>
               {player.id === state.hostId ? <Crown className="h-3.5 w-3.5 shrink-0 text-amber" /> : null}
-              <span className="font-display text-sm font-black tabular-nums text-white">{player.score}</span>
+              {game.coop ? null : (
+                <span className="font-display text-sm font-black tabular-nums text-slate-900">{player.score}</span>
+              )}
             </div>
           )
         })}
-        {isHost && !final ? (
+        {isHost && !final && !(game.coop && state.phase === 'REVEAL') ? (
           <button
             type="button"
-            className="flex shrink-0 items-center gap-1.5 rounded-2xl border border-dashed border-white/15 px-3 py-2 text-xs font-semibold text-slate-500 transition hover:border-white/25 hover:text-slate-300"
+            className="flex shrink-0 items-center gap-1.5 rounded-2xl border border-dashed border-slate-900/15 px-3 py-2 text-xs font-semibold text-slate-500 transition hover:border-slate-900/25 hover:text-slate-700"
             onClick={() => send({ type: 'skip' })}
           >
             <Sparkles className="h-3.5 w-3.5" /> {state.phase === 'INTRO' ? 'Start round' : 'Skip phase'}
@@ -168,7 +188,7 @@ export function GameShell({
       </div>
 
       {!amParticipant && state.phase !== 'SCOREBOARD' ? (
-        <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-sky-400/25 bg-sky-400/10 px-4 py-3 text-sm text-sky-100">
+        <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-sky-400/25 bg-sky-400/10 px-4 py-3 text-sm text-sky-800">
           <Eye className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
             You’re watching this round. The host added you after the round began, so you’ll join the next one
@@ -181,7 +201,7 @@ export function GameShell({
 
       {rulesOpen ? (
         <div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/80 p-3 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/40 p-3 backdrop-blur-sm sm:items-center"
           role="dialog"
           aria-modal="true"
           onClick={() => setRulesOpen(false)}
@@ -191,15 +211,15 @@ export function GameShell({
               <GameIcon game={game} />
               <div>
                 <p className="eyebrow">How to play</p>
-                <h2 className="font-display text-2xl font-black text-white">{game.name}</h2>
+                <h2 className="font-display text-2xl font-black text-slate-900">{game.name}</h2>
               </div>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-slate-300">{game.tagline}</p>
+            <p className="mt-4 text-sm leading-relaxed text-slate-700">{game.tagline}</p>
             <ul className="mt-4 space-y-3">
               {HOW_TO_PLAY[game.id].map((rule, index) => (
-                <li key={rule} className="flex gap-3 text-sm leading-relaxed text-slate-300">
+                <li key={rule} className="flex gap-3 text-sm leading-relaxed text-slate-700">
                   <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-ink"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-slate-900"
                     style={{ background: game.accent }}
                   >
                     {index + 1}

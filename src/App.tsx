@@ -19,6 +19,9 @@ import { Logo } from './components/Logo'
 import { TriviaGame } from './games/TriviaGame'
 import { DrawGame } from './games/DrawGame'
 import { EmojiGame } from './games/EmojiGame'
+import { FoldedTales } from './games/FoldedTales'
+import { PatchworkPanorama } from './games/PatchworkPanorama'
+import { BeatWeave } from './games/BeatWeave'
 
 function ConnectingScreen({
   code,
@@ -50,12 +53,12 @@ function ConnectingScreen({
           </div>
           <p className="eyebrow mt-5">Trying the door</p>
           <p className="mt-1 font-display text-6xl font-black tracking-[0.16em] text-amber">{code}</p>
-          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">
             Looking for the host and the rest of the room. Direct browser-to-browser, so it can take a few seconds.
           </p>
 
           {error ? (
-            <p className="mt-4 rounded-xl border border-coral/30 bg-coral/10 px-3 py-2.5 text-left text-sm text-rose-100" role="alert">
+            <p className="mt-4 rounded-xl border border-coral/30 bg-coral/10 px-3 py-2.5 text-left text-sm text-rose-700" role="alert">
               {error}
             </p>
           ) : null}
@@ -94,10 +97,10 @@ function MembershipGate({ onLeave, code }: { onLeave: () => void; code: string }
     <div className="grid min-h-screen place-items-center px-4">
       <div className="card w-full max-w-md p-6 text-center">
         <Loader2 className="mx-auto h-7 w-7 animate-spin text-amber" />
-        <h1 className="mt-4 font-display text-2xl font-black text-white">
+        <h1 className="mt-4 font-display text-2xl font-black text-slate-900">
           {waited ? 'That room is full.' : 'Taking your seat…'}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-400">
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
           {waited
             ? `Room ${code} already has 12 players, or the host removed you. Try another room.`
             : 'The host is adding you to the player list.'}
@@ -336,6 +339,9 @@ export default function App() {
               {activeGame === 'trivia' ? <TriviaGame {...gameProps} /> : null}
               {activeGame === 'draw' ? <DrawGame {...gameProps} /> : null}
               {activeGame === 'emoji' ? <EmojiGame {...gameProps} /> : null}
+              {activeGame === 'folded' ? <FoldedTales {...gameProps} /> : null}
+              {activeGame === 'mural' ? <PatchworkPanorama {...gameProps} /> : null}
+              {activeGame === 'beat' ? <BeatWeave {...gameProps} /> : null}
               {state.phase === 'SCOREBOARD' ? (
                 <Scoreboard state={state} isHost={isHost} send={party.send} onLeaveRoom={handleLeave} />
               ) : null}

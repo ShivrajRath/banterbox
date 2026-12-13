@@ -20,7 +20,7 @@ export type Profile = {
   color: string
 }
 
-export type GameId = 'trivia' | 'draw' | 'emoji'
+export type GameId = 'trivia' | 'draw' | 'emoji' | 'folded' | 'mural' | 'beat'
 
 export type Phase = 'LOBBY' | 'INTRO' | 'INPUT' | 'REVEAL' | 'SCOREBOARD'
 
@@ -121,6 +121,55 @@ export type EmojiState = {
   roundPoints: Record<string, number>
 }
 
+export type FoldedThread = {
+  /** One full rotation of writers. The tale plays this order twice. */
+  order: string[]
+  /** The seed sentence at index 0, then one written line per turn. */
+  lines: string[]
+  /** Author id for every line. The seed line has an empty author. */
+  authors: string[]
+}
+
+export type FoldedReaction = {
+  id: string
+  emoji: string
+  by: string
+  at: number
+}
+
+export type FoldedState = {
+  participants: string[]
+  genreIndex: number
+  /** Player id to genre index, cast during the setup screen. */
+  votes: Record<string, number>
+  /** Opening sentence per thread. */
+  seeds: string[]
+  threads: FoldedThread[]
+  /** Next writer index per thread, from 0 to order.length * 2. */
+  step: number[]
+  /** "thread:line" keys for lines the room gave a heart. */
+  hearts: string[]
+  reactions: FoldedReaction[]
+}
+
+export type MuralState = {
+  participants: string[]
+  themeIndex: number
+  cols: number
+  rows: number
+  /** Encoded tile grids, keyed by player id. See games/muralGrid.ts. */
+  tiles: Record<string, string>
+  done: string[]
+}
+
+export type BeatState = {
+  participants: string[]
+  /** 11 rows of 16-bit step masks. See BEAT_ROWS in games/beatAudio.ts. */
+  rows: number[]
+  /** Player id to lane index, from 0 to 4. */
+  lanes: Record<string, number>
+}
+
 export type LogEntry = {
   id: string
   text: string
@@ -150,6 +199,9 @@ export type PartyState = {
   trivia: TriviaState | null
   draw: DrawState | null
   emoji: EmojiState | null
+  folded: FoldedState | null
+  mural: MuralState | null
+  beat: BeatState | null
 }
 
 export type PartyAction =
@@ -169,3 +221,12 @@ export type PartyAction =
   | { type: 'drawClear' }
   | { type: 'drawGuess'; text: string }
   | { type: 'emojiGuess'; text: string }
+  | { type: 'replay' }
+  | { type: 'foldedVote'; genre: number }
+  | { type: 'foldedSpin' }
+  | { type: 'foldedSubmit'; text: string }
+  | { type: 'foldedReact'; emoji: string }
+  | { type: 'foldedHeart'; thread: number; line: number }
+  | { type: 'muralTile'; tile: string }
+  | { type: 'muralDone' }
+  | { type: 'beatToggle'; row: number; step: number }

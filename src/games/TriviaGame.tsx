@@ -18,14 +18,14 @@ function QuestionHeader({ question }: { question: TriviaQuestion }) {
       <p className="eyebrow flex items-center gap-1.5">
         <CircleHelp className="h-3.5 w-3.5" /> {question.category}
       </p>
-      <p className="mt-2 font-display text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl">
+      <p className="mt-2 font-display text-2xl font-black leading-tight tracking-tight text-slate-900 sm:text-3xl">
         {question.question}
       </p>
       {question.image ? (
         <img
           src={question.image}
           alt="Picture clue"
-          className="mx-auto mt-3 aspect-[3/2] w-full max-w-xl rounded-2xl border border-white/10 object-cover"
+          className="mx-auto mt-3 aspect-[3/2] w-full max-w-xl rounded-2xl border border-slate-900/10 object-cover"
         />
       ) : null}
     </div>
@@ -74,11 +74,11 @@ export function TriviaGame({
               <p className="eyebrow flex items-center gap-1.5">
                 <CircleHelp className="h-3.5 w-3.5" /> {question.category}
               </p>
-              <p className="mt-2 font-display text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl">
+              <p className="mt-2 font-display text-2xl font-black leading-tight tracking-tight text-slate-900 sm:text-3xl">
                 The question stays hidden until the clock starts.
               </p>
             </div>
-            <span className="chip px-2.5 py-1 text-[10px] text-slate-400">
+            <span className="chip px-2.5 py-1 text-[10px] text-slate-600">
               <Lock className="h-3 w-3" /> {present.length} answering
             </span>
           </div>
@@ -86,13 +86,13 @@ export function TriviaGame({
             {LETTERS.map((letter) => (
               <div
                 key={letter}
-                className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5"
+                className="flex items-center gap-2.5 rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] px-3 py-2.5"
               >
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-amber/15 text-[10px] font-black text-amber">
                   {letter}
                 </span>
-                <span className="h-2.5 w-24 rounded-full bg-white/10" />
-                <span className="ml-auto text-[10px] font-bold uppercase tracking-wide text-slate-600">hidden</span>
+                <span className="h-2.5 w-24 rounded-full bg-slate-900/10" />
+                <span className="ml-auto text-[10px] font-bold uppercase tracking-wide text-slate-500">hidden</span>
               </div>
             ))}
           </div>
@@ -107,7 +107,7 @@ export function TriviaGame({
             { title: 'Fastest correct', body: `+${SPEED_BONUS} more`, color: '#34D399' },
             { title: 'Wrong answer', body: '0 points, no shame', color: '#94A3B8' },
           ].map((item) => (
-            <div key={item.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+            <div key={item.title} className="rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] p-3">
               <p className="text-[10px] font-black uppercase tracking-wide text-slate-500">{item.title}</p>
               <p className="mt-1 text-sm font-bold" style={{ color: item.color }}>
                 {item.body}
@@ -129,7 +129,7 @@ export function TriviaGame({
             <SpectatorHint />
             <GameCard accent={ACCENT}>
               <QuestionHeader question={question} />
-              <p className="mt-3 text-sm text-slate-400">
+              <p className="mt-3 text-sm text-slate-600">
                 The room is answering. You will see the right answer with everyone else.
               </p>
             </GameCard>
@@ -145,8 +145,8 @@ export function TriviaGame({
           {myAnswer !== undefined ? (
             <>
               <LockedPanel accent={ACCENT}>
-                <p className="font-bold text-white">Answer locked.</p>
-                <p className="mt-1 text-slate-300">Your pick stays secret until the reveal.</p>
+                <p className="font-bold text-slate-900">Answer locked.</p>
+                <p className="mt-1 text-slate-700">Your pick stays secret until the reveal.</p>
                 <div className="mt-3">
                   <ProgressCount done={answeredCount} total={present.length} noun="answers in" accent={ACCENT} />
                 </div>
@@ -154,10 +154,10 @@ export function TriviaGame({
               <GameCard accent={ACCENT}>
                 <QuestionHeader question={question} />
                 <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-amber/30 bg-amber/10 px-3 py-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber text-[11px] font-black text-ink">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber text-[11px] font-black text-slate-900">
                     {LETTERS[myAnswer]}
                   </span>
-                  <p className="text-base font-bold text-white">{st.choices[myAnswer]}</p>
+                  <p className="text-base font-bold text-slate-900">{st.choices[myAnswer]}</p>
                   <Lock className="ml-auto h-4 w-4 text-amber" />
                 </div>
               </GameCard>
@@ -184,7 +184,7 @@ export function TriviaGame({
                       }}
                       className={cn(
                         'flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition',
-                        active ? 'bg-amber/15' : 'border-white/10 bg-white/[0.03] hover:border-white/25',
+                        active ? 'bg-amber/15' : 'border-slate-900/10 bg-slate-900/[0.03] hover:border-slate-900/25',
                       )}
                       style={{ borderColor: active ? ACCENT : undefined }}
                       aria-pressed={active}
@@ -192,12 +192,12 @@ export function TriviaGame({
                       <span
                         className={cn(
                           'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black',
-                          active ? 'bg-amber text-ink' : 'bg-white/5 text-slate-400',
+                          active ? 'bg-amber text-slate-900' : 'bg-slate-900/5 text-slate-600',
                         )}
                       >
                         {LETTERS[index]}
                       </span>
-                      <span className={cn('text-sm font-bold', active ? 'text-white' : 'text-slate-200')}>{option}</span>
+                      <span className={cn('text-sm font-bold', active ? 'text-slate-900' : 'text-slate-800')}>{option}</span>
                       {active ? <Check className="ml-auto h-4 w-4 shrink-0 text-amber" /> : null}
                     </button>
                   )
@@ -260,23 +260,23 @@ export function TriviaGame({
                     key={option}
                     className={cn(
                       'relative overflow-hidden rounded-2xl border px-3.5 py-2.5',
-                      correct ? 'border-mint/50 bg-mint/10' : 'border-white/10 bg-white/[0.02]',
+                      correct ? 'border-mint/50 bg-mint/10' : 'border-slate-900/10 bg-slate-900/[0.02]',
                     )}
                   >
                     <div
-                      className={cn('absolute inset-y-0 left-0 transition-all duration-700', correct ? 'bg-mint/15' : 'bg-white/[0.04]')}
+                      className={cn('absolute inset-y-0 left-0 transition-all duration-700', correct ? 'bg-mint/15' : 'bg-slate-900/[0.04]')}
                       style={{ width: `${percent}%` }}
                     />
                     <div className="relative flex items-center gap-3">
                       <span
                         className={cn(
                           'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-black',
-                          correct ? 'bg-mint text-ink' : 'bg-white/5 text-slate-400',
+                          correct ? 'bg-mint text-slate-900' : 'bg-slate-900/5 text-slate-600',
                         )}
                       >
                         {correct ? <Check className="h-4 w-4" /> : LETTERS[index]}
                       </span>
-                      <span className={cn('min-w-0 flex-1 text-sm font-bold', correct ? 'text-white' : 'text-slate-300')}>
+                      <span className={cn('min-w-0 flex-1 text-sm font-bold', correct ? 'text-slate-900' : 'text-slate-700')}>
                         {option}
                       </span>
                       <span className={cn('text-[11px] font-bold', correct ? 'text-mint' : 'text-slate-500')}>
@@ -289,13 +289,13 @@ export function TriviaGame({
             </div>
 
             {question.note ? (
-              <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
+              <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-600">
                 <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-amber" /> {question.note}
               </p>
             ) : null}
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-              <span className="text-sm font-bold text-white">Your result</span>
+            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] px-3 py-2.5">
+              <span className="text-sm font-bold text-slate-900">Your result</span>
               {myAnswer === undefined ? (
                 <span className="text-[11px] text-slate-500">No answer this round.</span>
               ) : myAnswer === st.answer ? (
@@ -329,12 +329,12 @@ export function TriviaGame({
                     key={id}
                     className={cn(
                       'flex items-center gap-2 rounded-xl px-2.5 py-2',
-                      id === selfId ? 'bg-white/[0.07]' : 'bg-white/[0.02]',
+                      id === selfId ? 'bg-slate-900/[0.07]' : 'bg-slate-900/[0.02]',
                     )}
                   >
                     <PlayerAvatar player={player} size="xs" />
-                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-200">{player.name}</span>
-                    <span className="hidden max-w-[9rem] truncate text-[11px] text-slate-400 sm:block">
+                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">{player.name}</span>
+                    <span className="hidden max-w-[9rem] truncate text-[11px] text-slate-600 sm:block">
                       {answer === undefined ? 'no answer' : st.choices[answer]}
                     </span>
                     {st.fastestId === id ? (

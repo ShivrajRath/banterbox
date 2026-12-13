@@ -38,9 +38,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role="status"
             className={cn(
               'pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-2xl backdrop-blur rise',
-              item.tone === 'error' && 'border-coral/40 bg-[#3b1622]/95 text-rose-100',
-              item.tone === 'success' && 'border-mint/40 bg-[#0d3228]/95 text-emerald-50',
-              item.tone === 'info' && 'border-white/15 bg-panel/95 text-slate-100',
+              item.tone === 'error' && 'border-coral/40 bg-rose-50/95 text-rose-700',
+              item.tone === 'success' && 'border-mint/40 bg-emerald-50/95 text-emerald-700',
+              item.tone === 'info' && 'border-slate-900/15 bg-panel/95 text-slate-900',
             )}
           >
             {item.tone === 'error' ? (
@@ -48,10 +48,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             ) : item.tone === 'success' ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-mint" />
             ) : (
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
             )}
             <span className="flex-1">{item.message}</span>
-            <button type="button" onClick={() => dismiss(item.id)} aria-label="Dismiss" className="text-white/50 hover:text-white">
+            <button type="button" onClick={() => dismiss(item.id)} aria-label="Dismiss" className="text-slate-500 hover:text-slate-900">
               <X className="h-4 w-4" />
             </button>
           </div>

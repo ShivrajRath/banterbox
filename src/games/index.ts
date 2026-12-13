@@ -9,7 +9,9 @@ export type GameMeta = {
   minutes: string
   accent: string
   minPlayers: number
-  icon: 'help' | 'pencil' | 'smile'
+  icon: 'help' | 'pencil' | 'smile' | 'book' | 'palette' | 'music'
+  /** Collaborative games run one shared session and keep no scores. */
+  coop?: boolean
 }
 
 export const GAMES: GameMeta[] = [
@@ -46,6 +48,42 @@ export const GAMES: GameMeta[] = [
     minPlayers: 2,
     icon: 'smile',
   },
+  {
+    id: 'folded',
+    name: 'Folded Tales',
+    tagline: 'One story. One sentence each. No peeking.',
+    rules: 'Everyone adds one sentence, but you only see the line written before yours. The whole tale unrolls at the end.',
+    players: '3–12 players',
+    minutes: '5–8 min',
+    accent: '#F472B6',
+    minPlayers: 3,
+    icon: 'book',
+    coop: true,
+  },
+  {
+    id: 'mural',
+    name: 'Patchwork Panorama',
+    tagline: 'One hidden tile each. One accidental masterpiece.',
+    rules: 'Everyone paints one tile of a big scene. You only see a thin strip of your neighbours, so the edges have to meet.',
+    players: '2–12 players',
+    minutes: '2–3 min',
+    accent: '#FB923C',
+    minPlayers: 2,
+    icon: 'palette',
+    coop: true,
+  },
+  {
+    id: 'beat',
+    name: 'BeatWeave',
+    tagline: 'A live loop station where no note can clash.',
+    rules: 'Each player owns one layer of a 16-step groove. Every note sits in C major pentatonic, so the room cannot play a wrong note.',
+    players: '1–12 players',
+    minutes: '2 min',
+    accent: '#A78BFA',
+    minPlayers: 1,
+    icon: 'music',
+    coop: true,
+  },
 ]
 
 export const GAME_BY_ID = Object.fromEntries(GAMES.map((game) => [game.id, game])) as Record<GameId, GameMeta>
@@ -73,5 +111,27 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'A correct answer scores 10 points.',
     'The first correct answer scores 5 more. You can keep trying until the timer ends.',
     'Rounds get harder: the riddles get trickier and the clock is shorter.',
+  ],
+  folded: [
+    'The room picks a genre, then gets an opening line for the story.',
+    'Players take turns in a random order. On your turn you see only the sentence right before yours.',
+    'Write one sentence, 140 characters at most. The clock is 25 seconds, and whatever you typed is sent when it ends.',
+    'A short nudge tells you what the story needs: raise the stakes, add a complication, push to a climax, or close it.',
+    'At 8 or more players the room splits into two tales, so nobody waits long.',
+    'At the end the curtain lifts and the whole story plays out, sentence by sentence. Give hearts to your favourite lines, or have it read aloud.',
+  ],
+  mural: [
+    'The room gets a wide scene prompt. Each player paints one tile of the panorama.',
+    'Use the chunky marker, the paint bucket and the stamp shelf. No drawing talent needed.',
+    'You cannot see the other tiles. You only see a thin strip along each shared edge, so you can continue what your neighbours started.',
+    'The 60-second timer ends the painting, then every tile flies together into the team poster.',
+    'Download the poster as a PNG and share the masterpiece.',
+  ],
+  beat: [
+    'The room shares a 16-step loop. Every player owns one layer: drums, bass, keys, lead or wild FX.',
+    'Tap the blocks in your grid to switch beats on and off. Everyone hears your changes live.',
+    'Everything is locked to C major pentatonic (C, D, E, G, A), so no combination can clash.',
+    'After 90 seconds the mix locks. The room hears a short mastered encore with a visualizer.',
+    'Then the album cover is ready, with every player listed as a band member.',
   ],
 }

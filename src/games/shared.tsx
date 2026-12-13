@@ -34,10 +34,10 @@ export function LockedPanel({
       className="flex items-start gap-3 rounded-2xl border p-4"
       style={{ borderColor: `${accent}40`, background: `${accent}12` }}
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink" style={{ background: accent }}>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-900" style={{ background: accent }}>
         <Check className="h-4 w-4" />
       </span>
-      <div className="min-w-0 flex-1 text-sm leading-relaxed text-slate-200">{children}</div>
+      <div className="min-w-0 flex-1 text-sm leading-relaxed text-slate-800">{children}</div>
     </div>
   )
 }
@@ -59,7 +59,7 @@ export function ProgressCount({
       <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
         {done}/{total} {noun}
       </span>
-      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/10">
+      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-900/10">
         <div className="h-full rounded-full transition-all duration-500" style={{ width: `${percent}%`, background: accent }} />
       </div>
     </div>
@@ -102,9 +102,9 @@ export function IntroActions({
           <p className="eyebrow">How this works</p>
           <ol className="mt-3 space-y-2.5">
             {rules.map((rule, index) => (
-              <li key={rule} className="flex gap-2.5 text-sm leading-relaxed text-slate-300">
+              <li key={rule} className="flex gap-2.5 text-sm leading-relaxed text-slate-700">
                 <span
-                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-ink"
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-slate-900"
                   style={{ background: accent }}
                 >
                   {index + 1}
@@ -116,17 +116,17 @@ export function IntroActions({
         </GameCard>
       ) : null}
 
-      <div className="rounded-2xl border bg-white/[0.03] p-4" style={{ borderColor: `${accent}30` }}>
+      <div className="rounded-2xl border bg-slate-900/[0.03] p-4" style={{ borderColor: `${accent}30` }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-white">
+            <p className="text-sm font-bold text-slate-900">
               {meReady
                 ? 'You are ready.'
                 : amParticipant
                   ? 'Read the rules, then tap that you are ready.'
                   : 'You are watching this round.'}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
               {allReady
                 ? 'Everyone is ready. The round starts now.'
                 : isHost
@@ -137,7 +137,7 @@ export function IntroActions({
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {amParticipant ? (
               meReady ? (
-                <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300">
+                <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-900/5 px-3 py-2 text-xs font-bold text-slate-700">
                   <CheckCircle2 className="h-3.5 w-3.5 text-mint" /> Ready — waiting for the room
                 </span>
               ) : (
@@ -146,7 +146,7 @@ export function IntroActions({
                 </button>
               )
             ) : (
-              <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-400">
+              <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-900/5 px-3 py-2 text-xs font-bold text-slate-600">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Watching
               </span>
             )}
@@ -158,7 +158,7 @@ export function IntroActions({
           </div>
         </div>
         {humans.length ? (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-900/5 pt-3">
             <ProgressCount done={readyHumans.length} total={humans.length} noun="ready" accent={accent} />
             <span className="text-[11px] text-slate-500">The round also starts when the timer ends.</span>
           </div>
@@ -200,19 +200,19 @@ export function LiveScores({
               key={player.id}
               className={cn(
                 'flex items-center gap-2 rounded-xl px-2 py-1.5',
-                me ? 'bg-white/[0.07]' : 'bg-white/[0.02]',
+                me ? 'bg-slate-900/[0.07]' : 'bg-slate-900/[0.02]',
               )}
             >
               <span className="w-3 shrink-0 text-center text-[10px] font-black text-slate-500">{index + 1}</span>
               <PlayerAvatar player={player} size="xs" />
-              <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-200">
+              <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">
                 {player.name}
                 {me ? <span className="ml-1 text-[9px] uppercase tracking-wide text-amber">you</span> : null}
               </span>
               {won > 0 ? (
                 <span className="rounded-full bg-mint/15 px-1.5 py-0.5 text-[9px] font-black text-mint">+{won}</span>
               ) : null}
-              <span className="w-8 text-right font-display text-sm font-black tabular-nums text-white">
+              <span className="w-8 text-right font-display text-sm font-black tabular-nums text-slate-900">
                 {player.score}
               </span>
             </li>
@@ -225,7 +225,7 @@ export function LiveScores({
 
 export function SpectatorHint() {
   return (
-    <p className="flex items-center gap-2 rounded-xl border border-sky-400/20 bg-sky-400/10 px-3 py-2 text-xs text-sky-100">
+    <p className="flex items-center gap-2 rounded-xl border border-sky-400/20 bg-sky-400/10 px-3 py-2 text-xs text-sky-800">
       <Sparkles className="h-3.5 w-3.5 shrink-0" /> You’re watching this round. You’ll join the next one.
     </p>
   )

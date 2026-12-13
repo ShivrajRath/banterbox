@@ -45,13 +45,13 @@ export function Scoreboard({
     <div className="mx-auto mt-4 w-full max-w-4xl pb-8">
       <div className="text-center">
         <p className="eyebrow">{final ? 'Game over' : `Round ${state.round} of ${state.rounds}`}</p>
-        <h2 className="mt-1 font-display text-4xl font-black tracking-tight text-white sm:text-5xl">
+        <h2 className="mt-1 font-display text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">
           {final ? 'Final standings' : 'Scoreboard'}
         </h2>
-        {game ? <p className="mt-1 text-sm text-slate-400">{game.name}</p> : null}
+        {game ? <p className="mt-1 text-sm text-slate-600">{game.name}</p> : null}
         {roundAnswer?.value ? (
-          <p className="mt-2 text-sm text-slate-300">
-            {roundAnswer.label} <strong className="font-bold text-white">{roundAnswer.value}</strong>.
+          <p className="mt-2 text-sm text-slate-700">
+            {roundAnswer.label} <strong className="font-bold text-slate-900">{roundAnswer.value}</strong>.
           </p>
         ) : null}
       </div>
@@ -70,8 +70,8 @@ export function Scoreboard({
                     <Crown className="absolute -top-6 left-1/2 h-6 w-6 -translate-x-1/2 fill-amber text-amber" />
                   ) : null}
                 </div>
-                <p className="max-w-full truncate text-center text-xs font-bold text-white sm:text-sm">{player.name}</p>
-                <p className={cn('font-display text-2xl font-black', first ? 'text-amber' : 'text-slate-200')}>
+                <p className="max-w-full truncate text-center text-xs font-bold text-slate-900 sm:text-sm">{player.name}</p>
+                <p className={cn('font-display text-2xl font-black', first ? 'text-amber' : 'text-slate-800')}>
                   {player.score}
                   <span className="ml-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">
                     points
@@ -84,7 +84,7 @@ export function Scoreboard({
                   )}
                   style={{
                     borderColor: `${PODIUM_COLORS[place - 1]}55`,
-                    background: `linear-gradient(180deg, ${PODIUM_COLORS[place - 1]}26, rgba(15,23,42,0))`,
+                    background: `linear-gradient(180deg, ${PODIUM_COLORS[place - 1]}26, rgba(255,255,255,0))`,
                   }}
                 >
                   <span style={{ color: PODIUM_COLORS[place - 1] }}>#{place}</span>
@@ -96,23 +96,23 @@ export function Scoreboard({
       ) : null}
 
       {rest.length ? (
-        <div className="card mt-4 divide-y divide-white/5 overflow-hidden">
+        <div className="card mt-4 divide-y divide-slate-900/5 overflow-hidden">
           {rest.map((player, index) => (
             <div key={player.id} className="flex items-center gap-3 px-4 py-3">
               <span className="w-5 text-center text-xs font-black text-slate-500">{index + 4}</span>
               <PlayerAvatar player={player} size="xs" />
-              <span className="flex-1 truncate text-sm font-semibold text-slate-200">{player.name}</span>
-              <span className="font-display text-lg font-black text-slate-100">{player.score}</span>
+              <span className="flex-1 truncate text-sm font-semibold text-slate-800">{player.name}</span>
+              <span className="font-display text-lg font-black text-slate-900">{player.score}</span>
             </div>
           ))}
         </div>
       ) : null}
 
       {winner ? (
-        <p className="mt-4 flex items-center justify-center gap-2 text-center text-sm text-slate-400">
+        <p className="mt-4 flex items-center justify-center gap-2 text-center text-sm text-slate-600">
           {final ? <Trophy className="h-4 w-4 text-amber" /> : <Medal className="h-4 w-4 text-amber" />}
           <span>
-            <strong className="text-white">{winner.name}</strong> leads with {winner.score} points.
+            <strong className="text-slate-900">{winner.name}</strong> leads with {winner.score} points.
           </span>
         </p>
       ) : null}
@@ -130,7 +130,7 @@ export function Scoreboard({
             </button>
           </>
         ) : (
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-600">
             {final ? 'The host can start a new game from the lobby.' : 'The next round starts automatically.'}
           </p>
         )}

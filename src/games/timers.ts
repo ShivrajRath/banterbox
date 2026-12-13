@@ -16,6 +16,15 @@ export function normalizeTimerSeconds(value: number): PhaseTimerSeconds {
 
 export const SCOREBOARD_SECONDS = 12
 
+/** The three collaborative games. No scores, no rounds: one shared session each. */
+export const STORY_SETUP_SECONDS = 20
+export const STORY_TURN_SECONDS = 25
+/** The host waits this long past a turn timer before it writes a fallback line. */
+export const STORY_AUTO_GRACE_MS = 1400
+export const MURAL_SECONDS = 60
+export const BEAT_SECONDS = 90
+export const BEAT_ENCORE_SECONDS = 15
+
 export const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   1: 'Easy',
   2: 'Medium',

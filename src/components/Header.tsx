@@ -30,7 +30,7 @@ export function Header({
   const [confirm, setConfirm] = useState(false)
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-ink/75 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-slate-900/10 bg-ink/80 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
           <Logo compact className="sm:hidden" />
           <Logo className="hidden sm:inline-flex" />
@@ -39,12 +39,12 @@ export function Header({
             <button
               type="button"
               onClick={onCopy}
-              className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 transition hover:bg-white/10 sm:px-3"
+              className="flex items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-900/5 px-2.5 py-1.5 transition hover:bg-slate-900/10 sm:px-3"
               title="Copy invite link"
             >
               <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Room</span>
               <span className="font-display text-base font-black tracking-[0.18em] text-amber sm:text-lg">{code}</span>
-              <Copy className="h-3.5 w-3.5 text-slate-400" />
+              <Copy className="h-3.5 w-3.5 text-slate-600" />
             </button>
             <button type="button" className="btn-icon h-9 w-9" onClick={onShowQR} aria-label="Show invite QR code">
               <QrCode className="h-4 w-4" />
@@ -58,7 +58,7 @@ export function Header({
             >
               <Activity className="h-4 w-4" />
             </button>
-            <span className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-slate-300 md:inline-flex">
+            <span className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-900/10 bg-slate-900/5 px-3 text-xs font-bold text-slate-700 md:inline-flex">
               {isHost ? <Crown className="h-3.5 w-3.5 text-amber" /> : null}
               {playerCount} {playerCount === 1 ? 'player' : 'players'}
               {isHost ? <span className="text-amber">· host</span> : null}

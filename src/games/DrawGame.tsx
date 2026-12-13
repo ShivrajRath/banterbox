@@ -184,7 +184,7 @@ function DrawBoard({
           onPointerUp={finishStroke}
           onPointerCancel={finishStroke}
           onContextMenu={(event) => event.preventDefault()}
-          className="aspect-[10/7] w-full touch-none rounded-3xl border border-white/15 bg-slate-50 shadow-inner"
+          className="aspect-[10/7] w-full touch-none rounded-3xl border border-slate-900/15 bg-slate-50 shadow-inner"
           style={{ cursor: canDraw ? 'crosshair' : 'default' }}
           aria-label={canDraw ? 'Drawing canvas. Draw with your mouse or finger.' : 'The drawing'}
         />
@@ -204,13 +204,13 @@ function DrawBoard({
                 }}
                 className={cn(
                   'h-7 w-7 rounded-full border-2 transition',
-                  !eraser && inkColor === color ? 'scale-110 border-white' : 'border-white/20 hover:border-white/50',
+                  !eraser && inkColor === color ? 'scale-110 border-slate-900' : 'border-slate-900/20 hover:border-slate-900/50',
                 )}
                 style={{ background: color }}
               />
             ))}
           </div>
-          <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-slate-900/10 bg-slate-900/5 p-1">
             {BRUSH_SIZES.map((item) => (
               <button
                 key={item.label}
@@ -218,7 +218,7 @@ function DrawBoard({
                 onClick={() => setBrush(item.size)}
                 className={cn(
                   'flex h-7 w-7 items-center justify-center rounded-lg text-[10px] font-black transition',
-                  brush === item.size ? 'bg-sky-400 text-ink' : 'text-slate-400 hover:text-white',
+                  brush === item.size ? 'bg-sky-400 text-slate-900' : 'text-slate-600 hover:text-slate-900',
                 )}
                 aria-label={`Brush size ${item.label}`}
               >
@@ -231,7 +231,7 @@ function DrawBoard({
             onClick={() => setEraser((value) => !value)}
             className={cn(
               'btn-icon h-8 w-8',
-              eraser ? 'border-sky-400/60 bg-sky-400/20 text-sky-200' : 'text-slate-300',
+              eraser ? 'border-sky-400/60 bg-sky-400/20 text-sky-700' : 'text-slate-700',
             )}
             aria-label="Eraser"
             aria-pressed={eraser}
@@ -302,7 +302,7 @@ export function DrawGame({
             { title: 'The drawer', body: `+${DRAWER_POINTS} per correct guess`, color: '#FBBF24' },
             { title: 'Round ends', body: 'when everyone guesses', color: '#94A3B8' },
           ].map((item) => (
-            <div key={item.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+            <div key={item.title} className="rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] p-3">
               <p className="text-[10px] font-black uppercase tracking-wide text-slate-500">{item.title}</p>
               <p className="mt-1 text-sm font-bold" style={{ color: item.color }}>
                 {item.body}
@@ -328,10 +328,10 @@ export function DrawGame({
                   <p className="eyebrow flex items-center gap-1.5">
                     <Pencil className="h-3.5 w-3.5" /> {isDrawer ? 'You are drawing' : 'Guess the drawing'}
                   </p>
-                  <p className="mt-1 font-display text-2xl font-black uppercase tracking-wide text-white">
+                  <p className="mt-1 font-display text-2xl font-black uppercase tracking-wide text-slate-900">
                     {isDrawer ? word.word : pattern}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-400">
+                  <p className="mt-0.5 text-[11px] text-slate-600">
                     {word.category}
                     {isDrawer ? '' : ` · ${letters} letters`}
                   </p>
@@ -346,7 +346,7 @@ export function DrawGame({
           <DrawBoard strokes={st.strokes} canDraw={isDrawer && state.phase === 'INPUT'} round={state.round} send={send} />
 
           {isDrawer ? (
-            <p className="rounded-2xl border border-sky-400/20 bg-sky-400/10 px-3 py-2 text-xs text-sky-100">
+            <p className="rounded-2xl border border-sky-400/20 bg-sky-400/10 px-3 py-2 text-xs text-sky-800">
               Only you can draw. The room sees every line as you make it.
             </p>
           ) : null}
@@ -362,20 +362,20 @@ export function DrawGame({
                       <p className="eyebrow flex items-center gap-1.5">
                         <Pencil className="h-3.5 w-3.5" /> You are drawing
                       </p>
-                      <p className="mt-1 font-display text-3xl font-black uppercase tracking-wide text-white">
+                      <p className="mt-1 font-display text-3xl font-black uppercase tracking-wide text-slate-900">
                         {word.word}
                       </p>
-                      <p className="mt-1 text-xs text-slate-400">{word.category} · Draw it. Do not write the word.</p>
+                      <p className="mt-1 text-xs text-slate-600">{word.category} · Draw it. Do not write the word.</p>
                     </>
                   ) : (
                     <>
                       <p className="eyebrow flex items-center gap-1.5">
                         <Pencil className="h-3.5 w-3.5" /> Guess the drawing
                       </p>
-                      <p className="mt-1 font-display text-2xl font-black tracking-[0.12em] text-white">
+                      <p className="mt-1 font-display text-2xl font-black tracking-[0.12em] text-slate-900">
                         {pattern}
                       </p>
-                      <p className="mt-1 text-xs text-slate-400">
+                      <p className="mt-1 text-xs text-slate-600">
                         {word.category} · {letters} letters · {playerName(state, st.drawerId)} is drawing
                       </p>
                     </>
@@ -391,14 +391,14 @@ export function DrawGame({
           {!isDrawer && amParticipant ? (
             solved ? (
               <LockedPanel accent={ACCENT}>
-                <p className="font-bold text-white">You guessed it.</p>
-                <p className="mt-1 text-slate-300">
+                <p className="font-bold text-slate-900">You guessed it.</p>
+                <p className="mt-1 text-slate-700">
                   You scored {DRAW_POINTS} points. Stay quiet and let the rest of the room sweat.
                 </p>
               </LockedPanel>
             ) : (
               <form
-                className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+                className="rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] p-3"
                 onSubmit={(event) => {
                   event.preventDefault()
                   const text = guess.trim()
@@ -429,7 +429,7 @@ export function DrawGame({
                 </div>
                 {myLastGuess && !myLastGuess.correct ? (
                   <p className="mt-2 text-[11px] text-slate-500">
-                    Last guess: <span className="text-slate-300">{myLastGuess.text}</span> — not it. Try again.
+                    Last guess: <span className="text-slate-700">{myLastGuess.text}</span> — not it. Try again.
                   </p>
                 ) : (
                   <p className="mt-2 text-[11px] text-slate-500">Case and punctuation do not matter.</p>
@@ -457,7 +457,7 @@ export function DrawGame({
               <p className="mt-2 text-xs text-slate-500">No one has guessed it yet.</p>
             )}
 
-            <ul className="mt-3 space-y-1.5 border-t border-white/5 pt-2">
+            <ul className="mt-3 space-y-1.5 border-t border-slate-900/5 pt-2">
               {Object.entries(st.guesses)
                 .sort((a, b) => b[1].at - a[1].at)
                 .slice(0, 6)
@@ -465,9 +465,9 @@ export function DrawGame({
                   const player = state.players.find((item) => item.id === id)
                   if (!player) return null
                   return (
-                    <li key={id} className="flex items-center gap-2 rounded-xl bg-white/[0.02] px-2 py-1.5">
+                    <li key={id} className="flex items-center gap-2 rounded-xl bg-slate-900/[0.02] px-2 py-1.5">
                       <PlayerAvatar player={player} size="xs" />
-                      <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-slate-300">{player.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-slate-700">{player.name}</span>
                       <span className={cn('max-w-[7rem] truncate text-[11px]', entry.correct ? 'text-mint' : 'text-slate-500')}>
                         {entry.correct ? 'guessed it!' : entry.text}
                       </span>
@@ -492,10 +492,10 @@ export function DrawGame({
         <div className="min-w-0 space-y-3">
           <GameCard accent={ACCENT}>
             <p className="eyebrow">The word was</p>
-            <p className="mt-1 font-display text-4xl font-black uppercase tracking-wide text-white sm:text-5xl">
+            <p className="mt-1 font-display text-4xl font-black uppercase tracking-wide text-slate-900 sm:text-5xl">
               {word.word}
             </p>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-slate-600">
               {word.category} · {solvedIds.length} of {guessers.length} guessed it.
             </p>
             <div className="mt-4 space-y-1.5">
@@ -508,11 +508,11 @@ export function DrawGame({
                     key={id}
                     className={cn(
                       'flex items-center gap-2 rounded-xl px-2.5 py-2',
-                      id === selfId ? 'bg-white/[0.07]' : 'bg-white/[0.02]',
+                      id === selfId ? 'bg-slate-900/[0.07]' : 'bg-slate-900/[0.02]',
                     )}
                   >
                     <PlayerAvatar player={player} size="xs" />
-                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-200">{player.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">{player.name}</span>
                     {correct ? (
                       <span className="flex items-center gap-1 text-[11px] font-bold text-mint">
                         <Check className="h-3.5 w-3.5" /> +{DRAW_POINTS}

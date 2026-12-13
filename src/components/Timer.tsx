@@ -61,14 +61,14 @@ export function Timer({
       <div
         className={cn(
           'flex items-baseline gap-1 rounded-xl border px-2 py-1.5 font-display text-lg font-black tabular-nums tracking-tight transition-colors sm:px-3 sm:text-xl',
-          urgent ? 'border-coral/50 bg-coral/15 text-coral' : 'border-white/10 bg-white/5 text-white',
+          urgent ? 'border-coral/50 bg-coral/15 text-coral' : 'border-slate-900/10 bg-slate-900/5 text-slate-900',
         )}
         aria-live="off"
         aria-label={`${formatClock(remaining)} remaining`}
       >
         {formatClock(remaining)}
       </div>
-      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-white/10 sm:w-32">
+      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-900/10 sm:w-32">
         <div
           className={cn('h-full rounded-full transition-[width] duration-300', urgent ? 'bg-coral' : 'bg-amber')}
           style={{ width: `${Math.round(progress * 100)}%` }}

@@ -188,7 +188,7 @@ export function Avatar({
     <div
       className={cn('relative shrink-0 overflow-hidden', SIZES[size], className)}
       style={{
-        background: `radial-gradient(115% 115% at 28% 12%, ${color}66, ${color}22 52%, #0B1220 100%)`,
+        background: `radial-gradient(115% 115% at 28% 12%, ${color}66, ${color}22 52%, #F8FAFC 100%)`,
         boxShadow: `inset 0 0 0 2px ${color}99`,
       }}
       aria-hidden="true"
@@ -272,7 +272,7 @@ export function AvatarPicker({
               aria-pressed={hex === color}
               className={cn(
                 'h-9 w-9 rounded-full transition',
-                hex === color ? 'scale-110 ring-2 ring-white ring-offset-2 ring-offset-ink' : 'hover:scale-105',
+                hex === color ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 ring-offset-ink' : 'hover:scale-105',
               )}
               style={{ background: hex }}
             />
@@ -293,10 +293,10 @@ export function PlayerAvatar({
   ring?: boolean
 }) {
   return (
-    <span className={cn('relative inline-flex shrink-0 rounded-[30%]', ring && 'ring-2 ring-white/70 ring-offset-2 ring-offset-ink')}>
+    <span className={cn('relative inline-flex shrink-0 rounded-[30%]', ring && 'ring-2 ring-slate-900/70 ring-offset-2 ring-offset-ink')}>
       <Avatar id={player.avatar} color={player.color} size={size} />
       {player.isBot ? (
-        <span className="absolute -bottom-1 -right-1 rounded-full border border-ink bg-sky-400 px-1 text-[8px] font-black uppercase tracking-wide text-ink">
+        <span className="absolute -bottom-1 -right-1 rounded-full border border-white bg-sky-400 px-1 text-[8px] font-black uppercase tracking-wide text-slate-900">
           AI
         </span>
       ) : null}

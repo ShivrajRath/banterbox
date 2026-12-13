@@ -24,7 +24,7 @@ export function ConfirmDialog({
   if (!open) return null
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -41,13 +41,13 @@ export function ConfirmDialog({
             >
               <AlertTriangle className="h-5 w-5" />
             </span>
-            <h2 className="font-display text-xl font-black text-white">{title}</h2>
+            <h2 className="font-display text-xl font-black text-slate-900">{title}</h2>
           </div>
-          <button type="button" className="text-slate-500 hover:text-white" onClick={onCancel} aria-label="Close">
+          <button type="button" className="text-slate-500 hover:text-slate-900" onClick={onCancel} aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="mt-4 text-sm leading-relaxed text-slate-300">{body}</div>
+        <div className="mt-4 text-sm leading-relaxed text-slate-700">{body}</div>
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button type="button" className="btn-ghost" onClick={onCancel}>
             {cancelLabel}

@@ -70,8 +70,8 @@ export function Landing({
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden">
-      <div className="pointer-events-none absolute -left-32 top-10 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute -right-24 top-40 h-64 w-64 rounded-full bg-coral/10 blur-3xl" />
+      <div className="pointer-events-none absolute -left-32 top-10 h-72 w-72 rounded-full bg-indigo-300/40 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 top-40 h-64 w-64 rounded-full bg-coral/20 blur-3xl" />
 
       <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-5 sm:px-6">
         <Logo />
@@ -94,7 +94,7 @@ export function Landing({
           <p className="eyebrow flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5" /> Remote-team party games
           </p>
-          <h1 className="mt-3 font-display text-[2.65rem] font-black leading-[0.95] tracking-tight text-white sm:text-6xl lg:text-7xl">
+          <h1 className="mt-3 font-display text-[2.65rem] font-black leading-[0.95] tracking-tight text-slate-900 sm:text-6xl lg:text-7xl">
             Your team,
             <br />
             but{' '}
@@ -110,9 +110,9 @@ export function Landing({
               </svg>
             </span>
           </h1>
-          <p className="mt-5 max-w-xl text-balance text-base leading-relaxed text-slate-300 sm:text-lg">
-            Three simple team games. One room code. Everyone plays in the browser — no accounts, no downloads, no
-            backend.
+          <p className="mt-5 max-w-xl text-balance text-base leading-relaxed text-slate-700 sm:text-lg">
+            Six simple team games. Three with a scoreboard, three where the room makes one thing together. One room
+            code, no accounts, no downloads, no backend.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -123,7 +123,7 @@ export function Landing({
               <Users className="h-3.5 w-3.5 text-mint" /> 2–12 players
             </span>
             <span className="chip">
-              <Bot className="h-3.5 w-3.5 text-sky-300" /> AI demo bots
+              <Bot className="h-3.5 w-3.5 text-sky-600" /> AI demo bots
             </span>
             <span className="chip">
               <Hash className="h-3.5 w-3.5 text-coral" /> 4-letter codes
@@ -134,7 +134,7 @@ export function Landing({
           </div>
 
           {!canWebRTC ? (
-            <div className="mt-5 flex items-start gap-2 rounded-2xl border border-coral/30 bg-coral/10 p-3 text-sm text-rose-100">
+            <div className="mt-5 flex items-start gap-2 rounded-2xl border border-coral/30 bg-coral/10 p-3 text-sm text-rose-700">
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-coral" />
               This browser does not support WebRTC. Try the latest Chrome, Edge, Firefox or Safari.
             </div>
@@ -144,15 +144,15 @@ export function Landing({
             {GAMES.map((game) => (
               <div
                 key={game.id}
-                className="rounded-2xl border border-white/10 bg-white/[0.035] p-2.5 transition hover:border-white/20 hover:bg-white/[0.06]"
+                className="rounded-2xl border border-slate-900/10 bg-slate-900/[0.035] p-2.5 transition hover:border-slate-900/20 hover:bg-slate-900/[0.06]"
               >
                 <GameIcon game={game} size="sm" />
-                <p className="mt-2 text-[11px] font-bold leading-tight text-slate-200">{game.name}</p>
+                <p className="mt-2 text-[11px] font-bold leading-tight text-slate-800">{game.name}</p>
               </div>
             ))}
           </div>
 
-          <div className="mt-7 hidden items-center gap-3 text-sm text-slate-400 lg:flex">
+          <div className="mt-7 hidden items-center gap-3 text-sm text-slate-600 lg:flex">
             <div className="flex -space-x-2">
               <span className="h-8 w-8 rounded-xl bg-coral/80" />
               <span className="h-8 w-8 rounded-xl bg-amber/80" />
@@ -160,7 +160,7 @@ export function Landing({
               <span className="h-8 w-8 rounded-xl bg-sky-400/80" />
             </div>
             <p>
-              Solo? Create a room and press <strong className="text-slate-200">Fill with AI demo bots</strong>.
+              Solo? Create a room and press <strong className="text-slate-800">Fill with AI demo bots</strong>.
             </p>
           </div>
         </section>
@@ -172,22 +172,22 @@ export function Landing({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="eyebrow">{mode === 'create' ? 'Start a party' : 'Join a party'}</p>
-                  <h2 className="mt-0.5 font-display text-2xl font-black text-white">
+                  <h2 className="mt-0.5 font-display text-2xl font-black text-slate-900">
                     {mode === 'create' ? 'Grab a room' : 'Enter the room'}
                   </h2>
                 </div>
-                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-white/5 text-amber">
+                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-slate-900/5 text-amber">
                   {mode === 'create' ? <Sparkles className="h-5 w-5" /> : <ArrowRight className="h-5 w-5" />}
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-ink/50 p-1">
+              <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-slate-900/10 bg-ink/50 p-1">
                 <button
                   type="button"
                   onClick={() => setMode('create')}
                   className={cn(
                     'rounded-xl px-3 py-2 text-sm font-bold transition',
-                    mode === 'create' ? 'bg-coral text-ink shadow' : 'text-slate-400 hover:text-white',
+                    mode === 'create' ? 'bg-coral text-slate-900 shadow' : 'text-slate-600 hover:text-slate-900',
                   )}
                 >
                   Create
@@ -197,7 +197,7 @@ export function Landing({
                   onClick={() => setMode('join')}
                   className={cn(
                     'rounded-xl px-3 py-2 text-sm font-bold transition',
-                    mode === 'join' ? 'bg-coral text-ink shadow' : 'text-slate-400 hover:text-white',
+                    mode === 'join' ? 'bg-coral text-slate-900 shadow' : 'text-slate-600 hover:text-slate-900',
                   )}
                 >
                   Join with code
@@ -232,7 +232,7 @@ export function Landing({
                   </label>
                   <input
                     id="room-code"
-                    className="input text-center font-display text-3xl font-black uppercase tracking-[0.45em] placeholder:text-slate-600"
+                    className="input text-center font-display text-3xl font-black uppercase tracking-[0.45em] placeholder:text-slate-500"
                     value={code}
                     onChange={(event) => setCode(normalizeCode(event.target.value))}
                     onKeyDown={(event) => {
@@ -250,8 +250,8 @@ export function Landing({
                   </p>
                 </div>
               ) : (
-                <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                  <p className="text-xs leading-relaxed text-slate-400">
+                <div className="mt-5 rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] p-3">
+                  <p className="text-xs leading-relaxed text-slate-600">
                     You’ll get a 4-letter code and a QR code. Share the link and everyone lands straight in the room.
                     No sign-ups, ever.
                   </p>
@@ -259,7 +259,7 @@ export function Landing({
               )}
 
               {localError || error ? (
-                <p className="mt-4 rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-sm text-rose-200" role="alert">
+                <p className="mt-4 rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-sm text-rose-700" role="alert">
                   {localError || error}
                 </p>
               ) : null}
@@ -290,7 +290,7 @@ export function Landing({
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-white/5 px-4 py-4 text-center text-[11px] text-slate-600">
+      <footer className="relative z-10 border-t border-slate-900/5 px-4 py-4 text-center text-[11px] text-slate-500">
         Banterbox runs entirely in your browser. Nothing to install, nothing to sign up for.
       </footer>
     </div>

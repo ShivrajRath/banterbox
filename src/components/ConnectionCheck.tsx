@@ -187,7 +187,7 @@ export function ConnectionCheck({
 
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-end justify-center bg-ink/80 p-3 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[65] flex items-end justify-center bg-slate-900/40 p-3 backdrop-blur-sm sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="connection-check-title"
@@ -204,7 +204,7 @@ export function ConnectionCheck({
             <p className="eyebrow flex items-center gap-1.5">
               <Activity className="h-3.5 w-3.5" /> Strict office network?
             </p>
-            <h2 id="connection-check-title" className="mt-1 font-display text-2xl font-black text-white">
+            <h2 id="connection-check-title" className="mt-1 font-display text-2xl font-black text-slate-900">
               Connection check
             </h2>
           </div>
@@ -212,7 +212,7 @@ export function ConnectionCheck({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-slate-400">
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
           Test the room relays and this network path. It takes about ten seconds.
         </p>
 
@@ -227,7 +227,7 @@ export function ConnectionCheck({
             className={cn(
               'mt-3 rounded-xl border px-3 py-2 text-xs font-semibold leading-relaxed',
               failed.length
-                ? 'border-coral/30 bg-coral/10 text-rose-100'
+                ? 'border-coral/30 bg-coral/10 text-rose-700'
                 : warned.length && !turnCoversWarning
                   ? 'border-amber/30 bg-amber/10 text-amber'
                   : 'border-mint/30 bg-mint/10 text-emerald-100',
@@ -239,16 +239,16 @@ export function ConnectionCheck({
 
         <ul className="mt-3 space-y-2" aria-live="polite">
           {displayRows.map((row) => (
-            <li key={row.id} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+            <li key={row.id} className="flex gap-3 rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] p-3">
               <StatusIcon status={row.status} />
               <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-100">{row.label}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-slate-400">{row.detail}</p>
+                <p className="text-sm font-bold text-slate-900">{row.label}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{row.detail}</p>
                 {row.hint && row.status !== 'pending' ? (
                   <p
                     className={cn(
                       'mt-1 text-[11px] leading-relaxed',
-                      row.status === 'fail' ? 'text-rose-200/90' : 'text-amber/90',
+                      row.status === 'fail' ? 'text-rose-700/90' : 'text-amber/90',
                     )}
                   >
                     {row.hint}
@@ -259,10 +259,10 @@ export function ConnectionCheck({
           ))}
         </ul>
 
-        <section className="mt-5 rounded-2xl border border-white/10 bg-ink/40 p-3.5">
+        <section className="mt-5 rounded-2xl border border-slate-900/10 bg-ink/40 p-3.5">
           <div className="flex items-center gap-2">
-            <Server className="h-4 w-4 text-sky-300" />
-            <h3 className="font-display text-lg font-black text-white">TURN relay settings</h3>
+            <Server className="h-4 w-4 text-sky-600" />
+            <h3 className="font-display text-lg font-black text-slate-900">TURN relay settings</h3>
             <span className="chip ml-auto px-2 py-0.5 text-[10px]">{draft.urls.trim() ? 'Set' : 'Not set'}</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
@@ -270,7 +270,7 @@ export function ConnectionCheck({
             server, or use a hosted TURN service.
           </p>
           {hasEnvTurn() ? (
-            <p className="mt-2 rounded-xl border border-sky-300/20 bg-sky-300/5 px-2.5 py-2 text-[11px] leading-relaxed text-sky-200">
+            <p className="mt-2 rounded-xl border border-sky-300/20 bg-sky-300/5 px-2.5 py-2 text-[11px] leading-relaxed text-sky-700">
               This build includes a relay. Your saved settings replace it on this device.
             </p>
           ) : null}
@@ -328,7 +328,7 @@ export function ConnectionCheck({
             </div>
           </div>
 
-          <label className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-slate-300">
+          <label className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-slate-700">
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4 shrink-0 accent-amber"
@@ -342,7 +342,7 @@ export function ConnectionCheck({
           </label>
 
           {formError ? (
-            <p className="mt-3 rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-[11px] text-rose-100" role="alert">
+            <p className="mt-3 rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-[11px] text-rose-700" role="alert">
               {formError}
             </p>
           ) : null}

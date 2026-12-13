@@ -20,7 +20,7 @@ export function ThemePicker({
           {theme.emoji} {theme.name}
         </span>
       </div>
-      <div className="mt-2 grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-ink/50 p-1">
+      <div className="mt-2 grid grid-cols-3 gap-1 rounded-2xl border border-slate-900/10 bg-ink/50 p-1">
         {THEMES.map((item) => {
           const selected = item.id === theme.id
           return (
@@ -33,7 +33,7 @@ export function ThemePicker({
               title={item.tagline}
               className={cn(
                 'rounded-xl px-1 py-2 text-[10px] font-bold transition',
-                selected ? 'bg-amber text-ink' : 'text-slate-400 hover:text-white',
+                selected ? 'bg-amber text-slate-900' : 'text-slate-600 hover:text-slate-900',
                 !isHost && 'cursor-not-allowed opacity-60',
               )}
             >
@@ -45,7 +45,7 @@ export function ThemePicker({
           )
         })}
       </div>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
         {isHost ? 'Seasonal by default. Pick any mood for the room.' : 'The host sets the room mood for everyone.'}
       </p>
     </div>
