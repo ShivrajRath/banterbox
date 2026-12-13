@@ -130,7 +130,7 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'The drawer draws on the shared canvas with a mouse or a finger.',
     'Guessers type an answer. A correct guess scores 10 points, and the drawer scores 5.',
     'The round ends when every guesser is correct, or when the timer runs out.',
-    'With demo bots, you draw and they guess. With two or more humans, the drawer rotates each round.',
+    'Every player draws once, so the game lasts as many rounds as the room has players.',
     'Guessers get one minute per word, and the words are the tricky ones.',
   ],
   emoji: [
@@ -145,6 +145,7 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'The giver has 20 seconds to choose. Then the room gets 40 seconds to guess.',
     'Everyone else locks in one guess. A correct guess scores 10 points.',
     'The giver scores 5 points for each player who guesses right, so pick a gift the room can read.',
+    'The giver role goes round the room, so every player gives one gift.',
     'The reveal shows every gift and every guess, so you can see how the room reads each other.',
   ],
   split: [

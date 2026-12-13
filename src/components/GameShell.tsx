@@ -37,7 +37,7 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
   const game = state.gameId
   if (state.phase === 'SCOREBOARD') {
     return state.round >= totalRounds(state)
-      ? 'The game is over. The host can start a new game from the lobby.'
+      ? 'The game is over. Anyone can start a new game from the lobby.'
       : 'Scores are in. The next round starts automatically.'
   }
   if (game === 'split') {
@@ -82,7 +82,12 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
   }
   if (!amParticipant) return 'You joined mid-round. Watch this one, then jump in next round.'
   if (game === 'trivia') return 'Pick one answer. Correct scores 10 points. The fastest correct answer scores 5 more.'
-  if (game === 'draw') return 'Drawer: draw the word. Guessers: type what you see as fast as you can.'
+  if (game === 'draw' && state.draw) {
+    const drawer = state.players.find((player) => player.id === state.draw?.drawerId)?.name ?? 'Someone'
+    return selfId === state.draw.drawerId
+      ? 'You are the drawer. Draw the word. The room types what they see.'
+      : `${drawer} is drawing. Type what you see as fast as you can.`
+  }
   if (game === 'emoji') return 'Read the emojis and type the answer. Correct scores 10 points, and the fastest gets 5 more.'
   return ''
 }

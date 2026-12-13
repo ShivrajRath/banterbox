@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DoorOpen, Loader2, Wifi } from 'lucide-react'
 import type { GameId, Profile } from './types'
 import { useParty } from './network/useParty'
+import { totalRounds } from './games/engine'
 import { loadMuted, loadProfile, saveMuted, saveProfile } from './lib/storage'
 import { copyText } from './lib/clipboard'
 import { inviteUrlFor, parseInvite, roomPasswordFor } from './lib/utils'
@@ -156,7 +157,7 @@ export default function App() {
     if (prevPhase.current === key) return
     prevPhase.current = key
     if (state.phase === 'REVEAL') sfx.play('reveal')
-    else if (state.phase === 'SCOREBOARD') sfx.play(state.round >= state.rounds ? 'reveal' : 'vote')
+    else if (state.phase === 'SCOREBOARD') sfx.play(state.round >= totalRounds(state) ? 'reveal' : 'vote')
     else if (state.phase === 'INTRO') sfx.play('whoosh')
     else sfx.play('click')
   }, [state])

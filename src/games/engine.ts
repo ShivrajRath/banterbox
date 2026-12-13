@@ -110,6 +110,20 @@ export function isCoopGame(game: GameId | null): boolean {
   return game === 'folded' || game === 'mural' || game === 'beat'
 }
 
+/** Games where one player takes the lead each round: the drawer and the gift giver. */
+export function isLeadGame(game: GameId | null): boolean {
+  return game === 'draw' || game === 'gift'
+}
+
+/**
+ * The players who get a lead turn. Humans lead. Bots take a turn only when the room has
+ * no humans, because a bot cannot draw.
+ */
+export function leadPlayerIds(players: Player[]): string[] {
+  const humans = players.filter((player) => !player.isBot)
+  return (humans.length ? humans : players).map((player) => player.id)
+}
+
 export function playerById(state: PartyState, id: string): Player | undefined {
   return state.players.find((p) => p.id === id)
 }
@@ -434,6 +448,8 @@ const SPLIT_HISTORY_MAX = 20
 /** Split Decision sets its own length, so the lobby round count does not apply. */
 export function totalRounds(state: PartyState): number {
   if (state.gameId === 'split' && state.split) return Math.max(1, state.split.rounds)
+  // Doodle Dash and Secret Gift give every lead player one turn, so the room sets the length.
+  if (isLeadGame(state.gameId)) return Math.max(1, leadPlayerIds(state.players).length)
   return state.rounds
 }
 
@@ -844,10 +860,12 @@ function beginRound(state: PartyState, now: number): PartyState {
 export function startGame(state: PartyState, gameId: GameId, now = Date.now()): PartyState {
   if (!state.players.length) return state
   const players = state.players.map((p) => ({ ...p, score: 0 }))
+  const rounds = isLeadGame(gameId) ? Math.max(1, leadPlayerIds(players).length) : state.rounds
   let next: PartyState = {
     ...resetGameFields(state),
     players,
     scoreMemory: {},
+    rounds,
     gameId,
     round: 0,
     phase: 'LOBBY',
@@ -862,7 +880,7 @@ export function startGame(state: PartyState, gameId: GameId, now = Date.now()): 
       next,
       coop
         ? `New session: ${GAME_LABELS[gameId]}. One shared piece, no scores.`
-        : `New game: ${GAME_LABELS[gameId]}. ${state.rounds} rounds on the clock.`,
+        : `New game: ${GAME_LABELS[gameId]}. ${rounds} rounds on the clock.`,
       'good',
       now,
     ),
@@ -926,7 +944,7 @@ function addPoints(state: PartyState, points: Record<string, number>): PartyStat
 }
 
 function finishScoreboard(state: PartyState, now: number): PartyState {
-  return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+  return enter(state, 'SCOREBOARD', state.round >= totalRounds(state) ? null : SCOREBOARD_SECONDS, now)
 }
 
 function finishTrivia(state: PartyState, now: number): PartyState {
@@ -1046,21 +1064,21 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
   if (game === 'trivia') {
     if (state.phase === 'INPUT') return finishTrivia(state, now)
     if (state.phase === 'REVEAL') {
-      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+      return enter(state, 'SCOREBOARD', state.round >= totalRounds(state) ? null : SCOREBOARD_SECONDS, now)
     }
   }
 
   if (game === 'draw') {
     if (state.phase === 'INPUT') return finishDraw(state, now)
     if (state.phase === 'REVEAL') {
-      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+      return enter(state, 'SCOREBOARD', state.round >= totalRounds(state) ? null : SCOREBOARD_SECONDS, now)
     }
   }
 
   if (game === 'emoji') {
     if (state.phase === 'INPUT') return finishEmoji(state, now)
     if (state.phase === 'REVEAL') {
-      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+      return enter(state, 'SCOREBOARD', state.round >= totalRounds(state) ? null : SCOREBOARD_SECONDS, now)
     }
   }
 
@@ -1074,7 +1092,7 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
       return finishGift(state, now)
     }
     if (state.phase === 'REVEAL') {
-      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+      return enter(state, 'SCOREBOARD', state.round >= totalRounds(state) ? null : SCOREBOARD_SECONDS, now)
     }
   }
 
@@ -1228,7 +1246,6 @@ function award(state: PartyState, points: Record<string, number>): PartyState {
 const HOST_ONLY = new Set<PartyAction['type']>([
   'config',
   'setTheme',
-  'start',
   'begin',
   'skip',
   'nextRound',
@@ -1268,7 +1285,8 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
   }
 
   if (action.type === 'start') {
-    if (state.phase !== 'LOBBY') return state
+    // Any player can start a game. The host tab still applies the action.
+    if (state.phase !== 'LOBBY' || !actor) return state
     return startGame(state, action.gameId, now)
   }
 
@@ -1338,7 +1356,7 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
   }
 
   if (action.type === 'nextRound') {
-    if (state.phase === 'SCOREBOARD' && state.round < state.rounds) return beginRound(state, now)
+    if (state.phase === 'SCOREBOARD' && state.round < totalRounds(state)) return beginRound(state, now)
     return state
   }
 

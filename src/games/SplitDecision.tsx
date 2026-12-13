@@ -787,7 +787,7 @@ export function SplitDecision({
                 </button>
               </>
             ) : (
-              <span className="self-center text-xs text-slate-500">The host can start a new game from the lobby.</span>
+              <span className="self-center text-xs text-slate-500">Anyone can start a new game from the lobby.</span>
             )}
           </div>
         </div>

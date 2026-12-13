@@ -6,6 +6,7 @@ import { celebrate } from '../lib/confetti'
 import { GAME_BY_ID } from '../games'
 import { DRAW_WORDS, EMOJI_RIDDLES } from '../games/decks'
 import { GIFTS } from '../games/giftDecks'
+import { totalRounds } from '../games/engine'
 import { PlayerAvatar } from './Avatar'
 
 const PODIUM_HEIGHTS = ['h-28 sm:h-36', 'h-20 sm:h-[6.5rem]', 'h-16 sm:h-20']
@@ -22,7 +23,8 @@ export function Scoreboard({
   send: (action: PartyAction) => void
   onLeaveRoom: () => void
 }) {
-  const final = state.round >= state.rounds
+  const total = totalRounds(state)
+  const final = state.round >= total
   const game = state.gameId ? GAME_BY_ID[state.gameId] : null
   const ranked = useMemo(() => {
     return [...state.players].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt)
@@ -49,7 +51,7 @@ export function Scoreboard({
   return (
     <div className="mx-auto mt-4 w-full max-w-4xl pb-8">
       <div className="text-center">
-        <p className="eyebrow">{final ? 'Game over' : `Round ${state.round} of ${state.rounds}`}</p>
+        <p className="eyebrow">{final ? 'Game over' : `Round ${state.round} of ${total}`}</p>
         <h2 className="mt-1 font-display text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">
           {final ? 'Final standings' : 'Scoreboard'}
         </h2>
@@ -136,7 +138,7 @@ export function Scoreboard({
           </>
         ) : (
           <p className="text-sm text-slate-600">
-            {final ? 'The host can start a new game from the lobby.' : 'The next round starts automatically.'}
+            {final ? 'Anyone can start a new game from the lobby.' : 'The next round starts automatically.'}
           </p>
         )}
         {!isHost ? (

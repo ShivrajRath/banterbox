@@ -3,6 +3,7 @@ import type { GameId, PartyState, Profile } from '../types'
 import { GAMES, type GameMeta } from '../games'
 import { themeForState, type ThemeId } from '../lib/themes'
 import { PHASE_TIMER_OPTIONS } from '../games/timers'
+import { isLeadGame } from '../games/engine'
 import { cn } from '../lib/utils'
 import { AvatarPicker, PlayerAvatar } from './Avatar'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -69,13 +70,11 @@ export function Lobby({
   const bots = state.players.filter((p) => p.isBot)
   const humans = state.players.length - bots.length
   const count = state.players.length
+  // Doodle Dash and Secret Gift give every lead player one turn.
+  const leadCount = Math.max(1, humans || count)
   const theme = themeForState(state.theme)
 
   const selectGame = (game: GameMeta) => {
-    if (!isHost) {
-      notify('Only the host can start a game.', 'info')
-      return
-    }
     if (count < game.minPlayers) {
       notify(`${game.name} needs at least ${game.minPlayers} players. Add the AI demo bots and try again.`, 'error')
       return
@@ -176,7 +175,7 @@ export function Lobby({
                 <h2 className="font-display text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Pick a game</h2>
               </div>
               <p className="max-w-[15rem] text-left text-[11px] leading-relaxed text-slate-500 sm:text-right">
-                {isHost ? 'You’re the host. Tap a game to start it for everyone.' : 'The host starts the game for the room.'}
+                Tap a game to start it for everyone. The host sets the pace.
               </p>
             </div>
 
@@ -201,13 +200,7 @@ export function Lobby({
                     <div className="flex items-start justify-between gap-3">
                       <GameIcon game={game} size="lg" />
                       <span className="flex items-center gap-1 rounded-full border border-slate-900/10 bg-ink/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-700 transition group-hover:border-slate-900/25">
-                        {isHost ? (
-                          <>
-                            <Play className="h-3 w-3" style={{ color: game.accent }} /> Start
-                          </>
-                        ) : (
-                          'Host starts'
-                        )}
+                        <Play className="h-3 w-3" style={{ color: game.accent }} /> Start
                       </span>
                     </div>
                     <h3 className="mt-3 font-display text-xl font-black tracking-tight text-slate-900">{game.name}</h3>
@@ -217,7 +210,13 @@ export function Lobby({
                         <Users className="h-3 w-3" /> {game.players}
                       </span>
                       <span className="chip px-2 py-0.5 text-[10px]">
-                        <Clock className="h-3 w-3" /> {game.coop ? 'One session' : game.pace ?? `${state.rounds} rounds`} · {game.minutes}
+                        <Clock className="h-3 w-3" />{' '}
+                        {game.coop
+                          ? 'One session'
+                          : isLeadGame(game.id)
+                            ? `${leadCount} rounds`
+                            : (game.pace ?? `${state.rounds} rounds`)}{' '}
+                        · {game.minutes}
                       </span>
                       <span
                         className={cn(
@@ -358,7 +357,7 @@ export function Lobby({
               </div>
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {isHost
-                  ? 'The timer applies to drawing rounds. The quiz, the emoji riddle, Secret Gift, Split Decision and the three collaborative games use their own clocks.'
+                  ? 'The timer applies to drawing rounds. Doodle Dash and Secret Gift give every lead player one turn, so their length follows the room. Split Decision and the three collaborative games use their own clocks.'
                   : 'The host sets the pace. Ask them to change the timer or round count.'}
               </p>
             </div>
@@ -406,10 +405,12 @@ export function Lobby({
                     {pending.coop
                       ? `One shared session · ${pending.minutes}`
                       : pending.id === 'draw'
-                        ? `${state.rounds} rounds · ${state.timerSeconds}s turns`
-                        : pending.pace
-                          ? `${pending.pace} · ${pending.minutes}`
-                          : `${state.rounds} rounds · quick rounds`}
+                        ? `${leadCount} rounds · ${state.timerSeconds}s turns · one draw each`
+                        : pending.id === 'gift'
+                          ? `${leadCount} rounds · one gift each`
+                          : pending.pace
+                            ? `${pending.pace} · ${pending.minutes}`
+                            : `${state.rounds} rounds · quick rounds`}
                   </p>
                 </div>
               </div>

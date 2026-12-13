@@ -333,7 +333,9 @@ export function DrawGame({
                   </p>
                   <p className="mt-0.5 text-[11px] text-slate-600">
                     {word.category}
-                    {isDrawer ? '' : ` · ${letters} letters`}
+                    {isDrawer
+                      ? ' · You are drawing'
+                      : ` · ${letters} letters · ${playerName(state, st.drawerId)} is drawing`}
                   </p>
                 </div>
                 <span className="chip px-2 py-0.5 text-[10px]">
@@ -496,7 +498,8 @@ export function DrawGame({
               {word.word}
             </p>
             <p className="mt-2 text-sm text-slate-600">
-              {word.category} · {solvedIds.length} of {guessers.length} guessed it.
+              {word.category} · {playerName(state, st.drawerId)} drew this · {solvedIds.length} of{' '}
+              {guessers.length} guessed it.
             </p>
             <div className="mt-4 space-y-1.5">
               {guessers.map((id) => {
