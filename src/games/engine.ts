@@ -17,11 +17,11 @@ import type {
   TriviaState,
 } from '../types'
 import { DRAW_WORDS, EMOJI_RIDDLES, TRIVIA_QUESTIONS } from './decks'
+import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
 import { shuffle } from '../lib/utils'
 import {
   BEAT_SECONDS,
   DEFAULT_TIMER_SECONDS,
-  difficultyForRound,
   MURAL_SECONDS,
   phaseSecondsFor,
   PHASE_TIMER_OPTIONS,
@@ -152,6 +152,7 @@ export function createInitialState(
     v: 1,
     hostId,
     roomCode,
+    theme: seasonalThemeFor(new Date(now)),
     createdAt: now,
     updatedAt: now,
     timerSeconds: DEFAULT_TIMER_SECONDS,
@@ -247,16 +248,11 @@ export function makeHost(state: PartyState, hostId: string, now: number): PartyS
   )
 }
 
-/** Indices that fit a difficulty level. It falls back to easier items, then to the whole deck. */
-function indicesForLevel(
-  items: ReadonlyArray<{ level?: DifficultyLevel }>,
-  level: DifficultyLevel,
-): number[] {
+/** The scored games use the harder cards only. It falls back to the whole deck. */
+function harderIndices(items: ReadonlyArray<{ level?: DifficultyLevel }>): number[] {
   const all = items.map((_, index) => index)
-  const exact = all.filter((index) => (items[index].level ?? 2) === level)
-  if (exact.length) return exact
-  const easier = all.filter((index) => (items[index].level ?? 2) <= level)
-  return easier.length ? easier : all
+  const harder = all.filter((index) => (items[index].level ?? 2) >= 2)
+  return harder.length ? harder : all
 }
 
 /** Pick an unused index from the pool. If every item is used, start the pool again. */
@@ -274,8 +270,7 @@ function drawIndex(pool: number[], used: number[]): { index: number; used: numbe
 
 function setupTrivia(state: PartyState, now: number, previous: number[]): PartyState {
   const participants = state.players.map((p) => p.id)
-  const level = difficultyForRound(state.round, state.rounds)
-  const all = indicesForLevel(TRIVIA_QUESTIONS, level)
+  const all = harderIndices(TRIVIA_QUESTIONS)
   const unused = all.filter((index) => !previous.includes(index))
   const base = unused.length ? unused : all
   const pictures = base.filter((index) => Boolean(TRIVIA_QUESTIONS[index].image))
@@ -314,8 +309,7 @@ function setupDraw(state: PartyState, now: number, previous: number[]): PartySta
   const humans = participants.filter((id) => !playerById(state, id)?.isBot)
   const pool = humans.length ? humans : participants
   const drawerId = pool[(state.round - 1) % Math.max(1, pool.length)] ?? participants[0] ?? ''
-  const level = difficultyForRound(state.round, state.rounds)
-  const draw = drawIndex(indicesForLevel(DRAW_WORDS, level), previous)
+  const draw = drawIndex(harderIndices(DRAW_WORDS), previous)
   const drawState: DrawState = {
     participants,
     drawerId,
@@ -341,9 +335,8 @@ function setupDraw(state: PartyState, now: number, previous: number[]): PartySta
 
 function setupEmoji(state: PartyState, now: number, previous: number[]): PartyState {
   const participants = state.players.map((p) => p.id)
-  const level = difficultyForRound(state.round, state.rounds)
   // The demo riddle on the intro screen stays out of the real rounds.
-  const pool = indicesForLevel(EMOJI_RIDDLES, level).filter((index) => !EMOJI_RIDDLES[index].demo)
+  const pool = harderIndices(EMOJI_RIDDLES).filter((index) => !EMOJI_RIDDLES[index].demo)
   const draw = drawIndex(pool, previous)
   const emoji: EmojiState = {
     participants,
@@ -670,8 +663,7 @@ function beginInput(state: PartyState, now: number): PartyState {
   if (state.gameId === 'folded') return beginFolded(state, now)
   if (state.gameId === 'mural') return enter(state, 'INPUT', MURAL_SECONDS, now)
   if (state.gameId === 'beat') return enter(state, 'INPUT', BEAT_SECONDS, now)
-  const level = difficultyForRound(state.round, state.rounds)
-  return enter(state, 'INPUT', phaseSecondsFor(state.gameId, state.timerSeconds, level), now)
+  return enter(state, 'INPUT', phaseSecondsFor(state.gameId, state.timerSeconds), now)
 }
 
 function addPoints(state: PartyState, points: Record<string, number>): PartyState {
@@ -912,6 +904,7 @@ function award(state: PartyState, points: Record<string, number>): PartyState {
 
 const HOST_ONLY = new Set<PartyAction['type']>([
   'config',
+  'setTheme',
   'start',
   'begin',
   'skip',
@@ -934,6 +927,19 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
       : state.timerSeconds
     const rounds = [3, 5, 7].includes(action.rounds) ? action.rounds : state.rounds
     return stamp({ ...state, timerSeconds, rounds }, now)
+  }
+
+  if (action.type === 'setTheme') {
+    if (!isThemeId(action.theme)) return state
+    if (state.theme === action.theme) return state
+    return stamp(
+      {
+        ...state,
+        theme: action.theme,
+        log: addLog(state, `Room mood set to ${themeById(action.theme).name}.`, 'note', now),
+      },
+      now,
+    )
   }
 
   if (action.type === 'start') {

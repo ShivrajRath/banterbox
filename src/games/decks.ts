@@ -2,7 +2,7 @@ import type { DrawWord, EmojiRiddle, TriviaQuestion } from '../types'
 
 /**
  * Every item carries a `level`: 1 easy, 2 medium, 3 hard.
- * The engine picks from the level of the current round, so later rounds are harder.
+ * The scored games pick from levels 2 and 3, so every round is a harder one.
  */
 export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {

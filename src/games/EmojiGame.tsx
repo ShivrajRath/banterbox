@@ -55,7 +55,7 @@ export function EmojiGame({
             {EMOJI_DEMO_RIDDLE.question} → {EMOJI_DEMO_RIDDLE.answer}
           </p>
           <p className="mt-2 text-center text-[11px] text-slate-500">
-            This example never comes up in a round. Each round gets harder, and the clock gets shorter.
+            This example never comes up in a round. The riddles are the trickier ones, and you get a full minute.
           </p>
         </GameCard>
         <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />

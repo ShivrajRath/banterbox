@@ -202,7 +202,8 @@ export function BeatWeave({
 
   useEffect(
     () => () => {
-      machineRef.current?.stop()
+      // Close the context when the game unmounts, or repeated visits exhaust the browser limit.
+      machineRef.current?.dispose()
     },
     [],
   )
@@ -307,6 +308,15 @@ export function BeatWeave({
                 <p className="text-sm text-slate-600">{albumTitleFor(state.roomCode)}</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
+                {!audioOn ? (
+                  <button
+                    type="button"
+                    className="btn-amber px-3 py-2 text-xs"
+                    onClick={() => void startAudio()}
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> Tap to hear the encore
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="btn px-3 py-2 text-xs text-white"
@@ -333,7 +343,8 @@ export function BeatWeave({
 
             <div className="mt-4 flex items-center justify-between gap-2">
               <span className="chip px-2 py-0.5 text-[10px]">
-                <Headphones className="h-3 w-3" /> {encoreLeft > 0 ? 'Mastered mix playing' : 'Encore finished'}
+                <Headphones className="h-3 w-3" />
+                {!audioOn ? 'Sound is off' : encoreLeft > 0 ? 'Mastered mix playing' : 'Encore finished'}
               </span>
               <span className="text-[10px] font-bold tabular-nums text-slate-500">
                 {encoreLeft > 0 ? `${encoreLeft}s` : 'Play it back any time with Jam again'}
@@ -428,9 +439,9 @@ export function BeatWeave({
           </div>
 
           {lane ? (
-            <div className="mt-3 space-y-1.5">
+            <div className="no-scrollbar mt-3 space-y-1.5 overflow-x-auto">
               <div
-                className="grid items-center gap-1"
+                className="grid min-w-[31rem] items-center gap-1"
                 style={{ gridTemplateColumns: `4.2rem repeat(${BEAT_STEPS}, minmax(0,1fr))` }}
               >
                 <span />
@@ -449,7 +460,7 @@ export function BeatWeave({
               {myRows.map((row, rowIndex) => (
                 <div
                   key={row}
-                  className="grid items-center gap-1"
+                  className="grid min-w-[31rem] items-center gap-1"
                   style={{ gridTemplateColumns: `4.2rem repeat(${BEAT_STEPS}, minmax(0,1fr))` }}
                 >
                   <span className="truncate pr-1 text-[10px] font-black uppercase tracking-wide text-slate-500">

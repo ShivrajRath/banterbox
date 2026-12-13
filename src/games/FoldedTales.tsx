@@ -60,7 +60,7 @@ function saveStoryCard(state: PartyState) {
         text,
         author: author?.name ?? 'The room',
         color: author?.color ?? '#94A3B8',
-        hearts: st.hearts.filter((key) => key === `${threadIndex}:${lineIndex}`).length,
+        hearts: st.hearts.filter((key) => key.startsWith(`${threadIndex}:${lineIndex}:`)).length,
       }
     }),
   }))
@@ -282,10 +282,12 @@ function GenrePicker({
 
 function StoryReveal({
   state,
+  selfId,
   isHost,
   send,
 }: {
   state: PartyState
+  selfId: string
   isHost: boolean
   send: (action: PartyAction) => void
 }) {
@@ -427,7 +429,8 @@ function StoryReveal({
                 const author = playerOf(state, thread.authors[lineIndex])
                 const isSeed = lineIndex === 0
                 const heartKey = `${threadIndex}:${lineIndex}`
-                const hearts = st.hearts.filter((key) => key === heartKey).length
+                const myHeart = st.hearts.includes(`${heartKey}:${selfId}`)
+                const hearts = st.hearts.filter((key) => key.startsWith(`${heartKey}:`)).length
                 return (
                   <div
                     key={`${threadIndex}-${lineIndex}`}
@@ -464,7 +467,7 @@ function StoryReveal({
                         'flex h-8 shrink-0 flex-col items-center justify-center rounded-xl px-1.5 transition',
                         hearts ? 'bg-rose-400/15 text-rose-600' : 'text-slate-500 hover:bg-slate-900/10 hover:text-slate-900',
                       )}
-                      aria-label={hearts ? `${hearts} hearts. Remove your heart.` : 'Give this line a heart'}
+                      aria-label={myHeart ? `${hearts} hearts. Remove your heart.` : 'Give this line a heart'}
                     >
                       <Heart className={cn('h-4 w-4', hearts > 0 && 'fill-current')} />
                       {hearts ? <span className="text-[9px] font-black">{hearts}</span> : null}
@@ -561,7 +564,7 @@ export function FoldedTales({
   }
 
   if (state.phase === 'REVEAL') {
-    return <StoryReveal state={state} isHost={isHost} send={send} />
+    return <StoryReveal state={state} selfId={selfId} isHost={isHost} send={send} />
   }
 
   if (state.phase !== 'INPUT') return null
@@ -597,7 +600,7 @@ export function FoldedTales({
             {hiddenEarlier.map((line, index) => (
               <div
                 key={`hidden-${index}`}
-                className="select-none rounded-xl border border-slate-900/5 bg-slate-900/[0.02] px-3 py-2 text-sm leading-relaxed text-slate-500 blur-[3px]"
+                className="select-none rounded-xl border border-slate-900/5 bg-slate-900/[0.02] px-3 py-2 text-sm leading-relaxed text-slate-500 opacity-70 blur-[6px]"
                 aria-hidden="true"
               >
                 {line}
@@ -800,21 +803,16 @@ function FloatingReactions({ state }: { state: PartyState }) {
   }, [reactions])
 
   return (
-    <div className="pointer-events-none relative hidden h-14 overflow-hidden rounded-2xl border border-slate-900/5 bg-slate-900/[0.02] lg:block">
+    <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
       {shown.map((reaction, index) => (
         <span
           key={reaction.id}
-          className="float-emoji absolute bottom-1 text-2xl"
+          className="float-emoji absolute bottom-[8%] text-3xl drop-shadow-lg"
           style={{ left: `${8 + ((index * 23) % 78)}%` }}
         >
           {reaction.emoji}
         </span>
       ))}
-      {!shown.length ? (
-        <p className="grid h-full place-items-center text-[10px] uppercase tracking-[0.2em] text-slate-500">
-          Reactions float here
-        </p>
-      ) : null}
     </div>
   )
 }

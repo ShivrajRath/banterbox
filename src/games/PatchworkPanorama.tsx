@@ -425,7 +425,7 @@ export function PatchworkPanorama({
     return (
       <div className="space-y-3">
         <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white p-3 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="relative z-10 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="eyebrow flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5" /> The big reveal

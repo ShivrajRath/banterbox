@@ -1,3 +1,5 @@
+import type { ThemeId } from './lib/themes'
+
 export type AvatarId =
   | 'fox'
   | 'cat'
@@ -32,7 +34,7 @@ export type Player = {
   isBot: boolean
 }
 
-/** 1 = easy, 2 = medium, 3 = hard. Later rounds draw from higher levels. */
+/** 1 = easy, 2 = medium, 3 = hard. The scored games use level 2 and 3 cards. */
 export type DifficultyLevel = 1 | 2 | 3
 
 export type TriviaQuestion = {
@@ -179,6 +181,7 @@ export type PartyState = {
   v: number
   hostId: string
   roomCode: string
+  theme: ThemeId
   createdAt: number
   updatedAt: number
   timerSeconds: number
@@ -203,6 +206,7 @@ export type PartyState = {
 
 export type PartyAction =
   | { type: 'start'; gameId: GameId }
+  | { type: 'setTheme'; theme: ThemeId }
   | { type: 'begin' }
   | { type: 'introReady' }
   | { type: 'skip' }

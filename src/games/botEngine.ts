@@ -77,6 +77,15 @@ function chooseAction(state: PartyState, bot: Player, now: number): PartyAction 
     return { type: 'beatToggle', row, step }
   }
 
+  if (game === 'mural' && state.mural) {
+    if (state.phase !== 'INPUT') return null
+    if (state.mural.done.includes(bot.id)) return null
+    // Bots finish their tile, so one human and bots can end the painting early.
+    const due = state.phaseStartedAt + waitFor(bot, `mural-${state.round}`, 18000, 18000)
+    if (now < due) return null
+    return { type: 'muralDone' }
+  }
+
   if (game === 'emoji' && state.emoji) {
     if (state.phase !== 'INPUT') return null
     const st = state.emoji

@@ -13,9 +13,20 @@ export function downloadBlob(blob: Blob, filename: string): void {
 }
 
 export function downloadCanvas(canvas: HTMLCanvasElement, filename: string): void {
-  canvas.toBlob((blob) => {
-    if (blob) downloadBlob(blob, filename)
-  }, 'image/png')
+  // Safari only starts a download inside the click handler, so avoid the async toBlob callback.
+  try {
+    const link = document.createElement('a')
+    link.href = canvas.toDataURL('image/png')
+    link.download = filename
+    link.rel = 'noopener'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  } catch {
+    canvas.toBlob((blob) => {
+      if (blob) downloadBlob(blob, filename)
+    }, 'image/png')
+  }
 }
 
 export function downloadText(text: string, filename: string): void {

@@ -4,7 +4,6 @@ import { BookOpen, Crown, DoorOpen, Eye, Sparkles } from 'lucide-react'
 import type { GameId, PartyAction, PartyState } from '../types'
 import { GAME_BY_ID, HOW_TO_PLAY } from '../games'
 import { gameParticipants, isCoopGame } from '../games/engine'
-import { DIFFICULTY_LABELS, difficultyForRound } from '../games/timers'
 import { cn } from '../lib/utils'
 import { GameIcon } from './GameIcon'
 import { PhaseBar } from './PhaseBar'
@@ -82,7 +81,6 @@ export function GameShell({
     [state, selfId],
   )
   const final = state.phase === 'SCOREBOARD' && state.round >= state.rounds
-  const level = difficultyForRound(Math.max(1, state.round), state.rounds)
   const sortedPlayers = useMemo(
     () => [...state.players].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt),
     [state.players],
@@ -117,9 +115,11 @@ export function GameShell({
                     </>
                   )}
                 </h1>
-                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 sm:text-[10px]">
-                  {game.coop ? 'No scores · the room makes one thing together' : `${DIFFICULTY_LABELS[level]} difficulty · rounds get harder`}
-                </p>
+                {game.coop ? (
+                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 sm:text-[10px]">
+                    No scores · the room makes one thing together
+                  </p>
+                ) : null}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
