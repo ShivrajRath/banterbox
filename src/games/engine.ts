@@ -31,7 +31,6 @@ import {
   SPLIT_FLAME_TOKENS,
   parseSplitPrompt,
 } from './splitDecks'
-import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
 import { AVATARS, COLORS, pick, shuffle } from '../lib/utils'
 import {
   BEAT_SECONDS,
@@ -100,6 +99,84 @@ export function gameParticipants(state: PartyState): string[] {
     default:
       return []
   }
+}
+
+/**
+ * Add every player in the room to the running game, so a player who joins in the middle of
+ * a round still gets an input. The lead player, a started tale and the round stay as they are.
+ * Only the host calls this.
+ */
+export function syncParticipants(state: PartyState, now = Date.now()): PartyState {
+  if (!state.gameId || state.phase === 'LOBBY') return state
+  const present = state.players.map((player) => player.id)
+  const fresh = (ids: string[]) => present.filter((id) => !ids.includes(id))
+  let next = state
+
+  if (state.trivia) {
+    const extra = fresh(state.trivia.participants)
+    if (extra.length) {
+      next = { ...next, trivia: { ...state.trivia, participants: [...state.trivia.participants, ...extra] } }
+    }
+  }
+  if (state.draw) {
+    const extra = fresh(state.draw.participants)
+    if (extra.length) {
+      next = { ...next, draw: { ...state.draw, participants: [...state.draw.participants, ...extra] } }
+    }
+  }
+  if (state.emoji) {
+    const extra = fresh(state.emoji.participants)
+    if (extra.length) {
+      next = { ...next, emoji: { ...state.emoji, participants: [...state.emoji.participants, ...extra] } }
+    }
+  }
+  if (state.gift) {
+    const extra = fresh(state.gift.participants)
+    if (extra.length) {
+      next = { ...next, gift: { ...state.gift, participants: [...state.gift.participants, ...extra] } }
+    }
+  }
+  if (state.split) {
+    const extra = fresh(state.split.participants)
+    if (extra.length) {
+      const tokensLeft = { ...state.split.tokensLeft }
+      for (const id of extra) tokensLeft[id] = SPLIT_FLAME_TOKENS
+      next = {
+        ...next,
+        split: { ...state.split, participants: [...state.split.participants, ...extra], tokensLeft },
+      }
+    }
+  }
+  // A tale locks its writer order when it starts, so a late joiner waits for the next one.
+  if (state.folded && state.phase === 'INTRO') {
+    const extra = fresh(state.folded.participants)
+    if (extra.length) {
+      next = { ...next, folded: { ...state.folded, participants: [...state.folded.participants, ...extra] } }
+    }
+  }
+  // The panorama has one tile per player. Only a free slot takes a joiner.
+  if (state.mural && state.phase !== 'REVEAL') {
+    const free = Math.max(0, state.mural.cols * state.mural.rows - state.mural.participants.length)
+    const extra = fresh(state.mural.participants).slice(0, free)
+    if (extra.length) {
+      const tiles = { ...state.mural.tiles }
+      for (const id of extra) tiles[id] = playerById(state, id)?.isBot ? botTile(id) : EMPTY_TILE
+      next = {
+        ...next,
+        mural: { ...state.mural, participants: [...state.mural.participants, ...extra], tiles },
+      }
+    }
+  }
+  if (state.beat) {
+    const extra = fresh(state.beat.participants)
+    if (extra.length) {
+      const participants = [...state.beat.participants, ...extra]
+      const lanes = { ...state.beat.lanes }
+      for (const id of extra) lanes[id] = participants.indexOf(id) % BEAT_LANES_COUNT
+      next = { ...next, beat: { ...state.beat, participants, lanes } }
+    }
+  }
+  return next === state ? state : stamp(next, now)
 }
 
 /** The three collaborative games share one session and keep no scores. */
@@ -191,7 +268,6 @@ export function createInitialState(
     v: 1,
     hostId,
     roomCode,
-    theme: seasonalThemeFor(new Date(now)),
     createdAt: now,
     updatedAt: now,
     timerSeconds: DEFAULT_TIMER_SECONDS,
@@ -265,12 +341,16 @@ export function upsertPlayer(
     score: state.scoreMemory[id] ?? 0,
     isBot,
   }
-  return stamp(
-    {
-      ...state,
-      players: [...state.players, player],
-      log: addLog(state, `${player.name} joined the party.`, 'good', now),
-    },
+  // A player who joins during a game takes a place in the running round right away.
+  return syncParticipants(
+    stamp(
+      {
+        ...state,
+        players: [...state.players, player],
+        log: addLog(state, `${player.name} joined the party.`, 'good', now),
+      },
+      now,
+    ),
     now,
   )
 }
@@ -1119,7 +1199,12 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
 function isReady(state: PartyState): boolean {
   const game = state.gameId
   if (!game) return false
-  const current = activeParticipants(state)
+  let current = activeParticipants(state)
+  if (state.phase === 'INPUT') {
+    // A player who joined after the phase began does not hold up the round.
+    const settled = current.filter((id) => (playerById(state, id)?.joinedAt ?? 0) < state.phaseStartedAt)
+    if (settled.length) current = settled
+  }
   if (!current.length) return false
 
   if (state.phase === 'INTRO') {
@@ -1150,6 +1235,9 @@ function isReady(state: PartyState): boolean {
 }
 
 export function tick(state: PartyState, now = Date.now()): PartyState {
+  // Pick up anyone the host added after the round began, so no player is locked out.
+  const synced = syncParticipants(state, now)
+  if (synced !== state) state = synced
   if (state.phase === 'LOBBY') return state
   if (state.phase === 'INPUT' && isCoopGame(state.gameId)) return tickCoop(state, now)
   if (state.phase === 'SCOREBOARD' && state.round >= totalRounds(state)) return state
@@ -1254,10 +1342,8 @@ function award(state: PartyState, points: Record<string, number>): PartyState {
 
 const HOST_ONLY = new Set<PartyAction['type']>([
   'config',
-  'setTheme',
   'skip',
   'nextRound',
-  'lobby',
   'addBots',
   'removeBots',
   'replay',
@@ -1277,19 +1363,6 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
       : state.timerSeconds
     const rounds = [3, 5, 7].includes(action.rounds) ? action.rounds : state.rounds
     return stamp({ ...state, timerSeconds, rounds }, now)
-  }
-
-  if (action.type === 'setTheme') {
-    if (!isThemeId(action.theme)) return state
-    if (state.theme === action.theme) return state
-    return stamp(
-      {
-        ...state,
-        theme: action.theme,
-        log: addLog(state, `Room mood set to ${themeById(action.theme).name}.`, 'note', now),
-      },
-      now,
-    )
   }
 
   if (action.type === 'start') {
@@ -1700,14 +1773,4 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
     default:
       return state
   }
-}
-
-export function reconnectPlayers(state: PartyState, online: (id: string) => boolean, now: number): PartyState {
-  const players = state.players.filter((p) => p.isBot || online(p.id))
-  if (players.length === state.players.length) return state
-  const memory = { ...state.scoreMemory }
-  for (const player of state.players) {
-    if (!player.isBot && !online(player.id)) memory[player.id] = player.score
-  }
-  return stamp({ ...state, players, scoreMemory: memory }, now)
 }

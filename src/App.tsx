@@ -6,7 +6,6 @@ import { totalRounds } from './games/engine'
 import { loadMuted, loadProfile, saveMuted, saveProfile } from './lib/storage'
 import { copyText } from './lib/clipboard'
 import { inviteUrlFor, parseInvite, roomPasswordFor } from './lib/utils'
-import { themeForState } from './lib/themes'
 import { sfx } from './lib/audio'
 import { useToast } from './components/Toast'
 import { Landing } from './components/Landing'
@@ -93,7 +92,7 @@ function ConnectingScreen({
 function MembershipGate({ onLeave, code }: { onLeave: () => void; code: string }) {
   const [waited, setWaited] = useState(false)
   useEffect(() => {
-    const id = window.setTimeout(() => setWaited(true), 4500)
+    const id = window.setTimeout(() => setWaited(true), 8000)
     return () => window.clearTimeout(id)
   }, [])
   return (
@@ -101,15 +100,15 @@ function MembershipGate({ onLeave, code }: { onLeave: () => void; code: string }
       <div className="card w-full max-w-md p-6 text-center">
         <Loader2 className="mx-auto h-7 w-7 animate-spin text-amber" />
         <h1 className="mt-4 font-display text-2xl font-black text-slate-900">
-          {waited ? 'That room is full.' : 'Taking your seat…'}
+          {waited ? 'Still waiting for the host.' : 'Taking your seat…'}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">
           {waited
-            ? `Room ${code} already has 12 players, or the host removed you. Try another room.`
+            ? `Room ${code} has not added you yet. Keep this tab open, or ask the host to check the room.`
             : 'The host is adding you to the player list.'}
         </p>
         <button type="button" className="btn-ghost mt-5 w-full" onClick={onLeave}>
-          Back to the lobby screen
+          Leave the room
         </button>
       </div>
     </div>
@@ -127,7 +126,6 @@ export default function App() {
   const prevPhase = useRef('')
   const prevPlayers = useRef(0)
   const state = party.state
-  const effectiveTheme = themeForState(state?.theme)
 
   useEffect(() => {
     saveProfile(profile)
@@ -174,13 +172,6 @@ export default function App() {
   useEffect(() => {
     document.title = party.code ? `${party.code} · Banterbox` : 'Banterbox — Party games for remote teams'
   }, [party.code])
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = effectiveTheme.id
-    const meta = document.querySelector('meta[name="theme-color"]')
-    const ink = window.getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
-    if (meta && ink) meta.setAttribute('content', `rgb(${ink})`)
-  }, [effectiveTheme.id])
 
   // A failed peer link can happen after the player is in the room. Show it to the host.
   useEffect(() => {
@@ -247,6 +238,10 @@ export default function App() {
     [party],
   )
 
+  const backToGames = useCallback(() => {
+    party.send({ type: 'lobby' })
+  }, [party])
+
   const openConnectionCheck = useCallback(() => setConnectionOpen(true), [])
 
   const renderScreen = () => {
@@ -262,7 +257,6 @@ export default function App() {
           muted={muted}
           onToggleMute={toggleMute}
           onConnectionCheck={openConnectionCheck}
-          theme={effectiveTheme}
         />
       )
     }
@@ -316,6 +310,7 @@ export default function App() {
           onCopy={() => void copyInvite()}
           onShowQR={() => setQROpen(true)}
           onConnectionCheck={openConnectionCheck}
+          onBackToGames={backToGames}
           onLeave={handleLeave}
         />
 
@@ -335,7 +330,6 @@ export default function App() {
               onConfig={(timerSeconds, rounds) => party.send({ type: 'config', timerSeconds, rounds })}
               onUpdateProfile={handleProfile}
               onConnectionCheck={openConnectionCheck}
-              onSetTheme={(nextTheme) => party.send({ type: 'setTheme', theme: nextTheme })}
             />
           ) : (
             <GameShell state={state} selfId={selfId} isHost={isHost} send={party.send}>
@@ -348,7 +342,7 @@ export default function App() {
               {activeGame === 'mural' ? <PatchworkPanorama {...gameProps} /> : null}
               {activeGame === 'beat' ? <BeatWeave {...gameProps} /> : null}
               {state.phase === 'SCOREBOARD' && state.gameId !== 'split' ? (
-                <Scoreboard state={state} isHost={isHost} send={party.send} onLeaveRoom={handleLeave} />
+                <Scoreboard state={state} isHost={isHost} send={party.send} onBackToGames={backToGames} />
               ) : null}
             </GameShell>
           )}

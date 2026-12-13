@@ -1,5 +1,3 @@
-import type { ThemeId } from './lib/themes'
-
 export type AvatarId =
   | 'fox'
   | 'cat'
@@ -243,7 +241,6 @@ export type PartyState = {
   v: number
   hostId: string
   roomCode: string
-  theme: ThemeId
   createdAt: number
   updatedAt: number
   timerSeconds: number
@@ -270,7 +267,6 @@ export type PartyState = {
 
 export type PartyAction =
   | { type: 'start'; gameId: GameId }
-  | { type: 'setTheme'; theme: ThemeId }
   | { type: 'begin' }
   | { type: 'introReady' }
   | { type: 'skip' }

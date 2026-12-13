@@ -25,7 +25,7 @@ npm run preview   # serve the built app
 - All randomness that affects a round must run on the host, so every screen shows the same result.
 - Use the existing libraries: React, Tailwind, `lucide-react` for icons, `canvas-confetti`, `qrcode.react` and `trystero`. Do not add a dependency for something small.
 - TypeScript is strict, with `noUnusedLocals` and `noUnusedParameters`. Unused code fails the build.
-- Styling comes from Tailwind utilities plus the theme tokens and component classes in `src/index.css` (`card`, `btn-primary`, `chip`, `eyebrow`). Themes are data in `src/lib/themes.ts`.
+- Styling comes from Tailwind utilities plus the CSS tokens and component classes in `src/index.css` (`card`, `btn-primary`, `chip`, `eyebrow`).
 
 ## Where things live
 

@@ -78,7 +78,7 @@ src/
     giftDecks.ts     gift content for Secret Gift
     coopDecks.ts     story, mural and beat content
     *.tsx            one component per game
-  lib/               audio, themes, storage, clipboard, network checks
+  lib/               audio, storage, clipboard, network checks
   network/
     useParty.ts      room lifecycle, host authority, reconnect
 public/              static assets, including picture-round images
@@ -95,5 +95,5 @@ public/              static assets, including picture-round images
 ## Style notes
 
 - TypeScript is strict, and the build fails on unused code.
-- Styling uses Tailwind classes and the theme tokens in `src/index.css`. Do not add a second styling system.
+- Styling uses Tailwind classes and the CSS tokens in `src/index.css`. Do not add a second styling system.
 - Keep the copy plain and short. No accounts, no tracking and no backend.

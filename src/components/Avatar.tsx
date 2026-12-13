@@ -261,7 +261,7 @@ export function AvatarPicker({
       </div>
 
       <div className="mt-4">
-        <span className="label">Colour mood</span>
+        <span className="label">Your colour</span>
         <div className="flex flex-wrap gap-2.5">
           {COLORS.map((hex) => (
             <button
