@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
-import { Check, CheckCircle2, Loader2, Play, Sparkles, Trophy } from 'lucide-react'
+import { Check, Play, Sparkles, Trophy } from 'lucide-react'
 import type { PartyAction, PartyState } from '../types'
 import { cn } from '../lib/utils'
 import { PlayerAvatar } from '../components/Avatar'
-import { gameParticipants } from './engine'
 import { HOW_TO_PLAY } from './index'
 
 export function GameCard({
@@ -67,33 +66,18 @@ export function ProgressCount({
 }
 
 /**
- * The intro is a reading gate with no clock: the round starts when every player says they are
- * ready, or when any player starts it.
+ * The intro is a reading gate with no clock. One button starts the game for the whole room.
  */
 export function IntroActions({
   state,
-  selfId,
-  isHost,
   send,
   accent,
 }: {
   state: PartyState
-  selfId: string
-  isHost: boolean
   send: (action: PartyAction) => void
   accent: string
 }) {
   const rules = state.gameId ? HOW_TO_PLAY[state.gameId] : []
-  const ready = state.ready ?? []
-  const participants = gameParticipants(state)
-  const humans = participants.filter((id) => {
-    const player = state.players.find((item) => item.id === id)
-    return player && !player.isBot
-  })
-  const readyHumans = humans.filter((id) => ready.includes(id))
-  const allReady = humans.length > 0 && readyHumans.length === humans.length
-  const meReady = ready.includes(selfId)
-  const amParticipant = participants.includes(selfId)
 
   return (
     <div className="space-y-3">
@@ -119,48 +103,15 @@ export function IntroActions({
       <div className="rounded-2xl border bg-slate-900/[0.03] p-4" style={{ borderColor: `${accent}30` }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-slate-900">
-              {meReady
-                ? 'You are ready.'
-                : amParticipant
-                  ? 'Read the rules, then tap that you are ready.'
-                  : 'You are watching this round.'}
-            </p>
+            <p className="text-sm font-bold text-slate-900">Read the rules above, then start the game.</p>
             <p className="mt-1 text-xs leading-relaxed text-slate-600">
-              {allReady
-                ? 'Everyone is ready. The round starts now.'
-                : isHost
-                  ? 'The round starts when everyone is ready. Anyone can start it early.'
-                  : 'The round starts when everyone is ready. You can start it early too.'}
+              Everyone can press the button. The first tap starts the game for the whole room.
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {amParticipant ? (
-              meReady ? (
-                <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-900/5 px-3 py-2 text-xs font-bold text-slate-700">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-mint" /> Ready — waiting for the room
-                </span>
-              ) : (
-                <button type="button" className="btn-mint shrink-0" onClick={() => send({ type: 'introReady' })}>
-                  <Check className="h-4 w-4" /> I’m ready
-                </button>
-              )
-            ) : (
-              <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-900/10 bg-slate-900/5 px-3 py-2 text-xs font-bold text-slate-600">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Watching
-              </span>
-            )}
-            <button type="button" className="btn-amber shrink-0" onClick={() => send({ type: 'begin' })}>
-              <Play className="h-4 w-4" /> {allReady ? 'Start round' : 'Start anyway'}
-            </button>
-          </div>
+          <button type="button" className="btn-amber shrink-0" onClick={() => send({ type: 'begin' })}>
+            <Play className="h-4 w-4" /> Start the game
+          </button>
         </div>
-        {humans.length ? (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-900/5 pt-3">
-            <ProgressCount done={readyHumans.length} total={humans.length} noun="ready" accent={accent} />
-            <span className="text-[11px] text-slate-500">There is no clock here. Start when the room is ready.</span>
-          </div>
-        ) : null}
       </div>
     </div>
   )

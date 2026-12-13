@@ -4,7 +4,7 @@ import { GAMES, type GameMeta } from '../games'
 import { PHASE_TIMER_OPTIONS } from '../games/timers'
 import { isLeadGame } from '../games/engine'
 import { cn } from '../lib/utils'
-import { AvatarPicker, PlayerAvatar } from './Avatar'
+import { NamePicker, PlayerAvatar } from './Avatar'
 import { ConfirmDialog } from './ConfirmDialog'
 import { GameIcon } from './GameIcon'
 import { useToast } from './Toast'
@@ -63,6 +63,7 @@ export function Lobby({
       return a.joinedAt - b.joinedAt
     })
   }, [state.players, state.hostId])
+  const selfPlayer = players.find((player) => player.id === selfId)
   const bots = state.players.filter((p) => p.isBot)
   const humans = state.players.length - bots.length
   const count = state.players.length
@@ -252,7 +253,7 @@ export function Lobby({
                         type="button"
                         onClick={openEdit}
                         className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-900/10 hover:text-slate-900"
-                        aria-label="Edit your name and avatar"
+                        aria-label="Edit your name"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -424,21 +425,22 @@ export function Lobby({
             <div className="flex items-start justify-between">
               <div>
                 <p className="eyebrow">Your player card</p>
-                <h2 className="font-display text-2xl font-black text-slate-900">Change your look</h2>
+                <h2 className="font-display text-2xl font-black text-slate-900">Change your name</h2>
               </div>
               <button type="button" className="text-sm font-bold text-slate-600 hover:text-slate-900" onClick={() => setEditOpen(false)}>
                 Close
               </button>
             </div>
+            {selfPlayer ? (
+              <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] p-3">
+                <PlayerAvatar player={selfPlayer} size="md" />
+                <p className="text-[11px] leading-relaxed text-slate-600">
+                  This is your face and color. The room picks them, so no two players look the same.
+                </p>
+              </div>
+            ) : null}
             <div className="mt-4">
-              <AvatarPicker
-                avatar={draft.avatar}
-                color={draft.color}
-                name={draft.name}
-                onAvatar={(avatar) => setDraft({ ...draft, avatar })}
-                onColor={(color) => setDraft({ ...draft, color })}
-                onName={(name) => setDraft({ ...draft, name })}
-              />
+              <NamePicker name={draft.name} onName={(name) => setDraft({ ...draft, name })} />
             </div>
             <button
               type="button"

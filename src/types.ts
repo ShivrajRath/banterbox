@@ -252,8 +252,6 @@ export type PartyState = {
   round: number
   phaseStartedAt: number
   deadline: number | null
-  /** Players who confirmed they read the intro. Bots count as ready. */
-  ready: string[]
   log: LogEntry[]
   trivia: TriviaState | null
   draw: DrawState | null
@@ -268,7 +266,6 @@ export type PartyState = {
 export type PartyAction =
   | { type: 'start'; gameId: GameId }
   | { type: 'begin' }
-  | { type: 'introReady' }
   | { type: 'skip' }
   | { type: 'nextRound' }
   | { type: 'lobby' }

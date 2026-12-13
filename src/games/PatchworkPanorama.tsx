@@ -427,7 +427,7 @@ export function PatchworkPanorama({
             <span className="self-center text-[11px] font-bold text-slate-500">+ {STAMPS.length - 10} more</span>
           </div>
         </GameCard>
-        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />
+        <IntroActions state={state} send={send} accent={ACCENT} />
       </div>
     )
   }

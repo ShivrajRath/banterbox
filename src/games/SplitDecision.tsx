@@ -468,7 +468,7 @@ export function SplitDecision({
           </GameCard>
         </div>
 
-        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />
+        <IntroActions state={state} send={send} accent={ACCENT} />
       </div>
     )
   }

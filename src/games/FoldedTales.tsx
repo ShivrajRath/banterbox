@@ -558,7 +558,7 @@ export function FoldedTales({
     return (
       <div className="space-y-3">
         <GenrePicker state={state} selfId={selfId} isHost={isHost} send={send} />
-        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />
+        <IntroActions state={state} send={send} accent={ACCENT} />
       </div>
     )
   }

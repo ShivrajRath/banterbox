@@ -14,12 +14,10 @@ const ACCENT = '#34D399'
 export function EmojiGame({
   state,
   selfId,
-  isHost,
   send,
 }: {
   state: PartyState
   selfId: string
-  isHost: boolean
   send: (action: PartyAction) => void
 }) {
   const st = state.emoji
@@ -59,7 +57,7 @@ export function EmojiGame({
             This example never comes up in a round. The riddles are the trickier ones, and you get a full minute.
           </p>
         </GameCard>
-        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />
+        <IntroActions state={state} send={send} accent={ACCENT} />
       </div>
     )
   }

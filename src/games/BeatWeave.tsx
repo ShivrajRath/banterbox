@@ -294,7 +294,7 @@ export function BeatWeave({
             Everything is in C major pentatonic. Layer anything on top of anything and it still harmonises.
           </p>
         </GameCard>
-        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />
+        <IntroActions state={state} send={send} accent={ACCENT} />
       </div>
     )
   }

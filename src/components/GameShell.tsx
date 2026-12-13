@@ -41,7 +41,7 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
   }
   if (game === 'split') {
     if (state.phase === 'INTRO') {
-      return 'Pick a deck and a length. Everyone can add one room prompt. The first split starts when the room is ready.'
+      return 'Pick a deck and a length, and add one room prompt if you like. Press Start the game when you are ready.'
     }
     if (state.phase === 'INPUT') {
       return amParticipant
@@ -52,8 +52,8 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
   }
   if (state.phase === 'INTRO') {
     return game === 'folded'
-      ? 'Vote for a genre, then get ready. There is no clock here, so anyone can start the tale when the room is ready.'
-      : 'Read the rules below. There is no clock here, so anyone can start the round when the room is ready.'
+      ? 'Vote for a genre, then press Start the game. There is no clock here.'
+      : 'Read the rules below, then press Start the game. There is no clock here.'
   }
   if (state.phase === 'REVEAL') {
     if (game === 'trivia') return 'The right answer is out. Here is how the room voted.'
@@ -205,13 +205,13 @@ export function GameShell({
             </div>
           )
         })}
-        {state.phase === 'INTRO' || (isHost && !final && !(game.coop && state.phase === 'REVEAL')) ? (
+        {isHost && state.phase !== 'INTRO' && !final && !(game.coop && state.phase === 'REVEAL') ? (
           <button
             type="button"
             className="flex shrink-0 items-center gap-1.5 rounded-2xl border border-dashed border-slate-900/15 px-3 py-2 text-xs font-semibold text-slate-500 transition hover:border-slate-900/25 hover:text-slate-700"
-            onClick={() => send(state.phase === 'INTRO' ? { type: 'begin' } : { type: 'skip' })}
+            onClick={() => send({ type: 'skip' })}
           >
-            <Sparkles className="h-3.5 w-3.5" /> {state.phase === 'INTRO' ? 'Start round' : 'Skip phase'}
+            <Sparkles className="h-3.5 w-3.5" /> Skip phase
           </button>
         ) : null}
       </div>

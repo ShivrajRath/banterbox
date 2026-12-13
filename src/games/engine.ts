@@ -34,6 +34,7 @@ import {
 import { AVATARS, COLORS, pick, shuffle } from '../lib/utils'
 import {
   BEAT_SECONDS,
+  DEFAULT_ROUNDS,
   DEFAULT_TIMER_SECONDS,
   GIFT_GUESS_SECONDS,
   GIFT_PICK_SECONDS,
@@ -271,7 +272,7 @@ export function createInitialState(
     createdAt: now,
     updatedAt: now,
     timerSeconds: DEFAULT_TIMER_SECONDS,
-    rounds: 5,
+    rounds: DEFAULT_ROUNDS,
     players: [host],
     scoreMemory: {},
     gameId: null,
@@ -279,7 +280,6 @@ export function createInitialState(
     round: 0,
     phaseStartedAt: now,
     deadline: null,
-    ready: [],
     log: [{ id: `${now}-welcome`, text: 'Party room opened. Invite the crew.', at: now, tone: 'good' }],
     trivia: null,
     draw: null,
@@ -292,7 +292,7 @@ export function createInitialState(
   }
 }
 
-/** Give a new player a face and color that no one else in the room uses. */
+/** Give a new player a face and color that no one else in the room uses, so the room is easy to read. */
 function uniqueLook(state: PartyState, profile: Profile): Profile {
   const usedAvatars = new Set(state.players.map((player) => player.avatar))
   const usedColors = new Set(state.players.map((player) => player.color))
@@ -313,19 +313,12 @@ export function upsertPlayer(
 ): PartyState {
   const existing = playerById(state, id)
   if (existing) {
-    if (
-      existing.name === profile.name &&
-      existing.avatar === profile.avatar &&
-      existing.color === profile.color
-    ) {
-      return state
-    }
+    // Keep the face and color the room already gave this player, so no two players look alike.
+    if (existing.name === profile.name) return state
     return stamp(
       {
         ...state,
-        players: state.players.map((p) =>
-          p.id === id ? { ...p, name: profile.name, avatar: profile.avatar, color: profile.color } : p,
-        ),
+        players: state.players.map((p) => (p.id === id ? { ...p, name: profile.name } : p)),
       },
       now,
     )
@@ -933,7 +926,7 @@ function beginRound(state: PartyState, now: number): PartyState {
   const previousRiddles = state.emoji?.usedRiddles ?? []
   const previousGifts = state.gift?.usedOptions ?? []
   const round = state.round + 1
-  let next: PartyState = { ...resetGameFields(state), round, phase: 'INTRO', ready: [] }
+  let next: PartyState = { ...resetGameFields(state), round, phase: 'INTRO' }
   if (state.gameId === 'trivia') next = setupTrivia(next, now, previousQuestions)
   if (state.gameId === 'draw') next = setupDraw(next, now, previousWords)
   if (state.gameId === 'emoji') next = setupEmoji(next, now, previousRiddles)
@@ -961,7 +954,6 @@ export function startGame(state: PartyState, gameId: GameId, now = Date.now()): 
     phase: 'LOBBY',
     deadline: null,
     phaseStartedAt: now,
-    ready: [],
   }
   const coop = isCoopGame(gameId)
   next = {
@@ -1004,7 +996,6 @@ export function backToLobby(state: PartyState, now = Date.now()): PartyState {
       round: 0,
       deadline: null,
       phaseStartedAt: now,
-      ready: [],
       players: state.players.map((p) => ({ ...p, score: 0 })),
       scoreMemory: {},
       log: addLog(state, 'Back in the lobby. Pick the next game.', 'info', now),
@@ -1206,11 +1197,6 @@ function isReady(state: PartyState): boolean {
     if (settled.length) current = settled
   }
   if (!current.length) return false
-
-  if (state.phase === 'INTRO') {
-    const ready = state.ready ?? []
-    return current.every((id) => ready.includes(id) || playerById(state, id)?.isBot)
-  }
 
   if (game === 'trivia' && state.phase === 'INPUT' && state.trivia) {
     return current.every((id) => state.trivia?.answers[id] !== undefined)
@@ -1416,15 +1402,6 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
     // Any player can start the first round once they have read the rules.
     if (state.phase === 'INTRO' && actor) return beginInput(state, now)
     return state
-  }
-
-  if (action.type === 'introReady') {
-    if (state.phase !== 'INTRO') return state
-    const ready = state.ready ?? []
-    if (ready.includes(actorId)) return state
-    if (!gameParticipants(state).includes(actorId)) return state
-    const next = stamp({ ...state, ready: [...ready, actorId] }, now)
-    return isReady(next) ? advancePhase(next, now) : next
   }
 
   if (action.type === 'skip') {

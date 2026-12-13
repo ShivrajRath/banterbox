@@ -1,5 +1,5 @@
 import type { AvatarId, Player } from '../types'
-import { AVATARS, AVATAR_LABELS, COLORS, cn } from '../lib/utils'
+import { cn } from '../lib/utils'
 
 const SIZES = {
   xs: 'h-8 w-8 rounded-xl',
@@ -201,23 +201,11 @@ export function Avatar({
   )
 }
 
-export function AvatarPicker({
-  avatar,
-  color,
-  name,
-  onAvatar,
-  onColor,
-  onName,
-  compact = false,
-}: {
-  avatar: AvatarId
-  color: string
-  name: string
-  onAvatar: (id: AvatarId) => void
-  onColor: (hex: string) => void
-  onName: (name: string) => void
-  compact?: boolean
-}) {
+/**
+ * Players only pick a name. The room gives everyone a different face and color when they join,
+ * so two players never look alike.
+ */
+export function NamePicker({ name, onName }: { name: string; onName: (name: string) => void }) {
   return (
     <div>
       <label className="label" htmlFor="display-name">
@@ -233,52 +221,9 @@ export function AvatarPicker({
         autoComplete="nickname"
         spellCheck={false}
       />
-
-      <div className="mt-4 flex items-center justify-between">
-        <span className="label mb-0">Pick your face</span>
-        <span className="text-[11px] font-semibold text-slate-500">{AVATAR_LABELS[avatar]}</span>
-      </div>
-      <div className={cn('mt-2 grid gap-2', compact ? 'grid-cols-6' : 'grid-cols-4 sm:grid-cols-6')}>
-        {AVATARS.map((id) => {
-          const active = id === avatar
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onAvatar(id)}
-              aria-label={AVATAR_LABELS[id]}
-              aria-pressed={active}
-              className={cn(
-                'group relative flex items-center justify-center rounded-2xl p-1 transition',
-                active ? 'ring-2 ring-offset-2 ring-offset-ink' : 'opacity-80 hover:opacity-100',
-              )}
-              style={active ? { boxShadow: `0 0 0 2px ${color}` } : undefined}
-            >
-              <Avatar id={id} color={color} size="sm" className="w-full" />
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="mt-4">
-        <span className="label">Your color</span>
-        <div className="flex flex-wrap gap-2.5">
-          {COLORS.map((hex) => (
-            <button
-              key={hex}
-              type="button"
-              onClick={() => onColor(hex)}
-              aria-label={`Color ${hex}`}
-              aria-pressed={hex === color}
-              className={cn(
-                'h-9 w-9 rounded-full transition',
-                hex === color ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 ring-offset-ink' : 'hover:scale-105',
-              )}
-              style={{ background: hex }}
-            />
-          ))}
-        </div>
-      </div>
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+        That is all you need. The room gives you your own avatar and color.
+      </p>
     </div>
   )
 }

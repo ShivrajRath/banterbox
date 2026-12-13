@@ -3,7 +3,7 @@ import { Activity, ArrowRight, Bot, Hash, Sparkles, Users, WifiOff, Zap } from '
 import type { Profile } from '../types'
 import { GAMES } from '../games'
 import { cn, isCodeValid, normalizeCode } from '../lib/utils'
-import { AvatarPicker } from './Avatar'
+import { NamePicker } from './Avatar'
 import { GameIcon } from './GameIcon'
 import { Logo } from './Logo'
 import { SoundToggle } from './SoundToggle'
@@ -207,14 +207,7 @@ export function Landing({
               ) : null}
 
               <div className="mt-4">
-                <AvatarPicker
-                  avatar={profile.avatar}
-                  color={profile.color}
-                  name={profile.name}
-                  onAvatar={(avatar) => onChangeProfile({ ...profile, avatar })}
-                  onColor={(color) => onChangeProfile({ ...profile, color })}
-                  onName={(name) => onChangeProfile({ ...profile, name })}
-                />
+                <NamePicker name={profile.name} onName={(name) => onChangeProfile({ ...profile, name })} />
               </div>
 
               {mode === 'join' ? (

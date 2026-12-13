@@ -82,12 +82,10 @@ function GiftGrid({
 export function GiftGame({
   state,
   selfId,
-  isHost,
   send,
 }: {
   state: PartyState
   selfId: string
-  isHost: boolean
   send: (action: PartyAction) => void
 }) {
   const st = state.gift
@@ -146,7 +144,7 @@ export function GiftGame({
             {GIFT_PICK_SECONDS} seconds to pick, then {GIFT_GUESS_SECONDS} seconds to guess.
           </p>
         </GameCard>
-        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />
+        <IntroActions state={state} send={send} accent={ACCENT} />
       </div>
     )
   }

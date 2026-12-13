@@ -265,12 +265,10 @@ function DrawBoard({
 export function DrawGame({
   state,
   selfId,
-  isHost,
   send,
 }: {
   state: PartyState
   selfId: string
-  isHost: boolean
   send: (action: PartyAction) => void
 }) {
   const st = state.draw
@@ -311,7 +309,7 @@ export function DrawGame({
             </div>
           ))}
         </div>
-        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />
+        <IntroActions state={state} send={send} accent={ACCENT} />
       </div>
     )
   }

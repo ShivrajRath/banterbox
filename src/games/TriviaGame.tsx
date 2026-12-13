@@ -35,12 +35,10 @@ function QuestionHeader({ question }: { question: TriviaQuestion }) {
 export function TriviaGame({
   state,
   selfId,
-  isHost,
   send,
 }: {
   state: PartyState
   selfId: string
-  isHost: boolean
   send: (action: PartyAction) => void
 }) {
   const st = state.trivia
@@ -117,7 +115,7 @@ export function TriviaGame({
           ))}
         </div>
 
-        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />
+        <IntroActions state={state} send={send} accent={ACCENT} />
       </div>
     )
   }

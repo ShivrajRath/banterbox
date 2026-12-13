@@ -131,14 +131,14 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'Guessers type an answer. A correct guess scores 10 points, and the drawer scores 5.',
     'The round ends when every guesser is correct, or when the timer runs out.',
     'Every player draws once, so the game lasts as many rounds as the room has players.',
-    'Guessers get one minute per word, and the words are the tricky ones.',
+    'Guessers get 90 seconds per word, and the words are the tricky ones.',
   ],
   emoji: [
     'A few emojis and a short question appear, like 🚢🧊💔 and “Name the movie”.',
     'Everyone types the answer as fast as they can.',
     'A correct answer scores 10 points.',
     'The first correct answer scores 5 more. You can keep trying until the timer ends.',
-    'You get one minute to type, and the riddles are the tricky ones.',
+    'You get 90 seconds to type, and the riddles are the tricky ones.',
   ],
   gift: [
     'Each round, one player is the gift giver. They get six gifts and pick one in secret.',

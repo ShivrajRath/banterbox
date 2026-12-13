@@ -3,7 +3,9 @@ import type { GameId } from '../types'
 /** Shared game timing values. Keep the lobby options and the engine in one place. */
 export const PHASE_TIMER_OPTIONS = [45, 60, 90] as const
 export type PhaseTimerSeconds = (typeof PHASE_TIMER_OPTIONS)[number]
-export const DEFAULT_TIMER_SECONDS: PhaseTimerSeconds = 60
+export const DEFAULT_TIMER_SECONDS: PhaseTimerSeconds = 90
+/** A new room plays seven rounds unless the host changes it. */
+export const DEFAULT_ROUNDS = 7
 
 /** Older rooms can hold a timer the picker no longer offers. Map it to the nearest current option. */
 const RETIRED_TIMER_SECONDS: Record<number, PhaseTimerSeconds> = { 120: 60, 180: 90 }
