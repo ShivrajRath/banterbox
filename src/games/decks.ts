@@ -912,7 +912,7 @@ export const WORD_BOMB_WORDS: Record<string, string[]> = {
   IT: ['kitten', 'little', 'kitchen', 'city', 'visit', 'habit', 'spirit'],
   ES: ['nest', 'test', 'dress', 'forest', 'cheese', 'lesson', 'festival'],
   CO: ['cookie', 'coffee', 'coconut', 'bacon', 'cocoa', 'second', 'cotton'],
-  UN: ['lunch', 'sunny', 'sunday', 'jungle', 'thunder', 'funny', 'bunch'],
+  UN: ['lunch', 'sunny', 'country', 'jungle', 'thunder', 'funny', 'bunch'],
   PR: ['spring', 'present', 'pretty', 'prince', 'prawn', 'apricot', 'price'],
   PL: ['plant', 'plane', 'plate', 'apple', 'playground', 'plum', 'planet'],
   TR: ['tree', 'train', 'truck', 'street', 'trumpet', 'tractor', 'strawberry'],

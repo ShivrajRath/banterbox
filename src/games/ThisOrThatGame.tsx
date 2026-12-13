@@ -14,13 +14,11 @@ function OptionCard({
   option,
   side,
   active,
-  disabled,
   onPick,
 }: {
   option: ThisOrThatOption
   side: 0 | 1
   active?: boolean
-  disabled?: boolean
   onPick?: () => void
 }) {
   const label = (
@@ -54,14 +52,12 @@ function OptionCard({
     <button
       type="button"
       onClick={onPick}
-      disabled={disabled}
       aria-pressed={active}
       className={cn(
         'flex min-h-[9.5rem] flex-col items-center justify-center rounded-3xl border px-4 py-5 text-center transition',
         active
           ? 'border-orange-400 bg-orange-400/15 shadow-[0_0_0_4px_rgba(251,146,60,.12)]'
           : 'border-white/10 bg-white/[0.03] hover:-translate-y-0.5 hover:border-white/25',
-        disabled && 'cursor-not-allowed opacity-60',
       )}
     >
       {label}
@@ -113,9 +109,10 @@ export function ThisOrThatGame({
   const right = THIS_OR_THAT[st.pair[1]]
   if (!left || !right) return null
 
+  const present = st.participants.filter((id) => state.players.some((player) => player.id === id))
   const amParticipant = st.participants.includes(selfId)
   const myVote = st.votes[selfId]
-  const votedCount = Object.keys(st.votes).length
+  const votedCount = present.filter((id) => st.votes[id] !== undefined).length
   const result = st.result
 
   if (state.phase === 'INTRO') {
@@ -127,7 +124,7 @@ export function ThisOrThatGame({
               <Shuffle className="h-3.5 w-3.5" /> Round {Math.max(1, state.round)} pair
             </p>
             <span className="chip px-2.5 py-1 text-[10px]">
-              <Users className="h-3 w-3" /> {st.participants.length} voting
+              <Users className="h-3 w-3" /> {present.length} voting
             </span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
@@ -184,7 +181,7 @@ export function ThisOrThatGame({
               Your side stays secret until the reveal. The room cannot follow you.
             </p>
             <div className="mt-3">
-              <ProgressCount done={votedCount} total={st.participants.length} noun="votes in" accent={ACCENT} />
+              <ProgressCount done={votedCount} total={present.length} noun="votes in" accent={ACCENT} />
             </div>
           </LockedPanel>
           <GameCard accent={ACCENT}>
@@ -194,7 +191,7 @@ export function ThisOrThatGame({
               <p className="font-display text-2xl font-black text-white">{picked.label}</p>
             </div>
             <p className="mt-3 text-[11px] text-slate-500">
-              {votedCount} of {st.participants.length} players have voted.
+              {votedCount} of {present.length} players have voted.
             </p>
           </GameCard>
         </div>
@@ -208,7 +205,7 @@ export function ThisOrThatGame({
             <p className="eyebrow">Pick a side</p>
             <p className="mt-1 text-sm text-slate-400">Go with the one you would actually choose.</p>
           </div>
-          <ProgressCount done={votedCount} total={st.participants.length} noun="votes in" accent={ACCENT} />
+          <ProgressCount done={votedCount} total={present.length} noun="votes in" accent={ACCENT} />
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
           <OptionCard
@@ -254,8 +251,7 @@ export function ThisOrThatGame({
     const percentA = total ? Math.round((result.a / total) * 100) : 50
     const myPoints = myVote === undefined ? 0 : result.tie ? 1 : myVote === result.winner ? 2 : 0
     const winnerOption = result.winner === null ? null : result.winner === 0 ? left : right
-    const votersFor = (wanted: 0 | 1) =>
-      st.participants.filter((id) => st.votes[id] === wanted)
+    const votersFor = (wanted: 0 | 1) => present.filter((id) => st.votes[id] === wanted)
 
     return (
       <div className="space-y-3">

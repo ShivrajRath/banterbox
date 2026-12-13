@@ -193,6 +193,8 @@ export type TriviaState = {
   usedQuestions: number[]
   answers: Record<string, number>
   answeredAt: Record<string, number>
+  /** Set at the reveal so the screen and the score agree on the speed bonus. */
+  fastestId: string | null
 }
 
 export type ThisOrThatOption = {

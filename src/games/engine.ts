@@ -35,6 +35,7 @@ import {
   TRIVIA_QUESTIONS,
   WORD_BOMB_COMBOS,
 } from './decks'
+import { isDictionaryWord } from './dictionary'
 import { emojiCount, hashString, shuffle } from '../lib/utils'
 import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
 import {
@@ -429,6 +430,7 @@ function setupTrivia(state: PartyState, now: number, previous: number[]): PartyS
     usedQuestions: draw.used,
     answers: {},
     answeredAt: {},
+    fastestId: null,
   }
   return {
     ...state,
@@ -854,6 +856,7 @@ function finishTrivia(state: PartyState, now: number): PartyState {
   return enter(
     {
       ...next,
+      trivia: { ...st, fastestId },
       log: addLog(
         next,
         correct.length
@@ -1575,10 +1578,11 @@ export function normalizeWord(raw: string): string {
   return raw.toLowerCase().replace(/[^a-z]/g, '')
 }
 
-/** A Word Bomb word needs at least 3 letters and the round combo, in order. */
+/** 3–10 letters, the round combo in order, and a real word in the built-in list. */
 export function wordBombValid(word: string, combo: string): boolean {
-  if (word.length < 3) return false
-  return word.includes(combo.toLowerCase())
+  if (word.length < 3 || word.length > 10) return false
+  if (!word.includes(combo.toLowerCase())) return false
+  return isDictionaryWord(word)
 }
 
 /** Answers that mean the same thing land on the same group key. */

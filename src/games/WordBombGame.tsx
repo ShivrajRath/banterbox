@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Bomb, Check, Crown, Lock, Sparkles, X } from 'lucide-react'
 import type { PartyAction, PartyState } from '../types'
 import { normalizeWord, wordBombValid } from './engine'
+import { isDictionaryWord } from './dictionary'
 import { WORD_BOMB_WORDS } from './decks'
 import { cn } from '../lib/utils'
 import { sfx } from '../lib/audio'
@@ -56,14 +57,16 @@ export function WordBombGame({
 
   if (!st) return null
 
+  const present = st.participants.filter((id) => state.players.some((player) => player.id === id))
   const combo = st.combo
   const word = normalizeWord(value)
-  const hasCombo = wordBombValid(word, combo)
-  const longEnough = word.length >= 3
-  const canSend = hasCombo && longEnough
+  const rightLength = word.length >= 3 && word.length <= 10
+  const hasCombo = word.includes(combo.toLowerCase())
+  const knownWord = word.length > 0 && isDictionaryWord(word)
+  const canSend = wordBombValid(word, combo)
   const amParticipant = st.participants.includes(selfId)
   const myWord = st.words[selfId]
-  const submitted = st.participants.filter((id) => st.words[id] !== undefined).length
+  const submitted = present.filter((id) => st.words[id] !== undefined).length
   const results = st.results ?? []
 
   const comboPlate = (
@@ -91,7 +94,7 @@ export function WordBombGame({
           </p>
           <div className="mt-3">{comboPlate}</div>
           <p className="mt-4 text-center text-sm leading-relaxed text-slate-300">
-            Type one English word that contains both letters in that order, before the timer runs out.
+            Type one English word of 3–10 letters that contains both letters in that order, before the timer runs out.
           </p>
           {example ? (
             <p className="mt-3 text-center text-xs text-slate-400">
@@ -143,7 +146,7 @@ export function WordBombGame({
               Nobody sees your word until the reveal. Now we find out who thought of the same one.
             </p>
             <div className="mt-3">
-              <ProgressCount done={submitted} total={st.participants.length} noun="words in" accent={ACCENT} />
+              <ProgressCount done={submitted} total={present.length} noun="words in" accent={ACCENT} />
             </div>
           </LockedPanel>
           <GameCard accent={ACCENT}>
@@ -151,7 +154,7 @@ export function WordBombGame({
             <p className="mt-2">
               <ComboWord word={myWord} combo={combo} className="font-display text-4xl font-black text-white" />
             </p>
-            <p className="mt-3 text-[11px] text-slate-500">{submitted} of {st.participants.length} words are in.</p>
+            <p className="mt-3 text-[11px] text-slate-500">{submitted} of {present.length} words are in.</p>
           </GameCard>
         </div>
       )
@@ -163,7 +166,7 @@ export function WordBombGame({
           <p className="eyebrow flex items-center gap-1.5">
             <Bomb className="h-3.5 w-3.5" /> Defuse the bomb
           </p>
-          <ProgressCount done={submitted} total={st.participants.length} noun="words in" accent={ACCENT} />
+          <ProgressCount done={submitted} total={present.length} noun="words in" accent={ACCENT} />
         </div>
 
         <div className="mt-3">{comboPlate}</div>
@@ -175,12 +178,12 @@ export function WordBombGame({
           id="word-bomb-input"
           className="input text-lg"
           value={value}
-          onChange={(event) => setValue(event.target.value.slice(0, 24))}
+          onChange={(event) => setValue(event.target.value.slice(0, 14))}
           placeholder={example ? `For example: ${example}` : 'Type a word'}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          maxLength={24}
+          maxLength={14}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && canSend) {
               sfx.play('lock')
@@ -191,21 +194,32 @@ export function WordBombGame({
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-            <span className={cn('inline-flex items-center gap-1', longEnough ? 'text-mint' : 'text-slate-500')}>
-              {longEnough ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />} 3+ letters
+            <span className={cn('inline-flex items-center gap-1', rightLength ? 'text-mint' : 'text-slate-500')}>
+              {rightLength ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />} 3–10 letters
             </span>
             <span className={cn('inline-flex items-center gap-1', hasCombo ? 'text-mint' : 'text-slate-500')}>
               {hasCombo ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />} contains {combo}
             </span>
+            <span className={cn('inline-flex items-center gap-1', knownWord ? 'text-mint' : 'text-slate-500')}>
+              {knownWord ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />} real word
+            </span>
           </div>
-          <span className="text-[11px] text-slate-500">{word.length}/24</span>
+          <span className="text-[11px] text-slate-500">{word.length}/10</span>
         </div>
 
         {word ? (
           <div className="mt-3 rounded-2xl border border-white/10 bg-ink/50 px-4 py-3 text-center">
             <ComboWord word={word} combo={combo} className="font-display text-3xl font-black text-white" />
             <p className={cn('mt-1 text-[11px] font-bold', canSend ? 'text-mint' : 'text-coral')}>
-              {canSend ? 'That works. Send it before the fuse ends.' : `Add ${combo} in that order to score.`}
+              {canSend
+                ? 'That works. Send it before the fuse ends.'
+                : word.length < 3
+                  ? 'Use at least 3 letters.'
+                  : word.length > 10
+                    ? 'Keep it to 10 letters.'
+                    : !hasCombo
+                      ? `Add ${combo} in that order to score.`
+                      : 'We do not know that word. Try a common English word.'}
             </p>
           </div>
         ) : null}
@@ -222,7 +236,8 @@ export function WordBombGame({
           <Lock className="h-4 w-4" /> Send my word
         </button>
         <p className="mt-2 text-center text-[10px] text-slate-500">
-          One word only. A repeated word still scores 3, but not the unique bonus.
+          One word only, checked against a built-in English word list. A repeated word still scores 3, but not the
+          unique bonus.
         </p>
       </GameCard>
     )
@@ -241,7 +256,7 @@ export function WordBombGame({
               </p>
               <p className="mt-1 font-display text-2xl font-black leading-tight text-white sm:text-3xl">
                 {validWords.length
-                  ? `${validWords.length} of ${st.participants.length} defused it`
+                  ? `${validWords.length} of ${present.length} defused it`
                   : 'The bomb wins this round'}
               </p>
             </div>
@@ -279,7 +294,7 @@ export function WordBombGame({
         <GameCard accent={ACCENT}>
           <p className="eyebrow">Every word, every point</p>
           <div className="mt-3 space-y-1.5">
-            {st.participants.map((id) => {
+            {present.map((id) => {
               const player = state.players.find((item) => item.id === id)
               const result = results.find((item) => item.playerId === id)
               if (!player) return null

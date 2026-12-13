@@ -39,9 +39,10 @@ export function ThinkAlikeGame({
 
   if (!st || !prompt) return null
 
+  const present = st.participants.filter((id) => state.players.some((player) => player.id === id))
   const amParticipant = st.participants.includes(selfId)
   const myAnswer = st.answers[selfId]
-  const answeredCount = st.participants.filter((id) => st.answers[id] !== undefined).length
+  const answeredCount = present.filter((id) => st.answers[id] !== undefined).length
   const trimmed = value.trim()
 
   const promptPlate = (
@@ -61,7 +62,7 @@ export function ThinkAlikeGame({
               <Brain className="h-3.5 w-3.5" /> Today’s prompt
             </p>
             <span className="chip px-2.5 py-1 text-[10px]">
-              <Users className="h-3 w-3" /> {st.participants.length} answering
+              <Users className="h-3 w-3" /> {present.length} answering
             </span>
           </div>
           <div className="mt-3">{promptPlate}</div>
@@ -112,14 +113,14 @@ export function ThinkAlikeGame({
               No edits and no hints. We group the answers at the reveal.
             </p>
             <div className="mt-3">
-              <ProgressCount done={answeredCount} total={st.participants.length} noun="answers in" accent={ACCENT} />
+              <ProgressCount done={answeredCount} total={present.length} noun="answers in" accent={ACCENT} />
             </div>
           </LockedPanel>
           <GameCard accent={ACCENT}>
             <p className="eyebrow">Your answer</p>
             <p className="mt-2 font-display text-2xl font-black text-white">“{myAnswer}”</p>
             <p className="mt-3 text-[11px] text-slate-500">
-              {answeredCount} of {st.participants.length} answers are in.
+              {answeredCount} of {present.length} answers are in.
             </p>
           </GameCard>
         </div>
@@ -132,7 +133,7 @@ export function ThinkAlikeGame({
           <p className="eyebrow flex items-center gap-1.5">
             <Brain className="h-3.5 w-3.5" /> Think like the room
           </p>
-          <ProgressCount done={answeredCount} total={st.participants.length} noun="answers in" accent={ACCENT} />
+          <ProgressCount done={answeredCount} total={present.length} noun="answers in" accent={ACCENT} />
         </div>
         <div className="mt-3">{promptPlate}</div>
         <label className="label mt-4" htmlFor="think-alike-input">

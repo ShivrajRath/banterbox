@@ -164,10 +164,10 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
   ],
   wordbomb: [
     'Each round shows two letters, like TH.',
-    'Type one English word with those letters in that order, before the bomb goes off. For example: bath.',
+    'Type one English word of 3–10 letters with those letters in that order, before the bomb goes off. For example: bath.',
     'A valid word scores 3 points.',
     'A word that nobody else found scores 2 more, and the longest word scores 2 more.',
-    'Nonsense does not score. The room sees every word at the reveal.',
+    'The checker uses a built-in word list, so stick to common English words. Nonsense does not score, and the room sees every word at the reveal.',
   ],
   thinkalike: [
     'A prompt appears, like “Name a pizza topping.”',

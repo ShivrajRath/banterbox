@@ -11,7 +11,6 @@ import {
   PITCH_BUZZWORDS,
   SPECTRUM_PAIRS,
   THINK_ALIKE_PROMPTS,
-  THIS_OR_THAT,
   TRIVIA_QUESTIONS,
   WORD_BOMB_WORDS,
 } from './decks'
@@ -223,9 +222,7 @@ function chooseAction(state: PartyState, bot: Player, now: number): PartyAction 
   if (game === 'thisorthat' && state.thisOrThat) {
     if (state.phase !== 'VOTE') return null
     if (now < dueAt(state, bot, 'side')) return null
-    const roll = hashString(`${bot.id}-${state.round}-side`) % 100
-    const label = THIS_OR_THAT[state.thisOrThat.pair[0]]?.label.toLowerCase() ?? ''
-    const side: 0 | 1 = roll < (label === 'coffee' ? 64 : 50) ? 0 : 1
+    const side: 0 | 1 = hashString(`${bot.id}-${state.round}-side`) % 2 === 0 ? 0 : 1
     return { type: 'thisOrThatVote', side }
   }
 

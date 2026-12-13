@@ -52,17 +52,15 @@ export function TriviaGame({
 
   if (!st || !question) return null
 
+  const present = st.participants.filter((id) => state.players.some((player) => player.id === id))
   const amParticipant = st.participants.includes(selfId)
   const myAnswer = st.answers[selfId]
-  const answeredCount = st.participants.filter((id) => st.answers[id] !== undefined).length
-  const correctIds = st.participants.filter((id) => st.answers[id] === question.answer)
-  const fastestId = correctIds.reduce<string | null>((best, id) => {
-    if (best === null) return id
-    return (st.answeredAt[id] ?? Infinity) < (st.answeredAt[best] ?? Infinity) ? id : best
-  }, null)
+  const answeredCount = present.filter((id) => st.answers[id] !== undefined).length
+  const correctIds = present.filter((id) => st.answers[id] === question.answer)
+  const fastestId = st.fastestId
   const quickDraw = (id: string) => id === fastestId
   const pointsFor = (id: string) => (st.answers[id] === question.answer ? 3 + (quickDraw(id) ? 2 : 0) : 0)
-  const countFor = (index: number) => st.participants.filter((id) => st.answers[id] === index).length
+  const countFor = (index: number) => present.filter((id) => st.answers[id] === index).length
 
   if (state.phase === 'INTRO') {
     return (
@@ -70,25 +68,33 @@ export function TriviaGame({
         <GameCard accent={ACCENT}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <QuestionCard question={question} />
+              <p className="eyebrow flex items-center gap-1.5">
+                <CircleHelp className="h-3.5 w-3.5" /> {question.category}
+              </p>
+              <p className="mt-2 font-display text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl">
+                The question stays hidden until the clock starts.
+              </p>
             </div>
-            <span className="chip px-2.5 py-1 text-[10px]">{st.participants.length} answering</span>
+            <span className="chip px-2.5 py-1 text-[10px] text-slate-400">
+              <Lock className="h-3 w-3" /> {present.length} answering
+            </span>
           </div>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            {question.choices.map((option, index) => (
+            {LETTERS.map((letter) => (
               <div
-                key={option}
+                key={letter}
                 className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5"
               >
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-pink-400/15 text-[10px] font-black text-pink-300">
-                  {LETTERS[index]}
+                  {letter}
                 </span>
-                <span className="text-sm font-semibold text-slate-200">{option}</span>
+                <span className="h-2.5 w-24 rounded-full bg-white/10" />
+                <span className="ml-auto text-[10px] font-bold uppercase tracking-wide text-slate-600">hidden</span>
               </div>
             ))}
           </div>
           <p className="mt-3 text-[11px] text-slate-500">
-            This is a look at the round. The answers open when the clock starts.
+            Category only, no spoilers. The four answers open when the round starts.
           </p>
         </GameCard>
 
@@ -136,7 +142,7 @@ export function TriviaGame({
               Your pick stays secret until the reveal. No last-second changes, no regrets.
             </p>
             <div className="mt-3">
-              <ProgressCount done={answeredCount} total={st.participants.length} noun="answers in" accent={ACCENT} />
+              <ProgressCount done={answeredCount} total={present.length} noun="answers in" accent={ACCENT} />
             </div>
           </LockedPanel>
           <GameCard accent={ACCENT}>
@@ -147,7 +153,7 @@ export function TriviaGame({
               </span>
               <p className="text-lg font-bold text-white">{question.choices[myAnswer]}</p>
             </div>
-            <p className="mt-3 text-[11px] text-slate-500">{answeredCount} of {st.participants.length} players have answered.</p>
+            <p className="mt-3 text-[11px] text-slate-500">{answeredCount} of {present.length} players have answered.</p>
           </GameCard>
         </div>
       )
@@ -159,7 +165,7 @@ export function TriviaGame({
           <div className="min-w-0 flex-1">
             <QuestionCard question={question} />
           </div>
-          <ProgressCount done={answeredCount} total={st.participants.length} noun="answers in" accent={ACCENT} />
+          <ProgressCount done={answeredCount} total={present.length} noun="answers in" accent={ACCENT} />
         </div>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -231,7 +237,7 @@ export function TriviaGame({
             {question.choices.map((option, index) => {
               const correct = index === question.answer
               const count = countFor(index)
-              const percent = st.participants.length ? Math.round((count / st.participants.length) * 100) : 0
+              const percent = present.length ? Math.round((count / present.length) * 100) : 0
               return (
                 <div
                   key={option}
@@ -289,7 +295,7 @@ export function TriviaGame({
         <GameCard accent={ACCENT}>
           <p className="eyebrow">The room’s answers</p>
           <div className="mt-3 space-y-1.5">
-            {st.participants.map((id) => {
+            {present.map((id) => {
               const player = state.players.find((item) => item.id === id)
               if (!player) return null
               const answer = st.answers[id]
