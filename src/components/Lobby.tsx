@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { GameId, PartyState, Profile } from '../types'
 import { GAMES, type GameMeta } from '../games'
-import { themeForState, type ThemeId } from '../lib/themes'
 import { PHASE_TIMER_OPTIONS } from '../games/timers'
 import { cn } from '../lib/utils'
 import { AvatarPicker, PlayerAvatar } from './Avatar'
 import { ConfirmDialog } from './ConfirmDialog'
 import { GameIcon } from './GameIcon'
-import { ThemePicker } from './ThemePicker'
 import { useToast } from './Toast'
 import {
   Activity,
@@ -37,7 +35,6 @@ export function Lobby({
   onConfig,
   onUpdateProfile,
   onConnectionCheck,
-  onSetTheme,
 }: {
   state: PartyState
   selfId: string
@@ -52,7 +49,6 @@ export function Lobby({
   onConfig: (timerSeconds: number, rounds: number) => void
   onUpdateProfile: (profile: Profile) => void
   onConnectionCheck: () => void
-  onSetTheme: (theme: ThemeId) => void
 }) {
   const { notify } = useToast()
   const [pending, setPending] = useState<GameMeta | null>(null)
@@ -69,7 +65,6 @@ export function Lobby({
   const bots = state.players.filter((p) => p.isBot)
   const humans = state.players.length - bots.length
   const count = state.players.length
-  const theme = themeForState(state.theme)
 
   const selectGame = (game: GameMeta) => {
     if (!isHost) {
@@ -98,12 +93,6 @@ export function Lobby({
               'radial-gradient(30rem 18rem at 0% 0%, rgba(251,191,36,.13), transparent 60%), radial-gradient(22rem 18rem at 100% 100%, rgba(251,113,133,.12), transparent 60%)',
           }}
         />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-2 -top-8 select-none text-[7rem] leading-none opacity-[0.07]"
-        >
-          {theme.emoji}
-        </span>
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <p className="eyebrow flex items-center gap-1.5">
@@ -129,12 +118,6 @@ export function Lobby({
               <button type="button" className="btn-ghost" onClick={onConnectionCheck}>
                 <Activity className="h-4 w-4" /> Connection check
               </button>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="chip px-2.5 py-1 text-[11px]">
-                <span aria-hidden="true">{theme.emoji}</span> {theme.name} mood
-              </span>
-              <span className="text-[11px] text-slate-600">{theme.tagline}</span>
             </div>
             {isHost ? (
               <p className="mt-2 max-w-lg text-[11px] leading-relaxed text-slate-500">
@@ -315,7 +298,6 @@ export function Lobby({
               <SlidersHorizontal className="h-4 w-4 text-slate-500" />
             </div>
             <div className="mt-3 space-y-4">
-              <ThemePicker theme={theme} isHost={isHost} onSetTheme={onSetTheme} />
               <div>
                 <span className="label">Phase timer</span>
                 <div className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-900/10 bg-ink/50 p-1">

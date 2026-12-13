@@ -5,7 +5,6 @@ import { useParty } from './network/useParty'
 import { loadMuted, loadProfile, saveMuted, saveProfile } from './lib/storage'
 import { copyText } from './lib/clipboard'
 import { inviteUrlFor, parseInvite, roomPasswordFor } from './lib/utils'
-import { themeForState } from './lib/themes'
 import { sfx } from './lib/audio'
 import { useToast } from './components/Toast'
 import { Landing } from './components/Landing'
@@ -124,7 +123,6 @@ export default function App() {
   const prevPhase = useRef('')
   const prevPlayers = useRef(0)
   const state = party.state
-  const effectiveTheme = themeForState(state?.theme)
 
   useEffect(() => {
     saveProfile(profile)
@@ -171,13 +169,6 @@ export default function App() {
   useEffect(() => {
     document.title = party.code ? `${party.code} · Banterbox` : 'Banterbox — Party games for remote teams'
   }, [party.code])
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = effectiveTheme.id
-    const meta = document.querySelector('meta[name="theme-color"]')
-    const ink = window.getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
-    if (meta && ink) meta.setAttribute('content', `rgb(${ink})`)
-  }, [effectiveTheme.id])
 
   // A failed peer link can happen after the player is in the room. Show it to the host.
   useEffect(() => {
@@ -259,7 +250,6 @@ export default function App() {
           muted={muted}
           onToggleMute={toggleMute}
           onConnectionCheck={openConnectionCheck}
-          theme={effectiveTheme}
         />
       )
     }
@@ -332,7 +322,6 @@ export default function App() {
               onConfig={(timerSeconds, rounds) => party.send({ type: 'config', timerSeconds, rounds })}
               onUpdateProfile={handleProfile}
               onConnectionCheck={openConnectionCheck}
-              onSetTheme={(nextTheme) => party.send({ type: 'setTheme', theme: nextTheme })}
             />
           ) : (
             <GameShell state={state} selfId={selfId} isHost={isHost} send={party.send}>

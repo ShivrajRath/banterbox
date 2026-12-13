@@ -17,7 +17,6 @@ import type {
   TriviaState,
 } from '../types'
 import { DRAW_WORDS, EMOJI_RIDDLES, TRIVIA_QUESTIONS } from './decks'
-import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
 import { shuffle } from '../lib/utils'
 import {
   BEAT_SECONDS,
@@ -153,7 +152,6 @@ export function createInitialState(
     v: 1,
     hostId,
     roomCode,
-    theme: seasonalThemeFor(new Date(now)),
     createdAt: now,
     updatedAt: now,
     timerSeconds: DEFAULT_TIMER_SECONDS,
@@ -914,7 +912,6 @@ function award(state: PartyState, points: Record<string, number>): PartyState {
 
 const HOST_ONLY = new Set<PartyAction['type']>([
   'config',
-  'setTheme',
   'start',
   'begin',
   'skip',
@@ -937,19 +934,6 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
       : state.timerSeconds
     const rounds = [3, 5, 7].includes(action.rounds) ? action.rounds : state.rounds
     return stamp({ ...state, timerSeconds, rounds }, now)
-  }
-
-  if (action.type === 'setTheme') {
-    if (!isThemeId(action.theme)) return state
-    if (state.theme === action.theme) return state
-    return stamp(
-      {
-        ...state,
-        theme: action.theme,
-        log: addLog(state, `Room mood set to ${themeById(action.theme).name}.`, 'note', now),
-      },
-      now,
-    )
   }
 
   if (action.type === 'start') {
@@ -1174,10 +1158,11 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
       const thread = state.folded.threads[action.thread]
       const line = Math.round(action.line)
       if (!thread || !Number.isInteger(line) || line < 0 || line >= thread.lines.length) return state
-      const key = `${action.thread}:${line}`
+      // One heart per player per line, so two players can love the same line.
+      const key = `${action.thread}:${line}:${actorId}`
       const hearts = state.folded.hearts.includes(key)
         ? state.folded.hearts.filter((item) => item !== key)
-        : [...state.folded.hearts, key].slice(-200)
+        : [...state.folded.hearts, key].slice(-400)
       return stamp({ ...state, folded: { ...state.folded, hearts } }, now)
     }
 
