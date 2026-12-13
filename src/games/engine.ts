@@ -1,4 +1,5 @@
 import type {
+  DifficultyLevel,
   DrawState,
   DrawnStroke,
   EmojiState,
@@ -16,11 +17,10 @@ import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
 import { shuffle } from '../lib/utils'
 import {
   DEFAULT_TIMER_SECONDS,
-  EMOJI_SECONDS,
+  difficultyForRound,
+  phaseSecondsFor,
   PHASE_TIMER_OPTIONS,
-  REVEAL_SECONDS,
   SCOREBOARD_SECONDS,
-  TRIVIA_SECONDS,
   type PhaseTimerSeconds,
 } from './timers'
 
@@ -29,8 +29,8 @@ export const MAX_PLAYERS = 12
 /** Keep the synced room state under Trystero's 64 KB state limit. */
 export const MAX_INK_POINTS = 2200
 const MAX_STROKES = 250
-const INTRO_SECONDS = 45
-const EARLY_ADVANCE_MS = 4200
+const INTRO_SECONDS = 12
+const INTRO_EARLY_ADVANCE_MS = 2600
 
 export const CORRECT_POINTS = 10
 export const SPEED_BONUS = 5
@@ -208,21 +208,35 @@ export function makeHost(state: PartyState, hostId: string, now: number): PartyS
   )
 }
 
-function drawIndex(size: number, used: number[]): { index: number; used: number[] } {
-  const all = Array.from({ length: size }, (_, i) => i)
-  let base = used.filter((value) => value >= 0 && value < size)
-  let pool = all.filter((value) => !base.includes(value))
-  if (!pool.length) {
+/** Indices that fit a difficulty level. It falls back to easier items, then to the whole deck. */
+function indicesForLevel(
+  items: ReadonlyArray<{ level?: DifficultyLevel }>,
+  level: DifficultyLevel,
+): number[] {
+  const all = items.map((_, index) => index)
+  const exact = all.filter((index) => (items[index].level ?? 2) === level)
+  if (exact.length) return exact
+  const easier = all.filter((index) => (items[index].level ?? 2) <= level)
+  return easier.length ? easier : all
+}
+
+/** Pick an unused index from the pool. If every item is used, start the pool again. */
+function drawIndex(pool: number[], used: number[]): { index: number; used: number[] } {
+  if (!pool.length) return { index: 0, used }
+  let base = used.filter((value) => pool.includes(value))
+  let fresh = pool.filter((value) => !base.includes(value))
+  if (!fresh.length) {
     base = []
-    pool = all
+    fresh = pool
   }
-  const index = pool[Math.floor(Math.random() * pool.length)]
+  const index = fresh[Math.floor(Math.random() * fresh.length)]
   return { index, used: [...base, index] }
 }
 
 function setupTrivia(state: PartyState, now: number, previous: number[]): PartyState {
   const participants = state.players.map((p) => p.id)
-  const all = TRIVIA_QUESTIONS.map((_, index) => index)
+  const level = difficultyForRound(state.round, state.rounds)
+  const all = indicesForLevel(TRIVIA_QUESTIONS, level)
   const unused = all.filter((index) => !previous.includes(index))
   const base = unused.length ? unused : all
   const pictures = base.filter((index) => Boolean(TRIVIA_QUESTIONS[index].image))
@@ -261,7 +275,8 @@ function setupDraw(state: PartyState, now: number, previous: number[]): PartySta
   const humans = participants.filter((id) => !playerById(state, id)?.isBot)
   const pool = humans.length ? humans : participants
   const drawerId = pool[(state.round - 1) % Math.max(1, pool.length)] ?? participants[0] ?? ''
-  const draw = drawIndex(DRAW_WORDS.length, previous)
+  const level = difficultyForRound(state.round, state.rounds)
+  const draw = drawIndex(indicesForLevel(DRAW_WORDS, level), previous)
   const drawState: DrawState = {
     participants,
     drawerId,
@@ -287,7 +302,10 @@ function setupDraw(state: PartyState, now: number, previous: number[]): PartySta
 
 function setupEmoji(state: PartyState, now: number, previous: number[]): PartyState {
   const participants = state.players.map((p) => p.id)
-  const draw = drawIndex(EMOJI_RIDDLES.length, previous)
+  const level = difficultyForRound(state.round, state.rounds)
+  // The demo riddle on the intro screen stays out of the real rounds.
+  const pool = indicesForLevel(EMOJI_RIDDLES, level).filter((index) => !EMOJI_RIDDLES[index].demo)
+  const draw = drawIndex(pool, previous)
   const emoji: EmojiState = {
     participants,
     riddleIndex: draw.index,
@@ -312,7 +330,9 @@ function beginRound(state: PartyState, now: number): PartyState {
   if (state.gameId === 'trivia') next = setupTrivia(next, now, previousQuestions)
   if (state.gameId === 'draw') next = setupDraw(next, now, previousWords)
   if (state.gameId === 'emoji') next = setupEmoji(next, now, previousRiddles)
-  return enter(next, 'INTRO', INTRO_SECONDS, now)
+  // Only the first round shows the reading gate. Later rounds start on their own after the scores.
+  if (round === 1) return enter(next, 'INTRO', INTRO_SECONDS, now)
+  return beginInput(next, now)
 }
 
 export function startGame(state: PartyState, gameId: GameId, now = Date.now()): PartyState {
@@ -360,9 +380,9 @@ export function backToLobby(state: PartyState, now = Date.now()): PartyState {
 }
 
 function beginInput(state: PartyState, now: number): PartyState {
-  const seconds =
-    state.gameId === 'trivia' ? TRIVIA_SECONDS : state.gameId === 'emoji' ? EMOJI_SECONDS : state.timerSeconds
-  return enter(state, 'INPUT', seconds, now)
+  if (!state.gameId) return state
+  const level = difficultyForRound(state.round, state.rounds)
+  return enter(state, 'INPUT', phaseSecondsFor(state.gameId, state.timerSeconds, level), now)
 }
 
 function addPoints(state: PartyState, points: Record<string, number>): PartyState {
@@ -374,9 +394,13 @@ function addPoints(state: PartyState, points: Record<string, number>): PartyStat
   }
 }
 
+function finishScoreboard(state: PartyState, now: number): PartyState {
+  return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+}
+
 function finishTrivia(state: PartyState, now: number): PartyState {
   const st = state.trivia
-  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
+  if (!st) return finishScoreboard(state, now)
   const present = activeParticipants(state)
   const correctIds = present.filter((id) => st.answers[id] === st.answer)
   const fastestId =
@@ -390,7 +414,7 @@ function finishTrivia(state: PartyState, now: number): PartyState {
     },
     points,
   )
-  return enter(
+  return finishScoreboard(
     {
       ...next,
       log: addLog(
@@ -400,17 +424,15 @@ function finishTrivia(state: PartyState, now: number): PartyState {
         now,
       ),
     },
-    'REVEAL',
-    REVEAL_SECONDS,
     now,
   )
 }
 
 function finishDraw(state: PartyState, now: number): PartyState {
   const st = state.draw
-  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
+  if (!st) return finishScoreboard(state, now)
   const word = DRAW_WORDS[st.wordIndex]?.word ?? 'a secret word'
-  return enter(
+  return finishScoreboard(
     {
       ...state,
       log: addLog(
@@ -420,17 +442,15 @@ function finishDraw(state: PartyState, now: number): PartyState {
         now,
       ),
     },
-    'REVEAL',
-    REVEAL_SECONDS,
     now,
   )
 }
 
 function finishEmoji(state: PartyState, now: number): PartyState {
   const st = state.emoji
-  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS, now)
+  if (!st) return finishScoreboard(state, now)
   const riddle = EMOJI_RIDDLES[st.riddleIndex]
-  return enter(
+  return finishScoreboard(
     {
       ...state,
       log: addLog(
@@ -440,8 +460,6 @@ function finishEmoji(state: PartyState, now: number): PartyState {
         now,
       ),
     },
-    'REVEAL',
-    REVEAL_SECONDS,
     now,
   )
 }
@@ -510,7 +528,9 @@ export function tick(state: PartyState, now = Date.now()): PartyState {
     if (!playerById(state, state.draw.drawerId)) return advancePhase(state, now)
   }
   if (state.deadline !== null && now >= state.deadline) return advancePhase(state, now)
-  if (now - state.phaseStartedAt >= EARLY_ADVANCE_MS && isReady(state)) return advancePhase(state, now)
+  // Answers end the round at once. Only the intro keeps a short floor before it can be skipped.
+  const earlyAdvanceMs = state.phase === 'INPUT' ? 0 : INTRO_EARLY_ADVANCE_MS
+  if (now - state.phaseStartedAt >= earlyAdvanceMs && isReady(state)) return advancePhase(state, now)
   return state
 }
 

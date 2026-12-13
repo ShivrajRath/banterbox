@@ -4,6 +4,7 @@ import { BookOpen, Crown, DoorOpen, Eye, Sparkles } from 'lucide-react'
 import type { GameId, PartyAction, PartyState } from '../types'
 import { GAME_BY_ID, HOW_TO_PLAY } from '../games'
 import { gameParticipants } from '../games/engine'
+import { DIFFICULTY_LABELS, difficultyForRound } from '../games/timers'
 import { cn } from '../lib/utils'
 import { GameIcon } from './GameIcon'
 import { PhaseBar } from './PhaseBar'
@@ -12,21 +13,24 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { PlayerAvatar } from './Avatar'
 
 const STEPS: Record<GameId, string[]> = {
-  trivia: ['Intro', 'Question', 'Answer', 'Scores'],
-  draw: ['Intro', 'Draw', 'Reveal', 'Scores'],
-  emoji: ['Intro', 'Riddle', 'Reveal', 'Scores'],
+  trivia: ['Intro', 'Question', 'Scores'],
+  draw: ['Intro', 'Draw', 'Scores'],
+  emoji: ['Intro', 'Riddle', 'Scores'],
 }
 
 function activeStep(state: PartyState): number {
   if (state.phase === 'INTRO') return 0
-  if (state.phase === 'INPUT') return 1
-  if (state.phase === 'REVEAL') return 2
-  return 3
+  if (state.phase === 'INPUT' || state.phase === 'REVEAL') return 1
+  return 2
 }
 
 function phaseCopy(state: PartyState, amParticipant: boolean): string {
   const game = state.gameId
-  if (state.phase === 'SCOREBOARD') return 'Scores are in. The next round starts automatically, or the host can start it now.'
+  if (state.phase === 'SCOREBOARD') {
+    return state.round >= state.rounds
+      ? 'The game is over. The host can start a new game from the lobby.'
+      : 'Scores are in. The next round starts automatically.'
+  }
   if (state.phase === 'INTRO') {
     return 'Read the rules below. The round starts when everyone is ready, or when the host starts it.'
   }
@@ -66,6 +70,7 @@ export function GameShell({
     [state, selfId],
   )
   const final = state.phase === 'SCOREBOARD' && state.round >= state.rounds
+  const level = difficultyForRound(Math.max(1, state.round), state.rounds)
   const sortedPlayers = useMemo(
     () => [...state.players].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt),
     [state.players],
@@ -94,6 +99,9 @@ export function GameShell({
                   Round {Math.max(1, state.round)}{' '}
                   <span className="text-xs font-bold text-slate-500 sm:text-lg">of {state.rounds}</span>
                 </h1>
+                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 sm:text-[10px]">
+                  {DIFFICULTY_LABELS[level]} difficulty · rounds get harder
+                </p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

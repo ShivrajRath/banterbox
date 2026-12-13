@@ -34,11 +34,16 @@ export type Player = {
   isBot: boolean
 }
 
+/** 1 = easy, 2 = medium, 3 = hard. Later rounds draw from higher levels. */
+export type DifficultyLevel = 1 | 2 | 3
+
 export type TriviaQuestion = {
   category: string
   question: string
   choices: string[]
   answer: number
+  /** How hard the question is. Defaults to 2 when it is missing. */
+  level?: DifficultyLevel
   /** A public image path, for picture rounds. */
   image?: string
   /** A short fact shown with the answer. */
@@ -64,6 +69,8 @@ export type TriviaState = {
 export type DrawWord = {
   word: string
   category: string
+  /** How hard the word is to draw. Defaults to 2 when it is missing. */
+  level?: DifficultyLevel
 }
 
 export type DrawnStroke = {
@@ -99,6 +106,10 @@ export type EmojiRiddle = {
   answer: string
   /** Other spellings that count as correct. */
   accept?: string[]
+  /** How hard the riddle is. Defaults to 2 when it is missing. */
+  level?: DifficultyLevel
+  /** A sample shown on the intro screen. It never comes up in a real round. */
+  demo?: boolean
 }
 
 export type EmojiState = {

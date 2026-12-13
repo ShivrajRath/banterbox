@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Send, Sparkles, X } from 'lucide-react'
 import type { PartyAction, PartyState } from '../types'
-import { EMOJI_RIDDLES } from './decks'
+import { EMOJI_DEMO_RIDDLE, EMOJI_RIDDLES } from './decks'
 import { CORRECT_POINTS, SPEED_BONUS } from './engine'
 import { cn } from '../lib/utils'
 import { sfx } from '../lib/audio'
@@ -50,10 +50,12 @@ export function EmojiGame({
           <p className="eyebrow flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5" /> A taste of the game
           </p>
-          <p className="mt-3 text-center text-5xl leading-tight">🚢🧊💔</p>
-          <p className="mt-2 text-center text-sm font-bold text-white">Name the movie → Titanic</p>
+          <p className="mt-3 text-center text-5xl leading-tight">{EMOJI_DEMO_RIDDLE.emojis}</p>
+          <p className="mt-2 text-center text-sm font-bold text-white">
+            {EMOJI_DEMO_RIDDLE.question} → {EMOJI_DEMO_RIDDLE.answer}
+          </p>
           <p className="mt-2 text-center text-[11px] text-slate-500">
-            Each round shows a new riddle. Type the answer before the room does.
+            This example never comes up in a round. Each round gets harder, and the clock gets shorter.
           </p>
         </GameCard>
         <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent={ACCENT} />

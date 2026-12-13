@@ -160,7 +160,7 @@ export function IntroActions({
         {humans.length ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3">
             <ProgressCount done={readyHumans.length} total={humans.length} noun="ready" accent={accent} />
-            <span className="text-[11px] text-slate-500">No rush. The round also starts when the timer ends.</span>
+            <span className="text-[11px] text-slate-500">The round also starts when the timer ends.</span>
           </div>
         ) : null}
       </div>

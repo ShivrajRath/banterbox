@@ -4,6 +4,7 @@ import type { PartyAction, PartyState } from '../types'
 import { cn } from '../lib/utils'
 import { celebrate } from '../lib/confetti'
 import { GAME_BY_ID } from '../games'
+import { DRAW_WORDS, EMOJI_RIDDLES } from '../games/decks'
 import { PlayerAvatar } from './Avatar'
 
 const PODIUM_HEIGHTS = ['h-28 sm:h-36', 'h-20 sm:h-[6.5rem]', 'h-16 sm:h-20']
@@ -28,6 +29,13 @@ export function Scoreboard({
   const podium = ranked.slice(0, 3)
   const rest = ranked.slice(3)
   const winner = ranked[0]
+  const roundAnswer = state.trivia
+    ? { label: 'The answer was', value: state.trivia.choices[state.trivia.answer] }
+    : state.draw
+      ? { label: 'The word was', value: DRAW_WORDS[state.draw.wordIndex]?.word }
+      : state.emoji
+        ? { label: 'The answer was', value: EMOJI_RIDDLES[state.emoji.riddleIndex]?.answer }
+        : null
 
   useEffect(() => {
     if (final) celebrate()
@@ -41,6 +49,11 @@ export function Scoreboard({
           {final ? 'Final standings' : 'Scoreboard'}
         </h2>
         {game ? <p className="mt-1 text-sm text-slate-400">{game.name}</p> : null}
+        {roundAnswer?.value ? (
+          <p className="mt-2 text-sm text-slate-300">
+            {roundAnswer.label} <strong className="font-bold text-white">{roundAnswer.value}</strong>.
+          </p>
+        ) : null}
       </div>
 
       {podium.length ? (
@@ -109,7 +122,7 @@ export function Scoreboard({
           <>
             {!final ? (
               <button type="button" className="btn-amber w-full sm:w-auto" onClick={() => send({ type: 'nextRound' })}>
-                <ArrowRight className="h-4 w-4" /> Next round
+                <ArrowRight className="h-4 w-4" /> Start next round now
               </button>
             ) : null}
             <button type="button" className="btn-ghost w-full sm:w-auto" onClick={() => send({ type: 'lobby' })}>
@@ -118,7 +131,7 @@ export function Scoreboard({
           </>
         ) : (
           <p className="text-sm text-slate-400">
-            {final ? 'The host can start a new game from the lobby.' : 'The next round starts on its own, or when the host starts it.'}
+            {final ? 'The host can start a new game from the lobby.' : 'The next round starts automatically.'}
           </p>
         )}
         {!isHost ? (

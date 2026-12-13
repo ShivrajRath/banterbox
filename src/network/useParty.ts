@@ -13,6 +13,7 @@ import {
   applyAction,
 } from '../games/engine'
 import { runBots } from '../games/botEngine'
+import { normalizeTimerSeconds } from '../games/timers'
 import { isCodeValid, normalizeCode, randomCode, roomIdFor, roomPasswordFor } from '../lib/utils'
 import { APP_ID, loadTurnSettings, roomNetworkConfig } from '../lib/network'
 
@@ -57,10 +58,9 @@ function readRoomCache(code: string): PartyState | null {
     if (!record?.state || typeof record.savedAt !== 'number') return null
     if (Date.now() - record.savedAt > CACHE_TTL_MS) return null
     if (record.state.roomCode !== code) return null
-    // Old rooms used 45/60 second phases. Upgrade them once so the picker still matches.
-    const legacyTimers: Record<number, number> = { 45: 90, 60: 120 }
-    const upgraded = legacyTimers[record.state.timerSeconds]
-    return upgraded ? { ...record.state, timerSeconds: upgraded } : record.state
+    // A room saved with a timer the picker no longer offers moves to the nearest option.
+    const timerSeconds = normalizeTimerSeconds(record.state.timerSeconds)
+    return timerSeconds === record.state.timerSeconds ? record.state : { ...record.state, timerSeconds }
   } catch {
     return null
   }

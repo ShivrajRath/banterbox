@@ -57,6 +57,7 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'A correct answer scores 10 points.',
     'The fastest correct answer scores 5 more.',
     'Some rounds show a picture of a famous place. Guess the country.',
+    'Rounds get harder: later questions are trickier and the clock is shorter.',
   ],
   draw: [
     'One player is the drawer. They see a secret word, everyone else sees the category and the number of letters.',
@@ -64,11 +65,13 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'Guessers type an answer. A correct guess scores 10 points, and the drawer scores 5.',
     'The round ends when every guesser is correct, or when the timer runs out.',
     'With demo bots, you draw and they guess. With two or more humans, the drawer rotates each round.',
+    'Rounds get harder: later words are trickier and the clock is shorter.',
   ],
   emoji: [
     'A few emojis and a short question appear, like 🚢🧊💔 and “Name the movie”.',
     'Everyone types the answer as fast as they can.',
     'A correct answer scores 10 points.',
     'The first correct answer scores 5 more. You can keep trying until the timer ends.',
+    'Rounds get harder: the riddles get trickier and the clock is shorter.',
   ],
 }
