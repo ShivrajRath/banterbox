@@ -30,6 +30,7 @@ export const STAMP_PALETTE: Record<string, number> = Object.fromEntries(
   Object.entries(STAMP_COLORS).map(([key, hex]) => [key, COLOR_TO_INDEX[hex] ?? 2]),
 )
 
+/** One part is one 4:3 tile. Twelve parts fill the 4 x 3 creature board. */
 export const TILE_W = 28
 export const TILE_H = 21
 export const MAX_TILE_PAYLOAD = 2400
@@ -172,41 +173,6 @@ export function botTile(seed: string): string {
     paintCell(grid, cx, cy, color > MURAL_PALETTE.length ? 2 : color, 4)
   }
   return encodeGrid(grid)
-}
-
-/** A wide layout with one tile per player. The spare slots stay open sky. */
-export function layoutFor(count: number): { cols: number; rows: number } {
-  if (count <= 1) return { cols: 1, rows: 1 }
-  if (count === 2) return { cols: 2, rows: 1 }
-  if (count === 3) return { cols: 3, rows: 1 }
-  if (count === 4) return { cols: 2, rows: 2 }
-  if (count === 5 || count === 6) return { cols: 3, rows: 2 }
-  if (count <= 8) return { cols: 4, rows: 2 }
-  if (count === 9) return { cols: 3, rows: 3 }
-  if (count <= 10) return { cols: 5, rows: 2 }
-  return { cols: 4, rows: 3 }
-}
-
-export type Neighbors = {
-  left: string | null
-  right: string | null
-  up: string | null
-  down: string | null
-}
-
-export function neighborsOf(index: number, cols: number, rows: number, owners: string[]): Neighbors {
-  const x = index % cols
-  const y = Math.floor(index / cols)
-  const at = (cx: number, cy: number): string | null => {
-    if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) return null
-    return owners[cy * cols + cx] ?? null
-  }
-  return {
-    left: at(x - 1, y),
-    right: at(x + 1, y),
-    up: at(x, y - 1),
-    down: at(x, y + 1),
-  }
 }
 
 /** Draw one tile grid into a canvas at the given cell size. */

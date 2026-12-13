@@ -18,7 +18,7 @@ export type Profile = {
   color: string
 }
 
-export type GameId = 'trivia' | 'draw' | 'emoji' | 'gift' | 'split' | 'folded' | 'mural' | 'beat'
+export type GameId = 'trivia' | 'draw' | 'emoji' | 'gift' | 'split' | 'folded' | 'mural'
 
 export type Phase = 'LOBBY' | 'INTRO' | 'INPUT' | 'REVEAL' | 'SCOREBOARD'
 
@@ -167,20 +167,15 @@ export type FoldedState = {
 
 export type MuralState = {
   participants: string[]
-  themeIndex: number
-  cols: number
-  rows: number
+  /** The creature the room builds. See CREATURES in games/coopDecks.ts. */
+  subjectIndex: number
+  /** Player id to creature index, cast during the intro. */
+  votes: Record<string, number>
+  /** Player id to part index, dealt when the drawing starts. */
+  assignments: Record<string, number>
   /** Encoded tile grids, keyed by player id. See games/muralGrid.ts. */
   tiles: Record<string, string>
   done: string[]
-}
-
-export type BeatState = {
-  participants: string[]
-  /** 11 rows of 16-bit step masks. See BEAT_ROWS in games/beatAudio.ts. */
-  rows: number[]
-  /** Player id to lane index, from 0 to 4. */
-  lanes: Record<string, number>
 }
 
 export type SplitSide = 'A' | 'B'
@@ -260,7 +255,6 @@ export type PartyState = {
   split: SplitState | null
   folded: FoldedState | null
   mural: MuralState | null
-  beat: BeatState | null
 }
 
 export type PartyAction =
@@ -291,6 +285,6 @@ export type PartyAction =
   | { type: 'foldedSubmit'; text: string }
   | { type: 'foldedReact'; emoji: string }
   | { type: 'foldedHeart'; thread: number; line: number }
+  | { type: 'muralVote'; subject: number }
   | { type: 'muralTile'; tile: string }
   | { type: 'muralDone' }
-  | { type: 'beatToggle'; row: number; step: number }

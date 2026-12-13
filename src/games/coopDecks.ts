@@ -125,135 +125,115 @@ export const BOT_STORY_LINES: Record<'early' | 'middle' | 'climax' | 'final', st
 
 export type StoryStage = 'early' | 'middle' | 'climax' | 'final'
 
-export type BeatLane = {
-  id: string
+/**
+ * The creature is built on a 4 x 3 board. Every creature lists its parts in this
+ * order, so the first part is the head and the last part is the back foot.
+ */
+export const CREATURE_SLOTS = [
+  { col: 0, row: 1 }, // head
+  { col: 1, row: 1 }, // front body
+  { col: 2, row: 1 }, // back body
+  { col: 3, row: 1 }, // tail
+  { col: 1, row: 2 }, // front leg
+  { col: 2, row: 2 }, // back leg
+  { col: 1, row: 0 }, // left extra, above the front body
+  { col: 2, row: 0 }, // right extra, above the back body
+  { col: 0, row: 0 }, // crest, above the head
+  { col: 3, row: 0 }, // far extra, above the tail
+  { col: 0, row: 2 }, // front extra, below the head
+  { col: 3, row: 2 }, // back extra, below the tail
+] as const
+
+/** One body part. Keep the hint short: it sits next to a small drawing canvas. */
+export type CreaturePart = {
   name: string
-  short: string
-  rows: number[]
-  rowNames: string[]
-  accent: string
+  hint: string
 }
 
-/** One lane per player. Rows map into the 11-row pattern the audio engine plays. */
-export const BEAT_LANES: BeatLane[] = [
-  {
-    id: 'perc',
-    name: 'Percussion',
-    short: 'Drums',
-    rows: [0, 1, 2, 3],
-    rowNames: ['Kick', 'Snare', 'Hi-hat', 'Cowbell'],
-    accent: '#FB7185',
-  },
-  {
-    id: 'bass',
-    name: 'Bassline',
-    short: 'Bass',
-    rows: [4],
-    rowNames: ['Warm bass'],
-    accent: '#38BDF8',
-  },
-  {
-    id: 'keys',
-    name: 'Chords / Keys',
-    short: 'Keys',
-    rows: [5],
-    rowNames: ['Electric piano'],
-    accent: '#FBBF24',
-  },
-  {
-    id: 'lead',
-    name: 'Lead Melody',
-    short: 'Lead',
-    rows: [6],
-    rowNames: ['Marimba'],
-    accent: '#34D399',
-  },
-  {
-    id: 'fx',
-    name: 'Wildcard FX',
-    short: 'FX',
-    rows: [7, 8, 9, 10],
-    rowNames: ['Scratch', 'Laser', 'Applause', 'Meow'],
-    accent: '#A78BFA',
-  },
-]
-
-export const BEAT_ROW_LABELS = BEAT_LANES.flatMap((lane) => lane.rowNames)
-
-export function laneRows(lane: number): number[] {
-  return BEAT_LANES[lane]?.rows ?? []
-}
-
-export function laneForRow(row: number): number {
-  return BEAT_LANES.findIndex((lane) => lane.rows.includes(row))
-}
-
-export type MuralTheme = {
+export type Creature = {
   name: string
   emoji: string
   prompt: string
-  accent: string
+  parts: CreaturePart[]
 }
 
-export const MURAL_THEMES: MuralTheme[] = [
+/** The room votes for one of these. Every creature has a part for each of the 12 slots. */
+export const CREATURES: Creature[] = [
   {
-    name: 'Chaotic Alien Beach Resort',
-    emoji: '🏖️',
-    prompt: 'A chaotic alien beach resort. Palm trees, UFOs, questionable cocktails.',
-    accent: '#38BDF8',
+    name: 'Dinosaur',
+    emoji: '🦖',
+    prompt: 'A tall dinosaur with a heavy tail and a big appetite.',
+    parts: [
+      { name: 'Head', hint: 'A big jaw, one eye and small teeth.' },
+      { name: 'Chest', hint: 'A barrel chest with small scales.' },
+      { name: 'Belly', hint: 'A round belly and a thick back.' },
+      { name: 'Tail', hint: 'Thick at the base, then long.' },
+      { name: 'Front leg', hint: 'Short and sturdy, with three toes.' },
+      { name: 'Back leg', hint: 'Big and stompy, with claws.' },
+      { name: 'Back plate', hint: 'A hard plate on the back.' },
+      { name: 'Spine plate', hint: 'A second plate, a little smaller.' },
+      { name: 'Head crest', hint: 'A small crown of horns.' },
+      { name: 'Tail spikes', hint: 'Sharp spikes at the end of the tail.' },
+      { name: 'Tiny arm', hint: 'A very small arm with two fingers.' },
+      { name: 'Hind claw', hint: 'One more foot with a big claw.' },
+    ],
   },
   {
-    name: 'Dream Futuristic Headquarters',
-    emoji: '🏙️',
-    prompt: 'Our dream futuristic headquarters, with ladders to nowhere and too many coffee mugs.',
-    accent: '#A78BFA',
-  },
-  {
-    name: 'Tiny Island Civilization',
-    emoji: '🏝️',
-    prompt: 'A tiny island civilization. Boats, huts, and one very important coconut.',
-    accent: '#34D399',
-  },
-  {
-    name: 'Moonbase Birthday Party',
-    emoji: '🎂',
-    prompt: 'A birthday party on the moon, where the balloons are the size of buses.',
-    accent: '#FBBF24',
-  },
-  {
-    name: 'Underwater Night Market',
-    emoji: '🐙',
-    prompt: 'An underwater night market lit by glowing fish and questionable seaweed snacks.',
-    accent: '#F472B6',
-  },
-  {
-    name: 'Dragon-Run Bakery',
+    name: 'Dragon',
     emoji: '🐉',
-    prompt: 'A bakery run entirely by dragons. The croissants are perfect. The floor is not.',
-    accent: '#FB923C',
+    prompt: 'A dragon with wide wings and a tail that curls to the right.',
+    parts: [
+      { name: 'Head', hint: 'A long snout, two horns and a smoky breath.' },
+      { name: 'Chest', hint: 'A strong chest with hard scales.' },
+      { name: 'Belly', hint: 'A round belly with big scales.' },
+      { name: 'Tail', hint: 'A long tail that curls to the right.' },
+      { name: 'Front claw', hint: 'A claw with three sharp fingers.' },
+      { name: 'Back claw', hint: 'A heavy foot with three claws.' },
+      { name: 'Left wing', hint: 'One wing of skin and bone.' },
+      { name: 'Right wing', hint: 'A second wing, with a torn edge.' },
+      { name: 'Crown', hint: 'A crown of horns above the head.' },
+      { name: 'Tail spade', hint: 'A spade at the end of the tail.' },
+      { name: 'Front arm', hint: 'A short arm with one claw.' },
+      { name: 'Hind foot', hint: 'One more foot, with a long claw.' },
+    ],
+  },
+  {
+    name: 'Robot',
+    emoji: '🤖',
+    prompt: 'A friendly robot with a rocket pack and two small drones.',
+    parts: [
+      { name: 'Head', hint: 'A square head with a visor and a small antenna.' },
+      { name: 'Chest', hint: 'A chest panel with three buttons.' },
+      { name: 'Belly', hint: 'A metal belly with a round hatch.' },
+      { name: 'Rocket pack', hint: 'A rocket pack with two flames.' },
+      { name: 'Left leg', hint: 'A leg with a hinge and a big boot.' },
+      { name: 'Right leg', hint: 'A second leg, with a wheel.' },
+      { name: 'Left drone', hint: 'A small drone that floats at the shoulder.' },
+      { name: 'Right drone', hint: 'A second drone, with a blinking light.' },
+      { name: 'Antenna', hint: 'A tall antenna with a red light.' },
+      { name: 'Radar dish', hint: 'A radar dish on the back.' },
+      { name: 'Left hand', hint: 'A claw hand with three fingers.' },
+      { name: 'Right hand', hint: 'A second claw hand.' },
+    ],
+  },
+  {
+    name: 'Sea monster',
+    emoji: '🐙',
+    prompt: 'A deep sea monster, calm on top and busy below.',
+    parts: [
+      { name: 'Head', hint: 'A round head with big eyes and a fin.' },
+      { name: 'Chest', hint: 'A chest with scales and a small fin.' },
+      { name: 'Belly', hint: 'A soft belly with pale stripes.' },
+      { name: 'Tail', hint: 'A long tail that curls left.' },
+      { name: 'Front tentacle', hint: 'One tentacle with two suckers.' },
+      { name: 'Back tentacle', hint: 'A second tentacle, a little shorter.' },
+      { name: 'Left fin', hint: 'A side fin that looks like a wave.' },
+      { name: 'Right fin', hint: 'A second side fin.' },
+      { name: 'Top fin', hint: 'A big fin above the head.' },
+      { name: 'Tail fin', hint: 'A wide fin at the end of the tail.' },
+      { name: 'Front curl', hint: 'One more short tentacle.' },
+      { name: 'Back curl', hint: 'A last tentacle, with a curl.' },
+    ],
   },
 ]
 
-export const BAND_NAMES = [
-  'The C-Major Collective',
-  'Pentatonic Panic',
-  'The Loop Peddlers',
-  'Sixteen Steps to Glory',
-  'The Distant Cowbells',
-  'Cabin Pressure',
-  'The Accidental Choir',
-  'Mild Peril',
-  'The Basement Frequencies',
-  'Everyone Is a Drummer',
-  'The Soft Clash',
-  'Slightly Sharp',
-]
-
-export const ALBUM_TITLES = [
-  'Live from the Group Chat',
-  'One Take, No Regrets',
-  'The Lost Rehearsal',
-  'Volume One of One',
-  'Recorded in a Browser',
-  'Platinum in Our Hearts',
-]

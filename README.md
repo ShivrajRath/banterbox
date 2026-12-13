@@ -13,10 +13,9 @@ A host creates a room and gets a four-letter code. Everyone else joins with the 
 | Emoji Riddle | 2–12 | Guess the answer from a few emojis. |
 | Secret Gift | 2–12 | One player hides the gift they would keep, the room guesses which. |
 | Folded Tales | 3–12 | Everyone writes one sentence of a story, blind. |
-| Patchwork Panorama | 2–12 | Each player paints one tile of a shared poster. |
-| BeatWeave | 1–12 | A live loop station locked to one safe scale. |
+| Patchwork Panorama | 2–12 | Each player draws one part of a creature, then the room builds it. |
 
-The last three are collaborative: the room works together and no one gets a score.
+The last two are collaborative: the room works together and no one gets a score.
 
 ## Run it
 
@@ -76,7 +75,7 @@ src/
     index.ts         game list, rules text, how-to-play copy
     decks.ts         trivia, drawing and emoji content
     giftDecks.ts     gift content for Secret Gift
-    coopDecks.ts     story, mural and beat content
+    coopDecks.ts     story and mural content
     *.tsx            one component per game
   lib/               audio, storage, clipboard, network checks
   network/

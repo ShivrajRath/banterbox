@@ -1,5 +1,4 @@
 import type {
-  BeatState,
   DifficultyLevel,
   DrawState,
   DrawnStroke,
@@ -33,7 +32,6 @@ import {
 } from './splitDecks'
 import { AVATARS, COLORS, pick, shuffle } from '../lib/utils'
 import {
-  BEAT_SECONDS,
   DEFAULT_ROUNDS,
   DEFAULT_TIMER_SECONDS,
   GIFT_GUESS_SECONDS,
@@ -51,14 +49,13 @@ import {
 } from './timers'
 import {
   BOT_STORY_LINES,
-  MURAL_THEMES,
+  CREATURES,
   STORY_FALLBACKS,
   STORY_GENRES,
   STORY_NUDGES,
-  laneRows,
   type StoryStage,
 } from './coopDecks'
-import { EMPTY_TILE, botTile, isTilePayload, layoutFor } from './muralGrid'
+import { EMPTY_TILE, botTile, isTilePayload } from './muralGrid'
 
 export const MAX_PLAYERS = 12
 
@@ -95,8 +92,6 @@ export function gameParticipants(state: PartyState): string[] {
       return state.folded?.participants ?? []
     case 'mural':
       return state.mural?.participants ?? []
-    case 'beat':
-      return state.beat?.participants ?? []
     default:
       return []
   }
@@ -155,34 +150,22 @@ export function syncParticipants(state: PartyState, now = Date.now()): PartyStat
       next = { ...next, folded: { ...state.folded, participants: [...state.folded.participants, ...extra] } }
     }
   }
-  // The panorama has one tile per player. Only a free slot takes a joiner.
-  if (state.mural && state.phase !== 'REVEAL') {
-    const free = Math.max(0, state.mural.cols * state.mural.rows - state.mural.participants.length)
-    const extra = fresh(state.mural.participants).slice(0, free)
+  // The parts are dealt when the drawing starts. A joiner during the intro still votes.
+  if (state.mural && state.phase === 'INTRO') {
+    const extra = fresh(state.mural.participants)
     if (extra.length) {
-      const tiles = { ...state.mural.tiles }
-      for (const id of extra) tiles[id] = playerById(state, id)?.isBot ? botTile(id) : EMPTY_TILE
       next = {
         ...next,
-        mural: { ...state.mural, participants: [...state.mural.participants, ...extra], tiles },
+        mural: { ...state.mural, participants: [...state.mural.participants, ...extra] },
       }
-    }
-  }
-  if (state.beat) {
-    const extra = fresh(state.beat.participants)
-    if (extra.length) {
-      const participants = [...state.beat.participants, ...extra]
-      const lanes = { ...state.beat.lanes }
-      for (const id of extra) lanes[id] = participants.indexOf(id) % BEAT_LANES_COUNT
-      next = { ...next, beat: { ...state.beat, participants, lanes } }
     }
   }
   return next === state ? state : stamp(next, now)
 }
 
-/** The three collaborative games share one session and keep no scores. */
+/** The two collaborative games share one session and keep no scores. */
 export function isCoopGame(game: GameId | null): boolean {
-  return game === 'folded' || game === 'mural' || game === 'beat'
+  return game === 'folded' || game === 'mural'
 }
 
 /** Games where one player takes the lead each round: the drawer and the gift picker. */
@@ -246,7 +229,6 @@ function resetGameFields(state: PartyState): PartyState {
     split: null,
     folded: null,
     mural: null,
-    beat: null,
   }
 }
 
@@ -288,7 +270,6 @@ export function createInitialState(
     split: null,
     folded: null,
     mural: null,
-    beat: null,
   }
 }
 
@@ -518,7 +499,6 @@ function setupGift(state: PartyState, now: number, previous: number[]): PartySta
 
 const STORY_REACTIONS = ['👀', '😱', '😂', '🔥']
 const STORY_LINE_MAX = 140
-const BEAT_LANES_COUNT = 5
 
 function presentIds(state: PartyState, ids: string[]): string[] {
   return ids.filter((id) => state.players.some((p) => p.id === id))
@@ -715,57 +695,58 @@ function setupFolded(state: PartyState): PartyState {
 }
 
 function setupMural(state: PartyState): PartyState {
-  const participants = state.players.map((p) => p.id)
-  const layout = layoutFor(participants.length)
-  const tiles: Record<string, string> = {}
-  for (const id of participants) {
-    const player = playerById(state, id)
-    tiles[id] = player?.isBot ? botTile(id) : EMPTY_TILE
-  }
   const mural: MuralState = {
-    participants,
-    themeIndex: Math.floor(Math.random() * MURAL_THEMES.length),
-    cols: layout.cols,
-    rows: layout.rows,
-    tiles,
+    participants: state.players.map((p) => p.id),
+    subjectIndex: Math.floor(Math.random() * CREATURES.length),
+    votes: {},
+    assignments: {},
+    tiles: {},
     done: [],
   }
   return { ...state, mural }
 }
 
-function beatMask(steps: number[]): number {
-  return steps.reduce((mask, step) => mask | (1 << step), 0)
-}
-
-/** A gentle starting groove, so the room hears something on the first bar. */
-const DEFAULT_BEAT_ROWS = [
-  beatMask([0, 8]),
-  beatMask([4, 12]),
-  beatMask([0, 2, 4, 6, 8, 10, 12, 14]),
-  0,
-  beatMask([0, 6, 10]),
-  beatMask([2, 10]),
-  0,
-  0,
-  0,
-  0,
-  0,
-]
-
-function setupBeat(state: PartyState): PartyState {
-  const participants = state.players.map((p) => p.id)
-  const lanes: Record<string, number> = {}
-  participants.forEach((id, index) => {
-    lanes[id] = index % BEAT_LANES_COUNT
+/** Resolve the vote, deal one part to each player, then open the drawing clock. */
+function beginMural(state: PartyState, now: number): PartyState {
+  const st = state.mural
+  if (!st) return state
+  const present = presentIds(state, st.participants)
+  if (!present.length) return state
+  const tally = new Map<number, number>()
+  for (const id of present) {
+    const vote = st.votes[id]
+    if (typeof vote === 'number' && CREATURES[vote]) tally.set(vote, (tally.get(vote) ?? 0) + 1)
+  }
+  let subjectIndex = CREATURES[st.subjectIndex] ? st.subjectIndex : 0
+  let best = -1
+  for (const count of tally.values()) best = Math.max(best, count)
+  const top = [...tally.entries()].filter(([, count]) => count === best).map(([index]) => index)
+  if (top.length) subjectIndex = top[Math.floor(Math.random() * top.length)]
+  const creature = CREATURES[subjectIndex]
+  // Shuffle the parts, so the same player does not always get the head.
+  const order = shuffle(present)
+  const assignments: Record<string, number> = {}
+  const tiles: Record<string, string> = {}
+  order.forEach((id, index) => {
+    assignments[id] = index % creature.parts.length
+    tiles[id] = playerById(state, id)?.isBot ? botTile(`${id}-${index}`) : EMPTY_TILE
   })
-  const beat: BeatState = { participants, rows: [...DEFAULT_BEAT_ROWS], lanes }
-  return { ...state, beat }
+  const next: PartyState = {
+    ...state,
+    mural: { ...st, participants: present, subjectIndex, assignments, tiles, done: [] },
+    log: addLog(
+      state,
+      `${creature.emoji} ${creature.name}: ${present.length} parts, drawn blind.`,
+      'good',
+      now,
+    ),
+  }
+  return enter(next, 'INPUT', MURAL_SECONDS, now)
 }
 
 function setupCoop(state: PartyState, gameId: GameId): PartyState {
   if (gameId === 'folded') return setupFolded(state)
-  if (gameId === 'mural') return setupMural(state)
-  return setupBeat(state)
+  return setupMural(state)
 }
 
 export type { StoryStage }
@@ -984,7 +965,6 @@ export const GAME_LABELS: Record<GameId, string> = {
   split: 'Split Decision',
   folded: 'Folded Tales',
   mural: 'Patchwork Panorama',
-  beat: 'BeatWeave',
 }
 
 export function backToLobby(state: PartyState, now = Date.now()): PartyState {
@@ -1009,8 +989,7 @@ function beginInput(state: PartyState, now: number): PartyState {
   if (state.gameId === 'split') return setupSplitRound(state, now)
   if (state.gameId === 'folded') return beginFolded(state, now)
   if (state.gameId === 'gift') return enter(state, 'INPUT', GIFT_PICK_SECONDS, now)
-  if (state.gameId === 'mural') return enter(state, 'INPUT', MURAL_SECONDS, now)
-  if (state.gameId === 'beat') return enter(state, 'INPUT', BEAT_SECONDS, now)
+  if (state.gameId === 'mural') return beginMural(state, now)
   return enter(state, 'INPUT', phaseSecondsFor(state.gameId, state.timerSeconds), now)
 }
 
@@ -1589,38 +1568,33 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
       return stamp({ ...state, folded: { ...state.folded, hearts } }, now)
     }
 
+    case 'muralVote': {
+      if (state.phase !== 'INTRO' || state.gameId !== 'mural' || !state.mural) return state
+      if (!state.mural.participants.includes(actorId)) return state
+      const subject = Math.round(action.subject)
+      if (!Number.isInteger(subject) || subject < 0 || subject >= CREATURES.length) return state
+      return stamp(
+        { ...state, mural: { ...state.mural, votes: { ...state.mural.votes, [actorId]: subject } } },
+        now,
+      )
+    }
+
     case 'muralTile': {
       if (state.phase !== 'INPUT' || state.gameId !== 'mural' || !state.mural) return state
-      if (!state.mural.participants.includes(actorId)) return state
+      if (state.mural.assignments[actorId] === undefined) return state
       if (!isTilePayload(action.tile)) return state
       return stamp({ ...state, mural: { ...state.mural, tiles: { ...state.mural.tiles, [actorId]: action.tile } } }, now)
     }
 
     case 'muralDone': {
       if (state.phase !== 'INPUT' || state.gameId !== 'mural' || !state.mural) return state
-      if (!state.mural.participants.includes(actorId) || state.mural.done.includes(actorId)) return state
+      if (state.mural.assignments[actorId] === undefined) return state
+      if (state.mural.done.includes(actorId)) return state
       const done = [...state.mural.done, actorId]
       const present = presentIds(state, state.mural.participants)
       const finish = present.length > 0 && present.every((id) => done.includes(id))
       const next = stamp({ ...state, mural: { ...state.mural, done } }, now)
       return finish ? enter(next, 'REVEAL', null, now) : next
-    }
-
-    case 'beatToggle': {
-      if (state.phase !== 'INPUT' || state.gameId !== 'beat' || !state.beat) return state
-      const st = state.beat
-      if (!st.participants.includes(actorId)) return state
-      const row = Math.round(action.row)
-      const step = Math.round(action.step)
-      if (!Number.isInteger(row) || !Number.isInteger(step)) return state
-      if (row < 0 || row >= st.rows.length || step < 0 || step >= 16) return state
-      const lane = st.lanes[actorId]
-      if (lane === undefined) return state
-      if (actorId !== state.hostId && !laneRows(lane).includes(row)) return state
-      const rows = st.rows.map((mask, index) =>
-        index === row ? mask ^ (1 << step) : mask,
-      )
-      return stamp({ ...state, beat: { ...st, rows } }, now)
     }
 
     case 'emojiGuess': {

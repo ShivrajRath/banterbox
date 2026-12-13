@@ -275,10 +275,6 @@ input[type='range'].range:disabled {
   background-size: 9px 9px;
 }
 
-.game-tile[data-icon='music']::before {
-  background-image: repeating-radial-gradient(circle at 50% 50%, currentColor 0 1px, transparent 1px 7px);
-}
-
 @keyframes tileDrift {
   from {
     background-position: 0 0;
@@ -441,23 +437,6 @@ input[type='range'].range:disabled {
   35% {
     transform: scale(1);
     opacity: 1;
-  }
-}
-
-/* BeatWeave: the equaliser bars bounce. */
-.g-bar {
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: equalize 1.2s ease-in-out infinite;
-}
-
-@keyframes equalize {
-  0%,
-  100% {
-    transform: scaleY(0.35);
-  }
-  50% {
-    transform: scaleY(1);
   }
 }
 

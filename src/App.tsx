@@ -23,7 +23,6 @@ import { GiftGame } from './games/GiftGame'
 import { SplitDecision } from './games/SplitDecision'
 import { FoldedTales } from './games/FoldedTales'
 import { PatchworkPanorama } from './games/PatchworkPanorama'
-import { BeatWeave } from './games/BeatWeave'
 
 function ConnectingScreen({
   code,
@@ -340,7 +339,6 @@ export default function App() {
               {activeGame === 'split' ? <SplitDecision {...gameProps} /> : null}
               {activeGame === 'folded' ? <FoldedTales {...gameProps} /> : null}
               {activeGame === 'mural' ? <PatchworkPanorama {...gameProps} /> : null}
-              {activeGame === 'beat' ? <BeatWeave {...gameProps} /> : null}
               {state.phase === 'SCOREBOARD' && state.gameId !== 'split' ? (
                 <Scoreboard state={state} isHost={isHost} send={party.send} onBackToGames={backToGames} />
               ) : null}

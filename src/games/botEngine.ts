@@ -1,7 +1,7 @@
 import type { PartyAction, PartyState, Player, SplitSide } from '../types'
 import { applyAction, gameParticipants, playerById, storyStageForStep } from './engine'
 import { DRAW_WORDS, EMOJI_RIDDLES } from './decks'
-import { BOT_STORY_LINES, BEAT_LANES } from './coopDecks'
+import { BOT_STORY_LINES } from './coopDecks'
 import { hashString, pick } from '../lib/utils'
 
 /** A repeatable delay, so bots do not all act on the same tick. */
@@ -58,23 +58,6 @@ function chooseAction(state: PartyState, bot: Player, now: number): PartyAction 
     if (now < due) return null
     const stage = storyStageForStep(cursor, thread.order.length)
     return { type: 'foldedSubmit', text: pick(BOT_STORY_LINES[stage]) }
-  }
-
-  if (game === 'beat' && state.beat) {
-    if (state.phase !== 'INPUT') return null
-    const st = state.beat
-    const lane = st.lanes[bot.id]
-    if (lane === undefined) return null
-    const rows = BEAT_LANES[lane]?.rows ?? []
-    if (!rows.length) return null
-    // One toggle per slice, so the bot groove builds without flooding the room.
-    const slice = Math.max(0, Math.floor((now - state.phaseStartedAt) / 2600))
-    const sliceStart = state.phaseStartedAt + slice * 2600
-    if (now - sliceStart > 700) return null
-    if (hashString(`${bot.id}-${slice}-skip`) % 100 < 28) return null
-    const row = rows[hashString(`${bot.id}-${slice}-row`) % rows.length]
-    const step = hashString(`${bot.id}-${slice}-step`) % 16
-    return { type: 'beatToggle', row, step }
   }
 
   if (game === 'gift' && state.gift) {

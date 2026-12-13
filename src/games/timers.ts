@@ -17,13 +17,11 @@ export function normalizeTimerSeconds(value: number): PhaseTimerSeconds {
 
 export const SCOREBOARD_SECONDS = 12
 
-/** The three collaborative games. No scores, no rounds: one shared session each. */
+/** The two collaborative games. No scores, no rounds: one shared session each. */
 export const STORY_TURN_SECONDS = 60
 /** The host waits this long past a turn timer before it writes a fallback line. */
 export const STORY_AUTO_GRACE_MS = 1400
 export const MURAL_SECONDS = 60
-export const BEAT_SECONDS = 90
-export const BEAT_ENCORE_SECONDS = 15
 
 /** Secret Gift: the picker picks the gift they would keep, in secret, then the room guesses. */
 export const GIFT_PICK_SECONDS = 30
