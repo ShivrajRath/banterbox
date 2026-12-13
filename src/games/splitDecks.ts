@@ -77,7 +77,7 @@ export const SPLIT_DECKS: SplitDeck[] = [
     emoji: '🛸',
     prompts: [
       { category: 'Superpower', a: 'Teleportation', b: 'Time Travel' },
-      { category: 'Seasons', a: 'Endless Summer', b: 'Crisp Autumn' },
+      { category: 'Seasons', a: 'Endless Summer', b: 'Crisp Fall' },
       { category: 'Movies', a: 'Rewatch Favorites', b: 'Always Something New' },
       { category: 'Aliens Land', a: 'Say Hello', b: 'Drive Away' },
       { category: 'Invisibility', a: 'Very Useful', b: 'Overrated' },

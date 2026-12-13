@@ -33,7 +33,7 @@ npm run preview   # serve the built app
 - `src/types.ts`: `PartyState`, `PartyAction` and per-game state types. Extend these first.
 - `src/games/engine.ts`: the state machine. Phases are `LOBBY`, `INTRO`, `INPUT`, `REVEAL`, `SCOREBOARD`. Timers in `src/games/timers.ts`.
 - `src/games/index.ts`: the game list, rules and how-to-play text. Player counts shown in the UI come from here.
-- `src/games/botEngine.ts`: demo bots. A new game needs bot behaviour, or the bots break the room.
+- `src/games/botEngine.ts`: demo bots. A new game needs bot behavior, or the bots break the room.
 - `src/network/useParty.ts`: room create, join, host handover and reconnect. Touch it with care.
 - `src/lib/network.ts`: TURN relay settings and the Connection check.
 - `src/components/`: shared UI. `Lobby`, `GameShell`, `Scoreboard` and `Header` are the main ones.

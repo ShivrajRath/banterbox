@@ -59,7 +59,7 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
     if (game === 'trivia') return 'The right answer is out. Here is how the room voted.'
     if (game === 'draw') return 'The word is out. Take a look at the finished drawing.'
     if (game === 'emoji') return 'The answer is out. Here is what the room guessed.'
-    if (game === 'folded') return 'The curtain is up. Read the whole tale, then give hearts to your favourite lines.'
+    if (game === 'folded') return 'The curtain is up. Read the whole tale, then give hearts to your favorite lines.'
     if (game === 'gift') return 'The gift is out. See who read the giver best.'
     if (game === 'mural') return 'The tiles flew together. Take a look at what the room made, then download the poster.'
     if (game === 'beat') return 'The mix is locked. The encore is playing, and the album cover lists the whole band.'

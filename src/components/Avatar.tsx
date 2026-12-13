@@ -261,14 +261,14 @@ export function AvatarPicker({
       </div>
 
       <div className="mt-4">
-        <span className="label">Your colour</span>
+        <span className="label">Your color</span>
         <div className="flex flex-wrap gap-2.5">
           {COLORS.map((hex) => (
             <button
               key={hex}
               type="button"
               onClick={() => onColor(hex)}
-              aria-label={`Colour ${hex}`}
+              aria-label={`Color ${hex}`}
               aria-pressed={hex === color}
               className={cn(
                 'h-9 w-9 rounded-full transition',

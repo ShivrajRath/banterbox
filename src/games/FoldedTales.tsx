@@ -229,7 +229,7 @@ function GenrePicker({
             <Sparkles className="h-3.5 w-3.5" /> Pick the genre
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            Vote for a world. The room’s favourite wins when the story starts.
+            Vote for a world. The room’s favorite wins when the story starts.
           </p>
         </div>
         {isHost ? (

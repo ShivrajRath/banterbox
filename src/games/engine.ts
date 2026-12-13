@@ -292,7 +292,7 @@ export function createInitialState(
   }
 }
 
-/** Give a new player a face and colour that no one else in the room uses. */
+/** Give a new player a face and color that no one else in the room uses. */
 function uniqueLook(state: PartyState, profile: Profile): Profile {
   const usedAvatars = new Set(state.players.map((player) => player.avatar))
   const usedColors = new Set(state.players.map((player) => player.color))

@@ -125,7 +125,7 @@ export const AVATAR_LABELS: Record<AvatarId, string> = {
   dino: 'Dino',
 }
 
-/** Twelve colours, so a full room of twelve players can each have their own. */
+/** Twelve colors, so a full room of twelve players can each have their own. */
 export const COLORS = [
   '#FB7185',
   '#FBBF24',

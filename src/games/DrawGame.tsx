@@ -197,7 +197,7 @@ function DrawBoard({
               <button
                 key={color}
                 type="button"
-                aria-label={`Ink colour ${color}`}
+                aria-label={`Ink color ${color}`}
                 onClick={() => {
                   setInkColor(color)
                   setEraser(false)

@@ -21,7 +21,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   },
   {
     category: 'General knowledge',
-    question: 'How many colours are in a rainbow?',
+    question: 'How many colors are in a rainbow?',
     choices: ['Five', 'Six', 'Seven', 'Nine'],
     answer: 2,
     level: 1,
@@ -140,7 +140,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   },
   {
     category: 'Science',
-    question: 'Which of these is not a primary colour of light?',
+    question: 'Which of these is not a primary color of light?',
     choices: ['Red', 'Blue', 'Green', 'Yellow'],
     answer: 3,
     level: 3,

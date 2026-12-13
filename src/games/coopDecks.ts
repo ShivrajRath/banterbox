@@ -93,7 +93,7 @@ export const BOT_STORY_LINES: Record<'early' | 'middle' | 'climax' | 'final', st
     'A second alarm rang, louder than the first, and nobody knew where it was coming from.',
     'The room went quiet except for a faint humming that seemed to come from the walls.',
     'Someone suggested a cup of tea, which was the worst possible idea at that moment.',
-    'Outside, the sky had turned a colour that did not appear on any weather app.',
+    'Outside, the sky had turned a color that did not appear on any weather app.',
     'A small note appeared under the door, and it was addressed to everyone in the room.',
     'The leader of the group cleared their throat and said the one thing nobody wanted to hear.',
   ],

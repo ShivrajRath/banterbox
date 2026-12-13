@@ -1,7 +1,7 @@
 export type GiftOption = {
   name: string
   emoji: string
-  /** One short line of flavour, so each gift has a personality. */
+  /** One short line of flavor, so each gift has a personality. */
   note: string
 }
 
@@ -20,7 +20,7 @@ export const GIFTS: GiftOption[] = [
   { name: 'A retro board game', emoji: '🎲', note: 'A family fight in a box.' },
   { name: 'A huge teddy bear', emoji: '🧸', note: 'Big soft energy.' },
   { name: 'A paint set', emoji: '🎨', note: 'For a bold new hobby.' },
-  { name: 'A scented candle', emoji: '🕯️', note: 'Smells like cosy.' },
+  { name: 'A scented candle', emoji: '🕯️', note: 'Smells like cozy.' },
   { name: 'Wireless headphones', emoji: '🎧', note: 'The gift of silence.' },
   { name: 'A bookshelf plant', emoji: '🪴', note: 'It will outgrow the flat.' },
   { name: 'A box of clementines', emoji: '🍊', note: 'The classic festive snack.' },
@@ -45,7 +45,7 @@ export const GIFTS: GiftOption[] = [
   { name: 'A dartboard', emoji: '🎯', note: 'Office politics, but fun.' },
   { name: 'A kite', emoji: '🪁', note: 'A gift of wind.' },
   { name: 'A tin of shortbread', emoji: '🍪', note: 'It never makes it home.' },
-  { name: 'A fake moustache kit', emoji: '🥸', note: 'Instantly more interesting.' },
+  { name: 'A fake mustache kit', emoji: '🥸', note: 'Instantly more interesting.' },
   { name: 'A home-brew kit', emoji: '🧪', note: 'Questionable results.' },
   { name: 'A magic set', emoji: '🪄', note: 'Sleight of hand, no talent.' },
   { name: 'A sandcastle bucket', emoji: '🏖️', note: 'Hope for warmer days.' },

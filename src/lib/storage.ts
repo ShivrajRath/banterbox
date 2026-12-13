@@ -4,7 +4,7 @@ import { AVATARS, COLORS, DEFAULT_PROFILE, safeJson } from './utils'
 const PROFILE_KEY = 'banterbox:profile:v1'
 const MUTED_KEY = 'banterbox:muted:v1'
 
-/** A new player gets a random face and colour. The room makes them unique on join. */
+/** A new player gets a random face and color. The room makes them unique on join. */
 function randomProfile(): Profile {
   return {
     name: '',

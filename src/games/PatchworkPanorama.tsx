@@ -91,7 +91,7 @@ function StampPreview({ stamp }: { stamp: MuralStamp }) {
   )
 }
 
-/** A 12px strip of the neighbour's edge, so both sides can meet. */
+/** A 12px strip of the neighbor's edge, so both sides can meet. */
 function BleedStrip({ raw, side, color }: { raw: string | null; side: 'left' | 'right' | 'up' | 'down'; color: string }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
   useEffect(() => {
@@ -574,7 +574,7 @@ export function PatchworkPanorama({
                 : null}
             </div>
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500">
-              <span>You only see a 12px strip of your neighbours. Continue their lines.</span>
+              <span>You only see a 12px strip of your neighbors. Continue their lines.</span>
               <span className="font-bold text-slate-600">
                 {neighbors
                   ? [
@@ -698,7 +698,7 @@ export function PatchworkPanorama({
                         color === value ? 'scale-110 border-slate-900' : 'border-white hover:scale-105',
                       )}
                       style={{ background: hex, boxShadow: '0 1px 3px rgba(15,23,42,.25)' }}
-                      aria-label={`Colour ${hex}`}
+                      aria-label={`Color ${hex}`}
                       aria-pressed={color === value}
                     />
                   )

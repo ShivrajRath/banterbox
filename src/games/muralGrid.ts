@@ -105,7 +105,7 @@ export function paintCell(grid: TileGrid, x: number, y: number, color: number, s
   }
 }
 
-/** Paint-bucket fill over one contiguous area of the same colour. */
+/** Paint-bucket fill over one contiguous area of the same color. */
 export function floodFill(grid: TileGrid, x: number, y: number, color: number): TileGrid {
   if (!inTile(x, y)) return grid
   const start = y * TILE_W + x

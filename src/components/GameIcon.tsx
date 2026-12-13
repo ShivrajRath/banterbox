@@ -21,7 +21,7 @@ const SIZES = {
   lg: { tile: 'h-14 w-14', pad: 'p-[11%]' },
 } as const
 
-/** Mix an accent colour with the dark ink, so the mark reads on a pale tile. */
+/** Mix an accent color with the dark ink, so the mark reads on a pale tile. */
 function deepTone(hex: string, mix = 0.55): string {
   const raw = hex.replace('#', '')
   const full = raw.length === 3 ? raw.split('').map((part) => part + part).join('') : raw
