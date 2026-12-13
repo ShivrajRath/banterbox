@@ -67,8 +67,8 @@ export function ProgressCount({
 }
 
 /**
- * The intro is a reading gate: the round only starts when every player says they are ready,
- * or when the host starts it, or when the intro timer runs out.
+ * The intro is a reading gate with no clock: the round starts when every player says they are
+ * ready, or when any player starts it.
  */
 export function IntroActions({
   state,
@@ -130,8 +130,8 @@ export function IntroActions({
               {allReady
                 ? 'Everyone is ready. The round starts now.'
                 : isHost
-                  ? 'The round starts when everyone is ready. You can also start it yourself.'
-                  : 'The round starts when everyone is ready. The host can also start it early.'}
+                  ? 'The round starts when everyone is ready. Anyone can start it early.'
+                  : 'The round starts when everyone is ready. You can start it early too.'}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -150,17 +150,15 @@ export function IntroActions({
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Watching
               </span>
             )}
-            {isHost ? (
-              <button type="button" className="btn-amber shrink-0" onClick={() => send({ type: 'begin' })}>
-                <Play className="h-4 w-4" /> {allReady ? 'Start round' : 'Start anyway'}
-              </button>
-            ) : null}
+            <button type="button" className="btn-amber shrink-0" onClick={() => send({ type: 'begin' })}>
+              <Play className="h-4 w-4" /> {allReady ? 'Start round' : 'Start anyway'}
+            </button>
           </div>
         </div>
         {humans.length ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-900/5 pt-3">
             <ProgressCount done={readyHumans.length} total={humans.length} noun="ready" accent={accent} />
-            <span className="text-[11px] text-slate-500">The round also starts when the timer ends.</span>
+            <span className="text-[11px] text-slate-500">There is no clock here. Start when the room is ready.</span>
           </div>
         ) : null}
       </div>

@@ -53,8 +53,8 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
   }
   if (state.phase === 'INTRO') {
     return game === 'folded'
-      ? 'Vote for a genre, then get ready. The host can spin the wheel or start the tale now.'
-      : 'Read the rules below. The round starts when everyone is ready, or when the host starts it.'
+      ? 'Vote for a genre, then get ready. There is no clock here, so anyone can start the tale when the room is ready.'
+      : 'Read the rules below. There is no clock here, so anyone can start the round when the room is ready.'
   }
   if (state.phase === 'REVEAL') {
     if (game === 'trivia') return 'The right answer is out. Here is how the room voted.'
@@ -158,7 +158,13 @@ export function GameShell({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <Timer deadline={state.deadline} phaseStartedAt={state.phaseStartedAt} final={final || state.phase === 'SCOREBOARD' && state.deadline === null} />
+              {state.deadline !== null || state.phase !== 'INTRO' ? (
+                <Timer
+                  deadline={state.deadline}
+                  phaseStartedAt={state.phaseStartedAt}
+                  final={final || (state.deadline === null && state.phase !== 'INTRO')}
+                />
+              ) : null}
               <button
                 type="button"
                 className="btn-icon h-8 w-8 sm:h-9 sm:w-9"
@@ -211,11 +217,11 @@ export function GameShell({
             </div>
           )
         })}
-        {isHost && !final && !(game.coop && state.phase === 'REVEAL') ? (
+        {state.phase === 'INTRO' || (isHost && !final && !(game.coop && state.phase === 'REVEAL')) ? (
           <button
             type="button"
             className="flex shrink-0 items-center gap-1.5 rounded-2xl border border-dashed border-slate-900/15 px-3 py-2 text-xs font-semibold text-slate-500 transition hover:border-slate-900/25 hover:text-slate-700"
-            onClick={() => send({ type: 'skip' })}
+            onClick={() => send(state.phase === 'INTRO' ? { type: 'begin' } : { type: 'skip' })}
           >
             <Sparkles className="h-3.5 w-3.5" /> {state.phase === 'INTRO' ? 'Start round' : 'Skip phase'}
           </button>

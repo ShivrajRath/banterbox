@@ -16,7 +16,6 @@ export function normalizeTimerSeconds(value: number): PhaseTimerSeconds {
 export const SCOREBOARD_SECONDS = 12
 
 /** The three collaborative games. No scores, no rounds: one shared session each. */
-export const STORY_SETUP_SECONDS = 20
 export const STORY_TURN_SECONDS = 60
 /** The host waits this long past a turn timer before it writes a fallback line. */
 export const STORY_AUTO_GRACE_MS = 1400
@@ -29,8 +28,7 @@ export const GIFT_PICK_SECONDS = 20
 export const GIFT_GUESS_SECONDS = 40
 export const GIFT_REVEAL_SECONDS = 14
 
-/** Split Decision: deck setup, the blind pick, then the banter window. */
-export const SPLIT_SETUP_SECONDS = 25
+/** Split Decision: the blind pick, then the banter window. */
 export const SPLIT_PICK_SECONDS = 15
 export const SPLIT_BANTER_SECONDS = 18
 

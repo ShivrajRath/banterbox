@@ -45,9 +45,7 @@ import {
   SCOREBOARD_SECONDS,
   SPLIT_BANTER_SECONDS,
   SPLIT_PICK_SECONDS,
-  SPLIT_SETUP_SECONDS,
   STORY_AUTO_GRACE_MS,
-  STORY_SETUP_SECONDS,
   STORY_TURN_SECONDS,
   type PhaseTimerSeconds,
 } from './timers'
@@ -67,7 +65,6 @@ export const MAX_PLAYERS = 12
 /** Keep the synced room state under Trystero's 64 KB state limit. */
 export const MAX_INK_POINTS = 2200
 const MAX_STROKES = 250
-const INTRO_SECONDS = 12
 const INTRO_EARLY_ADVANCE_MS = 2600
 
 export const CORRECT_POINTS = 10
@@ -850,9 +847,9 @@ function beginRound(state: PartyState, now: number): PartyState {
   if (state.gameId === 'gift') next = setupGift(next, now, previousGifts)
   // The split deck and the room prompts must survive each round reset.
   if (state.gameId === 'split' && state.split) next = { ...next, split: state.split }
-  // Only the first round shows the reading gate. Later rounds start on their own after the scores.
+  // Only the first round shows the reading gate. It has no clock, so the room can read the rules.
   if (round === 1) {
-    return enter(next, 'INTRO', state.gameId === 'split' ? SPLIT_SETUP_SECONDS : INTRO_SECONDS, now)
+    return enter(next, 'INTRO', null, now)
   }
   return beginInput(next, now)
 }
@@ -887,8 +884,7 @@ export function startGame(state: PartyState, gameId: GameId, now = Date.now()): 
   }
   if (coop) {
     const withSetup = setupCoop({ ...next, round: 1 }, gameId)
-    const intro = gameId === 'folded' ? STORY_SETUP_SECONDS : INTRO_SECONDS
-    return enter(withSetup, 'INTRO', intro, now)
+    return enter(withSetup, 'INTRO', null, now)
   }
   // Split Decision opens on a deck picker. The first round follows the intro.
   const prepared = gameId === 'split' ? { ...next, split: createSplitState(next) } : next
@@ -1246,7 +1242,6 @@ function award(state: PartyState, points: Record<string, number>): PartyState {
 const HOST_ONLY = new Set<PartyAction['type']>([
   'config',
   'setTheme',
-  'begin',
   'skip',
   'nextRound',
   'lobby',
@@ -1332,7 +1327,8 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
   }
 
   if (action.type === 'begin') {
-    if (state.phase === 'INTRO') return beginInput(state, now)
+    // Any player can start the first round once they have read the rules.
+    if (state.phase === 'INTRO' && actor) return beginInput(state, now)
     return state
   }
 
