@@ -19,6 +19,8 @@ import { Logo } from './components/Logo'
 import { TriviaGame } from './games/TriviaGame'
 import { DrawGame } from './games/DrawGame'
 import { EmojiGame } from './games/EmojiGame'
+import { GiftGame } from './games/GiftGame'
+import { SplitDecision } from './games/SplitDecision'
 import { FoldedTales } from './games/FoldedTales'
 import { PatchworkPanorama } from './games/PatchworkPanorama'
 import { BeatWeave } from './games/BeatWeave'
@@ -339,10 +341,12 @@ export default function App() {
               {activeGame === 'trivia' ? <TriviaGame {...gameProps} /> : null}
               {activeGame === 'draw' ? <DrawGame {...gameProps} /> : null}
               {activeGame === 'emoji' ? <EmojiGame {...gameProps} /> : null}
+              {activeGame === 'gift' ? <GiftGame {...gameProps} /> : null}
+              {activeGame === 'split' ? <SplitDecision {...gameProps} /> : null}
               {activeGame === 'folded' ? <FoldedTales {...gameProps} /> : null}
               {activeGame === 'mural' ? <PatchworkPanorama {...gameProps} /> : null}
               {activeGame === 'beat' ? <BeatWeave {...gameProps} /> : null}
-              {state.phase === 'SCOREBOARD' ? (
+              {state.phase === 'SCOREBOARD' && state.gameId !== 'split' ? (
                 <Scoreboard state={state} isHost={isHost} send={party.send} onLeaveRoom={handleLeave} />
               ) : null}
             </GameShell>

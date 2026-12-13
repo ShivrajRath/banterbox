@@ -5,6 +5,7 @@ import { cn } from '../lib/utils'
 import { celebrate } from '../lib/confetti'
 import { GAME_BY_ID } from '../games'
 import { DRAW_WORDS, EMOJI_RIDDLES } from '../games/decks'
+import { GIFTS } from '../games/giftDecks'
 import { PlayerAvatar } from './Avatar'
 
 const PODIUM_HEIGHTS = ['h-28 sm:h-36', 'h-20 sm:h-[6.5rem]', 'h-16 sm:h-20']
@@ -29,13 +30,17 @@ export function Scoreboard({
   const podium = ranked.slice(0, 3)
   const rest = ranked.slice(3)
   const winner = ranked[0]
+  const giftAnswer =
+    state.gift && state.gift.choice !== null ? GIFTS[state.gift.optionIds[state.gift.choice]] : undefined
   const roundAnswer = state.trivia
     ? { label: 'The answer was', value: state.trivia.choices[state.trivia.answer] }
     : state.draw
       ? { label: 'The word was', value: DRAW_WORDS[state.draw.wordIndex]?.word }
       : state.emoji
         ? { label: 'The answer was', value: EMOJI_RIDDLES[state.emoji.riddleIndex]?.answer }
-        : null
+        : giftAnswer
+          ? { label: 'The gift was', value: `${giftAnswer.emoji} ${giftAnswer.name}` }
+          : null
 
   useEffect(() => {
     if (final) celebrate()

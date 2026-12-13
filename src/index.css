@@ -353,6 +353,14 @@ input[type='range'].range:disabled {
   background-size: 11px 11px;
 }
 
+.game-tile[data-icon='split']::before {
+  background-image: linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 9px
+  );
+}
+
 .game-tile[data-icon='book']::before {
   background-image: repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 7px);
 }
@@ -457,6 +465,23 @@ input[type='range'].range:disabled {
   }
   94% {
     transform: scaleY(0.1);
+  }
+}
+
+/* Split Decision: the two arrows push apart. */
+.g-split {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: splitPush 3.4s ease-in-out infinite;
+}
+
+@keyframes splitPush {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(1.16);
   }
 }
 

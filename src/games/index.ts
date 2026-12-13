@@ -9,9 +9,13 @@ export type GameMeta = {
   minutes: string
   accent: string
   minPlayers: number
-  icon: 'help' | 'pencil' | 'smile' | 'book' | 'palette' | 'music'
+  icon: 'help' | 'pencil' | 'smile' | 'gift' | 'split' | 'book' | 'palette' | 'music'
   /** Collaborative games run one shared session and keep no scores. */
   coop?: boolean
+  /** Games that run rounds but keep no scoreboard. */
+  noScores?: boolean
+  /** Overrides the lobby round chip when the game sets its own pace. */
+  pace?: string
 }
 
 export const GAMES: GameMeta[] = [
@@ -47,6 +51,30 @@ export const GAMES: GameMeta[] = [
     accent: '#34D399',
     minPlayers: 2,
     icon: 'smile',
+  },
+  {
+    id: 'gift',
+    name: 'Secret Gift',
+    tagline: 'One player hides a gift. The room guesses which.',
+    rules: 'One player picks a gift in secret. Everyone else guesses which one they chose, then the room sees who read them best.',
+    players: '2–12 players',
+    minutes: '5–8 min',
+    accent: '#EF4444',
+    minPlayers: 2,
+    icon: 'gift',
+  },
+  {
+    id: 'split',
+    name: 'Split Decision',
+    tagline: 'Two choices. One room. Pick a side.',
+    rules: 'A category and two opposite choices. Everyone picks in private, then the room sees the split and can switch sides.',
+    players: '2–12 players',
+    minutes: '5–8 min',
+    accent: '#F43F5E',
+    minPlayers: 2,
+    icon: 'split',
+    noScores: true,
+    pace: '8–10 rounds',
   },
   {
     id: 'folded',
@@ -111,6 +139,21 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'A correct answer scores 10 points.',
     'The first correct answer scores 5 more. You can keep trying until the timer ends.',
     'You get one minute to type, and the riddles are the tricky ones.',
+  ],
+  gift: [
+    'Each round, one player is the gift giver. They get six gifts and pick one in secret.',
+    'The giver has 20 seconds to choose. Then the room gets 40 seconds to guess.',
+    'Everyone else locks in one guess. A correct guess scores 10 points.',
+    'The giver scores 5 points for each player who guesses right, so pick a gift the room can read.',
+    'The reveal shows every gift and every guess, so you can see how the room reads each other.',
+  ],
+  split: [
+    'The host picks a prompt deck and a length of 8 or 10 rapid rounds. Anyone can add one room prompt before round one.',
+    'Each round shows a category and two opposite choices. Everyone picks a side in private.',
+    'You get two flame tokens per game. Mark a pick as the hill you will die on, and the room sees the flame at the reveal.',
+    'When everyone has picked, or the 15-second clock ends, a split bar shows the exact room percentages and places every avatar on its side.',
+    'The room then gets a callout: a deadlock, a lone wolf, or a rare unanimous round. During those 18 seconds, tap the other card to switch sides.',
+    'Nobody wins. After the last round the room gets one Team Vibe Card with the unanimous peaks, the closest split, the team contrarian and the team twin.',
   ],
   folded: [
     'The room picks a genre, then gets an opening line for the story.',

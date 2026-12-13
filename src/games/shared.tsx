@@ -181,7 +181,7 @@ export function LiveScores({
 }) {
   const ranked = [...state.players].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt)
   const roundPoints =
-    state.trivia?.roundPoints ?? state.draw?.roundPoints ?? state.emoji?.roundPoints ?? {}
+    state.trivia?.roundPoints ?? state.draw?.roundPoints ?? state.emoji?.roundPoints ?? state.gift?.roundPoints ?? {}
 
   return (
     <GameCard accent={accent}>

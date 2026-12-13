@@ -20,7 +20,7 @@ export type Profile = {
   color: string
 }
 
-export type GameId = 'trivia' | 'draw' | 'emoji' | 'folded' | 'mural' | 'beat'
+export type GameId = 'trivia' | 'draw' | 'emoji' | 'gift' | 'split' | 'folded' | 'mural' | 'beat'
 
 export type Phase = 'LOBBY' | 'INTRO' | 'INPUT' | 'REVEAL' | 'SCOREBOARD'
 
@@ -121,6 +121,21 @@ export type EmojiState = {
   roundPoints: Record<string, number>
 }
 
+export type GiftState = {
+  participants: string[]
+  giverId: string
+  /** Indexes into GIFTS, in the order shown on screen. Six options per round. */
+  optionIds: number[]
+  /** Gift indexes used in earlier rounds, so a game does not repeat a gift. */
+  usedOptions: number[]
+  /** Index inside `optionIds`. Null while the giver is still choosing. */
+  choice: number | null
+  /** Player id to a guess, as an index inside `optionIds`. One guess per player. */
+  guesses: Record<string, number>
+  /** Points won in this round, for the live scoreboard. */
+  roundPoints: Record<string, number>
+}
+
 export type FoldedThread = {
   /** One full rotation of writers. The tale plays this order twice. */
   order: string[]
@@ -170,6 +185,53 @@ export type BeatState = {
   lanes: Record<string, number>
 }
 
+export type SplitSide = 'A' | 'B'
+
+export type SplitCallout = 'normal' | 'deadlock' | 'lone' | 'unanimous'
+
+export type SplitPromptPair = {
+  category: string
+  a: string
+  b: string
+}
+
+export type SplitCustomPrompt = SplitPromptPair & {
+  /** The player who wrote it, so one prompt per player stays easy to enforce. */
+  by: string
+}
+
+export type SplitRoundResult = SplitPromptPair & {
+  /** Final side per player when the round closed. */
+  picks: Record<string, SplitSide>
+  callout: SplitCallout
+}
+
+export type SplitState = {
+  participants: string[]
+  deckIndex: number
+  /** The host picks 8 or 10 rounds for the whole session. */
+  rounds: number
+  /** Prompt indexes already used from the chosen deck. */
+  used: number[]
+  /** Room prompts already played, by index in `customPrompts`. */
+  usedCustom: number[]
+  /** The prompt on screen right now. */
+  current: SplitPromptPair
+  /** True when the current prompt came from a player, not the deck. */
+  fromRoom: boolean
+  picks: Record<string, SplitSide>
+  /** Players who marked this round as the hill they will die on. */
+  flames: string[]
+  /** Flame tokens left per player. Two at the start of the game. */
+  tokensLeft: Record<string, number>
+  callout: SplitCallout
+  /** The players the room looks at after the reveal. */
+  spotlight: string[]
+  /** One entry per finished round, kept for the Team Vibe Card. */
+  history: SplitRoundResult[]
+  customPrompts: SplitCustomPrompt[]
+}
+
 export type LogEntry = {
   id: string
   text: string
@@ -199,6 +261,8 @@ export type PartyState = {
   trivia: TriviaState | null
   draw: DrawState | null
   emoji: EmojiState | null
+  gift: GiftState | null
+  split: SplitState | null
   folded: FoldedState | null
   mural: MuralState | null
   beat: BeatState | null
@@ -221,6 +285,13 @@ export type PartyAction =
   | { type: 'drawClear' }
   | { type: 'drawGuess'; text: string }
   | { type: 'emojiGuess'; text: string }
+  | { type: 'giftPick'; choice: number }
+  | { type: 'giftGuess'; choice: number }
+  | { type: 'splitDeck'; deck: number }
+  | { type: 'splitRounds'; rounds: number }
+  | { type: 'splitChoice'; side: SplitSide }
+  | { type: 'splitFlame' }
+  | { type: 'splitCustom'; text: string }
   | { type: 'replay' }
   | { type: 'foldedVote'; genre: number }
   | { type: 'foldedSpin' }

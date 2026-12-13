@@ -24,6 +24,16 @@ export const MURAL_SECONDS = 60
 export const BEAT_SECONDS = 90
 export const BEAT_ENCORE_SECONDS = 15
 
+/** Secret Gift: the giver picks in secret, then the room guesses. */
+export const GIFT_PICK_SECONDS = 20
+export const GIFT_GUESS_SECONDS = 40
+export const GIFT_REVEAL_SECONDS = 14
+
+/** Split Decision: deck setup, the blind pick, then the banter window. */
+export const SPLIT_SETUP_SECONDS = 25
+export const SPLIT_PICK_SECONDS = 15
+export const SPLIT_BANTER_SECONDS = 18
+
 /** Every trivia question gets the same short clock. */
 export const TRIVIA_SECONDS = 20
 /** Typing rounds (emoji riddle and drawing guesses) get at least one minute. */

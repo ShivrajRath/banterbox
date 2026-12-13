@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { BookOpen, Crown, DoorOpen, Eye, Sparkles } from 'lucide-react'
 import type { GameId, PartyAction, PartyState } from '../types'
 import { GAME_BY_ID, HOW_TO_PLAY } from '../games'
-import { gameParticipants, isCoopGame } from '../games/engine'
+import { gameParticipants, isCoopGame, totalRounds } from '../games/engine'
 import { cn } from '../lib/utils'
 import { GameIcon } from './GameIcon'
 import { PhaseBar } from './PhaseBar'
@@ -15,6 +15,8 @@ const STEPS: Record<GameId, string[]> = {
   trivia: ['Intro', 'Question', 'Scores'],
   draw: ['Intro', 'Draw', 'Scores'],
   emoji: ['Intro', 'Riddle', 'Scores'],
+  gift: ['Intro', 'Gift', 'Guess', 'Reveal'],
+  split: ['Setup', 'Pick', 'Reveal'],
   folded: ['Setup', 'Relay', 'Story'],
   mural: ['Setup', 'Paint', 'Poster'],
   beat: ['Setup', 'Jam', 'Encore'],
@@ -22,17 +24,32 @@ const STEPS: Record<GameId, string[]> = {
 
 function activeStep(state: PartyState): number {
   if (state.phase === 'INTRO') return 0
+  if (state.gameId === 'gift') {
+    if (state.phase === 'INPUT') return state.gift?.choice === null ? 1 : 2
+    return 3
+  }
   if (state.phase === 'INPUT') return 1
-  if (state.phase === 'REVEAL') return isCoopGame(state.gameId) ? 2 : 1
+  if (state.phase === 'REVEAL') return isCoopGame(state.gameId) || state.gameId === 'split' ? 2 : 1
   return 2
 }
 
-function phaseCopy(state: PartyState, amParticipant: boolean): string {
+function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): string {
   const game = state.gameId
   if (state.phase === 'SCOREBOARD') {
-    return state.round >= state.rounds
+    return state.round >= totalRounds(state)
       ? 'The game is over. The host can start a new game from the lobby.'
       : 'Scores are in. The next round starts automatically.'
+  }
+  if (game === 'split') {
+    if (state.phase === 'INTRO') {
+      return 'Pick a deck and a length. Everyone can add one room prompt. The first split starts when the room is ready.'
+    }
+    if (state.phase === 'INPUT') {
+      return amParticipant
+        ? 'Pick one side. The room only sees how many players are in, not which side.'
+        : 'You joined mid-round. Watch this one, then pick in the next round.'
+    }
+    return 'The split is out. Tap the other card to switch sides while the room talks.'
   }
   if (state.phase === 'INTRO') {
     return game === 'folded'
@@ -44,6 +61,7 @@ function phaseCopy(state: PartyState, amParticipant: boolean): string {
     if (game === 'draw') return 'The word is out. Take a look at the finished drawing.'
     if (game === 'emoji') return 'The answer is out. Here is what the room guessed.'
     if (game === 'folded') return 'The curtain is up. Read the whole tale, then give hearts to your favourite lines.'
+    if (game === 'gift') return 'The gift is out. See who read the giver best.'
     if (game === 'mural') return 'The tiles flew together. Take a look at what the room made, then download the poster.'
     if (game === 'beat') return 'The mix is locked. The encore is playing, and the album cover lists the whole band.'
     return 'The truth comes out. Take a look before the next round.'
@@ -51,6 +69,17 @@ function phaseCopy(state: PartyState, amParticipant: boolean): string {
   if (game === 'folded') return 'One writer in each tale. They see only the line before theirs, and the clock sends the line for them.'
   if (game === 'mural') return 'Every player paints one hidden tile. Only the shared edges are visible, and the 60-second clock ends it.'
   if (game === 'beat') return 'The loop is live. Tap beats in your layer; the whole room hears the groove change at once.'
+  if (game === 'gift' && state.gift) {
+    if (!amParticipant) return 'You joined mid-round. Watch this one, then take a turn next round.'
+    if (selfId === state.gift.giverId) {
+      return state.gift.choice === null
+        ? 'You are the gift giver. Pick one gift in secret, and the room will try to read your choice.'
+        : 'Your gift is locked. The room is guessing now. It stays secret until the reveal.'
+    }
+    return state.gift.choice === null
+      ? `${state.players.find((player) => player.id === state.gift?.giverId)?.name ?? 'The gift giver'} is choosing a gift in secret. The six gifts are already on the table.`
+      : `Pick the gift you think ${state.players.find((player) => player.id === state.gift?.giverId)?.name ?? 'the giver'} chose. One guess only.`
+  }
   if (!amParticipant) return 'You joined mid-round. Watch this one, then jump in next round.'
   if (game === 'trivia') return 'Pick one answer. Correct scores 10 points. The fastest correct answer scores 5 more.'
   if (game === 'draw') return 'Drawer: draw the word. Guessers: type what you see as fast as you can.'
@@ -80,7 +109,8 @@ export function GameShell({
     () => gameParticipants(state).includes(selfId),
     [state, selfId],
   )
-  const final = state.phase === 'SCOREBOARD' && state.round >= state.rounds
+  const total = totalRounds(state)
+  const final = state.phase === 'SCOREBOARD' && state.round >= total
   const sortedPlayers = useMemo(
     () => [...state.players].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt),
     [state.players],
@@ -111,7 +141,7 @@ export function GameShell({
                   ) : (
                     <>
                       Round {Math.max(1, state.round)}{' '}
-                      <span className="text-xs font-bold text-slate-500 sm:text-lg">of {state.rounds}</span>
+                      <span className="text-xs font-bold text-slate-500 sm:text-lg">of {total}</span>
                     </>
                   )}
                 </h1>
@@ -148,7 +178,7 @@ export function GameShell({
           <div className="mt-3">
             <PhaseBar steps={steps} active={active} accent={game.accent} />
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">{phaseCopy(state, amParticipant)}</p>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">{phaseCopy(state, amParticipant, selfId)}</p>
         </div>
       </div>
 
@@ -170,7 +200,7 @@ export function GameShell({
                 {me ? <span className="ml-1 text-[9px] uppercase tracking-wide text-amber">you</span> : null}
               </span>
               {player.id === state.hostId ? <Crown className="h-3.5 w-3.5 shrink-0 text-amber" /> : null}
-              {game.coop ? null : (
+              {game.coop || game.noScores ? null : (
                 <span className="font-display text-sm font-black tabular-nums text-slate-900">{player.score}</span>
               )}
             </div>

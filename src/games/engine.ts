@@ -7,6 +7,7 @@ import type {
   FoldedState,
   FoldedThread,
   GameId,
+  GiftState,
   GuessEntry,
   PartyAction,
   PartyState,
@@ -14,18 +15,37 @@ import type {
   MuralState,
   Player,
   Profile,
+  SplitCallout,
+  SplitPromptPair,
+  SplitRoundResult,
+  SplitSide,
+  SplitState,
   TriviaState,
 } from '../types'
 import { DRAW_WORDS, EMOJI_RIDDLES, TRIVIA_QUESTIONS } from './decks'
+import { GIFTS, GIFT_OPTIONS_PER_ROUND } from './giftDecks'
+import {
+  SPLIT_CUSTOM_MAX,
+  SPLIT_DECKS,
+  SPLIT_DEFAULT_ROUNDS,
+  SPLIT_FLAME_TOKENS,
+  parseSplitPrompt,
+} from './splitDecks'
 import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
 import { shuffle } from '../lib/utils'
 import {
   BEAT_SECONDS,
   DEFAULT_TIMER_SECONDS,
+  GIFT_GUESS_SECONDS,
+  GIFT_PICK_SECONDS,
+  GIFT_REVEAL_SECONDS,
   MURAL_SECONDS,
   phaseSecondsFor,
   PHASE_TIMER_OPTIONS,
   SCOREBOARD_SECONDS,
+  SPLIT_BANTER_SECONDS,
+  SPLIT_PICK_SECONDS,
+  SPLIT_SETUP_SECONDS,
   STORY_AUTO_GRACE_MS,
   STORY_SETUP_SECONDS,
   STORY_TURN_SECONDS,
@@ -54,6 +74,8 @@ export const CORRECT_POINTS = 10
 export const SPEED_BONUS = 5
 export const DRAW_POINTS = 10
 export const DRAWER_POINTS = 5
+export const GIFT_CORRECT_POINTS = 10
+export const GIFT_GIVER_POINTS = 5
 
 function activeParticipants(state: PartyState): string[] {
   const ids = gameParticipants(state)
@@ -68,6 +90,10 @@ export function gameParticipants(state: PartyState): string[] {
       return state.draw?.participants ?? []
     case 'emoji':
       return state.emoji?.participants ?? []
+    case 'gift':
+      return state.gift?.participants ?? []
+    case 'split':
+      return state.split?.participants ?? []
     case 'folded':
       return state.folded?.participants ?? []
     case 'mural':
@@ -127,6 +153,8 @@ function resetGameFields(state: PartyState): PartyState {
     trivia: null,
     draw: null,
     emoji: null,
+    gift: null,
+    split: null,
     folded: null,
     mural: null,
     beat: null,
@@ -169,6 +197,8 @@ export function createInitialState(
     trivia: null,
     draw: null,
     emoji: null,
+    gift: null,
+    split: null,
     folded: null,
     mural: null,
     beat: null,
@@ -353,6 +383,40 @@ function setupEmoji(state: PartyState, now: number, previous: number[]): PartySt
   }
 }
 
+// ---------------------------------------------------------------- Secret Gift
+
+function setupGift(state: PartyState, now: number, previous: number[]): PartyState {
+  const participants = state.players.map((p) => p.id)
+  // The giver role rotates through the humans. Bots give only when every player is a bot.
+  const humans = participants.filter((id) => !playerById(state, id)?.isBot)
+  const pool = humans.length ? humans : participants
+  const giverId = pool[(state.round - 1) % Math.max(1, pool.length)] ?? participants[0] ?? ''
+  const used = previous.filter((index) => GIFTS[index])
+  let fresh = GIFTS.map((_, index) => index).filter((index) => !used.includes(index))
+  // A long game can run out of fresh gifts. Then the deck opens again for this round.
+  if (fresh.length < GIFT_OPTIONS_PER_ROUND) fresh = GIFTS.map((_, index) => index)
+  const optionIds = shuffle(fresh).slice(0, GIFT_OPTIONS_PER_ROUND)
+  const gift: GiftState = {
+    participants,
+    giverId,
+    optionIds,
+    usedOptions: [...used.filter((index) => !optionIds.includes(index)), ...optionIds],
+    choice: null,
+    guesses: {},
+    roundPoints: {},
+  }
+  return {
+    ...state,
+    gift,
+    log: addLog(
+      state,
+      `Round ${state.round}: ${playerById(state, giverId)?.name ?? 'Someone'} is choosing a gift.`,
+      'info',
+      now,
+    ),
+  }
+}
+
 // ---------------------------------------------------------------- collaborative games
 
 const STORY_REACTIONS = ['👀', '😱', '😂', '🔥']
@@ -361,6 +425,180 @@ const BEAT_LANES_COUNT = 5
 
 function presentIds(state: PartyState, ids: string[]): string[] {
   return ids.filter((id) => state.players.some((p) => p.id === id))
+}
+
+// ---------------------------------------------------------------- Split Decision
+
+const SPLIT_HISTORY_MAX = 20
+
+/** Split Decision sets its own length, so the lobby round count does not apply. */
+export function totalRounds(state: PartyState): number {
+  if (state.gameId === 'split' && state.split) return Math.max(1, state.split.rounds)
+  return state.rounds
+}
+
+/** The live room split. Everyone who has not picked stays off the bar. */
+export function splitTally(state: PartyState): {
+  a: number
+  b: number
+  total: number
+  percentA: number
+  percentB: number
+} {
+  const empty = { a: 0, b: 0, total: 0, percentA: 50, percentB: 50 }
+  const st = state.split
+  if (!st) return empty
+  let a = 0
+  let b = 0
+  for (const id of presentIds(state, st.participants)) {
+    const side = st.picks[id]
+    if (side === 'A') a += 1
+    if (side === 'B') b += 1
+  }
+  const total = a + b
+  if (!total) return empty
+  const percentA = Math.round((a / total) * 100)
+  return { a, b, total, percentA, percentB: 100 - percentA }
+}
+
+/** A deadlock sits within 10 points of an even split. */
+function splitCalloutFor(a: number, b: number, total: number): SplitCallout {
+  if (total >= 2 && (a === 0 || b === 0)) return 'unanimous'
+  if (total >= 3 && (a === 1 || b === 1)) return 'lone'
+  if (total >= 2 && Math.abs(a - b) <= total * 0.1) return 'deadlock'
+  return 'normal'
+}
+
+export function createSplitState(state: PartyState): SplitState {
+  const participants = state.players.map((p) => p.id)
+  const tokensLeft: Record<string, number> = {}
+  for (const id of participants) tokensLeft[id] = SPLIT_FLAME_TOKENS
+  return {
+    participants,
+    deckIndex: 0,
+    rounds: SPLIT_DEFAULT_ROUNDS,
+    used: [],
+    usedCustom: [],
+    current: { ...SPLIT_DECKS[0].prompts[0] },
+    fromRoom: false,
+    picks: {},
+    flames: [],
+    tokensLeft,
+    callout: 'normal',
+    spotlight: [],
+    history: [],
+    customPrompts: [],
+  }
+}
+
+function setupSplitRound(state: PartyState, now: number): PartyState {
+  const st = state.split
+  if (!st) return state
+  const participants = presentIds(state, st.participants)
+  if (!participants.length) return state
+  const deck = SPLIT_DECKS[st.deckIndex] ?? SPLIT_DECKS[0]
+  const usedCustom = [...st.usedCustom]
+  let used = st.used
+  let current: SplitPromptPair | null = null
+  let fromRoom = false
+  const roomLeft = st.customPrompts.map((_, index) => index).filter((index) => !usedCustom.includes(index))
+  // Every third round borrows a prompt from the room, when one is left.
+  if (roomLeft.length && state.round % 3 === 0) {
+    const customIndex = roomLeft[Math.floor(Math.random() * roomLeft.length)]
+    const custom = st.customPrompts[customIndex]
+    if (custom) {
+      usedCustom.push(customIndex)
+      current = { category: custom.category, a: custom.a, b: custom.b }
+      fromRoom = true
+    }
+  }
+  if (!current) {
+    const drawn = drawIndex(
+      deck.prompts.map((_, index) => index),
+      used,
+    )
+    used = drawn.used
+    const prompt = deck.prompts[drawn.index] ?? deck.prompts[0]
+    current = { category: prompt.category, a: prompt.a, b: prompt.b }
+  }
+  const next: PartyState = {
+    ...state,
+    split: {
+      ...st,
+      participants,
+      used,
+      usedCustom,
+      current,
+      fromRoom,
+      picks: {},
+      flames: [],
+      callout: 'normal',
+      spotlight: [],
+    },
+  }
+  return enter(
+    {
+      ...next,
+      log: addLog(
+        next,
+        `Round ${state.round}: ${current.category} — ${current.a} vs ${current.b}.`,
+        'info',
+        now,
+      ),
+    },
+    'INPUT',
+    SPLIT_PICK_SECONDS,
+    now,
+  )
+}
+
+function finishSplit(state: PartyState, now: number): PartyState {
+  const st = state.split
+  if (!st) return state
+  const tally = splitTally(state)
+  const callout = splitCalloutFor(tally.a, tally.b, tally.total)
+  const present = presentIds(state, st.participants)
+  const picks: Record<string, SplitSide> = {}
+  for (const id of present) {
+    const side = st.picks[id]
+    if (side) picks[id] = side
+  }
+  const sideOf = (side: SplitSide) => present.filter((id) => picks[id] === side)
+  let spotlight: string[] = []
+  if (callout === 'deadlock') {
+    const left = sideOf('A')
+    const right = sideOf('B')
+    spotlight = [
+      left[Math.floor(Math.random() * left.length)],
+      right[Math.floor(Math.random() * right.length)],
+    ].filter((id): id is string => Boolean(id))
+  } else if (callout === 'lone') {
+    spotlight = (tally.a === 1 ? sideOf('A') : sideOf('B')).slice(0, 1)
+  }
+  const result: SplitRoundResult = { ...st.current, picks, callout }
+  const split: SplitState = {
+    ...st,
+    picks,
+    flames: st.flames.filter((id) => present.includes(id)),
+    callout,
+    spotlight,
+    history: [...st.history, result].slice(-SPLIT_HISTORY_MAX),
+  }
+  const next: PartyState = { ...state, split }
+  const headline =
+    callout === 'unanimous'
+      ? 'The whole room agreed. Take a photo of this moment.'
+      : callout === 'lone'
+        ? 'One player stands alone. Let them make the case.'
+        : callout === 'deadlock'
+          ? 'Deadlock alert. One voice from each side gets the floor.'
+          : `Round ${state.round} split ${tally.percentA}% to ${tally.percentB}%.`
+  return enter(
+    { ...next, log: addLog(next, headline, callout === 'normal' ? 'info' : 'note', now) },
+    'REVEAL',
+    SPLIT_BANTER_SECONDS,
+    now,
+  )
 }
 
 function setupFolded(state: PartyState): PartyState {
@@ -587,13 +825,19 @@ function beginRound(state: PartyState, now: number): PartyState {
   const previousQuestions = state.trivia?.usedQuestions ?? []
   const previousWords = state.draw?.usedWords ?? []
   const previousRiddles = state.emoji?.usedRiddles ?? []
+  const previousGifts = state.gift?.usedOptions ?? []
   const round = state.round + 1
   let next: PartyState = { ...resetGameFields(state), round, phase: 'INTRO', ready: [] }
   if (state.gameId === 'trivia') next = setupTrivia(next, now, previousQuestions)
   if (state.gameId === 'draw') next = setupDraw(next, now, previousWords)
   if (state.gameId === 'emoji') next = setupEmoji(next, now, previousRiddles)
+  if (state.gameId === 'gift') next = setupGift(next, now, previousGifts)
+  // The split deck and the room prompts must survive each round reset.
+  if (state.gameId === 'split' && state.split) next = { ...next, split: state.split }
   // Only the first round shows the reading gate. Later rounds start on their own after the scores.
-  if (round === 1) return enter(next, 'INTRO', INTRO_SECONDS, now)
+  if (round === 1) {
+    return enter(next, 'INTRO', state.gameId === 'split' ? SPLIT_SETUP_SECONDS : INTRO_SECONDS, now)
+  }
   return beginInput(next, now)
 }
 
@@ -628,13 +872,17 @@ export function startGame(state: PartyState, gameId: GameId, now = Date.now()): 
     const intro = gameId === 'folded' ? STORY_SETUP_SECONDS : INTRO_SECONDS
     return enter(withSetup, 'INTRO', intro, now)
   }
-  return beginRound(next, now)
+  // Split Decision opens on a deck picker. The first round follows the intro.
+  const prepared = gameId === 'split' ? { ...next, split: createSplitState(next) } : next
+  return beginRound(prepared, now)
 }
 
 export const GAME_LABELS: Record<GameId, string> = {
   trivia: 'Quiz Rush',
   draw: 'Doodle Dash',
   emoji: 'Emoji Riddle',
+  gift: 'Secret Gift',
+  split: 'Split Decision',
   folded: 'Folded Tales',
   mural: 'Patchwork Panorama',
   beat: 'BeatWeave',
@@ -660,7 +908,9 @@ export function backToLobby(state: PartyState, now = Date.now()): PartyState {
 
 function beginInput(state: PartyState, now: number): PartyState {
   if (!state.gameId) return state
+  if (state.gameId === 'split') return setupSplitRound(state, now)
   if (state.gameId === 'folded') return beginFolded(state, now)
+  if (state.gameId === 'gift') return enter(state, 'INPUT', GIFT_PICK_SECONDS, now)
   if (state.gameId === 'mural') return enter(state, 'INPUT', MURAL_SECONDS, now)
   if (state.gameId === 'beat') return enter(state, 'INPUT', BEAT_SECONDS, now)
   return enter(state, 'INPUT', phaseSecondsFor(state.gameId, state.timerSeconds), now)
@@ -727,6 +977,35 @@ function finishDraw(state: PartyState, now: number): PartyState {
   )
 }
 
+function finishGift(state: PartyState, now: number): PartyState {
+  const st = state.gift
+  if (!st) return finishScoreboard(state, now)
+  const present = activeParticipants(state)
+  const guessers = present.filter((id) => id !== st.giverId)
+  // The pick clock can end before the giver chooses. The host picks one, so the reveal always has an answer.
+  const choice = st.choice ?? Math.floor(Math.random() * Math.max(1, st.optionIds.length))
+  const correctIds = guessers.filter((id) => st.guesses[id] === choice)
+  const points: Record<string, number> = {}
+  for (const id of correctIds) points[id] = GIFT_CORRECT_POINTS
+  if (correctIds.length) points[st.giverId] = correctIds.length * GIFT_GIVER_POINTS
+  const pickedGift = GIFTS[st.optionIds[choice]]
+  const next = addPoints({ ...state, gift: { ...st, choice, roundPoints: points } }, points)
+  return enter(
+    {
+      ...next,
+      log: addLog(
+        next,
+        `${playerById(next, st.giverId)?.name ?? 'The giver'} picked ${pickedGift?.name ?? 'a gift'}. ${correctIds.length} of ${guessers.length} guessed it.`,
+        'note',
+        now,
+      ),
+    },
+    'REVEAL',
+    GIFT_REVEAL_SECONDS,
+    now,
+  )
+}
+
 function finishEmoji(state: PartyState, now: number): PartyState {
   const st = state.emoji
   if (!st) return finishScoreboard(state, now)
@@ -749,7 +1028,7 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
   const game = state.gameId
   if (!game) return state
   if (state.phase === 'SCOREBOARD') {
-    if (state.round >= state.rounds) return state
+    if (state.round >= totalRounds(state)) return state
     return beginRound(state, now)
   }
   if (state.phase === 'INTRO') return beginInput(state, now)
@@ -780,6 +1059,29 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
     }
   }
 
+  if (game === 'gift') {
+    if (state.phase === 'INPUT') {
+      const st = state.gift
+      // If the pick clock runs out, the host picks one. The room still gets its guess.
+      if (st && st.choice === null) {
+        const choice = Math.floor(Math.random() * Math.max(1, st.optionIds.length))
+        return enter({ ...state, gift: { ...st, choice } }, 'INPUT', GIFT_GUESS_SECONDS, now)
+      }
+      return finishGift(state, now)
+    }
+    if (state.phase === 'REVEAL') {
+      return enter(state, 'SCOREBOARD', state.round >= state.rounds ? null : SCOREBOARD_SECONDS, now)
+    }
+  }
+
+  if (game === 'split') {
+    if (state.phase === 'INPUT') return finishSplit(state, now)
+    if (state.phase === 'REVEAL') {
+      if (state.round >= totalRounds(state)) return enter(state, 'SCOREBOARD', null, now)
+      return beginRound(state, now)
+    }
+  }
+
   return state
 }
 
@@ -804,19 +1106,33 @@ function isReady(state: PartyState): boolean {
   if (game === 'emoji' && state.phase === 'INPUT' && state.emoji) {
     return current.every((id) => state.emoji?.correctIds.includes(id))
   }
+  if (game === 'gift' && state.phase === 'INPUT' && state.gift) {
+    const gift = state.gift
+    if (gift.choice === null) return false
+    const guessers = current.filter((id) => id !== gift.giverId)
+    return guessers.length > 0 && guessers.every((id) => gift.guesses[id] !== undefined)
+  }
+  if (game === 'split' && state.phase === 'INPUT' && state.split) {
+    return current.every((id) => Boolean(state.split?.picks[id]))
+  }
   return false
 }
 
 export function tick(state: PartyState, now = Date.now()): PartyState {
   if (state.phase === 'LOBBY') return state
   if (state.phase === 'INPUT' && isCoopGame(state.gameId)) return tickCoop(state, now)
-  if (state.phase === 'SCOREBOARD' && state.round >= state.rounds) return state
+  if (state.phase === 'SCOREBOARD' && state.round >= totalRounds(state)) return state
   if (state.gameId === 'draw' && state.phase === 'INPUT' && state.draw) {
     if (!playerById(state, state.draw.drawerId)) return advancePhase(state, now)
   }
+  if (state.gameId === 'gift' && state.phase === 'INPUT' && state.gift) {
+    if (!playerById(state, state.gift.giverId)) return advancePhase(state, now)
+  }
   if (state.deadline !== null && now >= state.deadline) return advancePhase(state, now)
   // Answers end the round at once. Only the intro keeps a short floor before it can be skipped.
-  const earlyAdvanceMs = state.phase === 'INPUT' ? 0 : INTRO_EARLY_ADVANCE_MS
+  // Split Decision keeps three seconds, so a fast pick still leaves time to plant a flame.
+  const earlyAdvanceMs =
+    state.phase === 'INPUT' ? (state.gameId === 'split' ? 3200 : 0) : INTRO_EARLY_ADVANCE_MS
   if (now - state.phaseStartedAt >= earlyAdvanceMs && isReady(state)) return advancePhase(state, now)
   return state
 }
@@ -895,6 +1211,9 @@ function addRoundPoints(state: PartyState, points: Record<string, number>): Part
   if (state.gameId === 'emoji' && state.emoji) {
     return { ...state, emoji: { ...state.emoji, roundPoints: merge(state.emoji.roundPoints) } }
   }
+  if (state.gameId === 'gift' && state.gift) {
+    return { ...state, gift: { ...state.gift, roundPoints: merge(state.gift.roundPoints) } }
+  }
   return state
 }
 
@@ -914,6 +1233,8 @@ const HOST_ONLY = new Set<PartyAction['type']>([
   'removeBots',
   'replay',
   'foldedSpin',
+  'splitDeck',
+  'splitRounds',
 ])
 
 export function applyAction(state: PartyState, actorId: string, action: PartyAction, now = Date.now()): PartyState {
@@ -1006,7 +1327,7 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
     if (state.phase === 'INTRO') return beginInput(state, now)
     if (state.phase === 'LOBBY') return state
     if (state.phase === 'SCOREBOARD') {
-      if (state.round < state.rounds) return beginRound(state, now)
+      if (state.round < totalRounds(state)) return beginRound(state, now)
       return state
     }
     return advancePhase(state, now)
@@ -1022,7 +1343,7 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
   }
 
   if (action.type === 'replay') {
-    if (!state.gameId || !isCoopGame(state.gameId)) return state
+    if (!state.gameId || (!isCoopGame(state.gameId) && state.gameId !== 'split')) return state
     return startGame(state, state.gameId, now)
   }
 
@@ -1031,6 +1352,21 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
     const genre = Math.floor(Math.random() * STORY_GENRES.length)
     const next = { ...state, folded: { ...state.folded, genreIndex: genre, votes: { [actorId]: genre } } }
     return beginInput(next, now)
+  }
+
+  if (action.type === 'splitDeck') {
+    if (state.phase !== 'INTRO' || state.gameId !== 'split' || !state.split) return state
+    const deck = Math.round(action.deck)
+    if (!Number.isInteger(deck) || deck < 0 || deck >= SPLIT_DECKS.length) return state
+    if (state.split.deckIndex === deck) return state
+    return stamp({ ...state, split: { ...state.split, deckIndex: deck, used: [] } }, now)
+  }
+
+  if (action.type === 'splitRounds') {
+    if (state.phase !== 'INTRO' || state.gameId !== 'split' || !state.split) return state
+    if (action.rounds !== 8 && action.rounds !== 10) return state
+    if (state.split.rounds === action.rounds) return state
+    return stamp({ ...state, split: { ...state.split, rounds: action.rounds } }, now)
   }
 
   if (!actor) return state
@@ -1232,6 +1568,100 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
         { [actorId]: CORRECT_POINTS + bonus },
       )
       return stamp(next, now)
+    }
+
+    case 'giftPick': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'gift' || !state.gift) return state
+      const st = state.gift
+      if (actorId !== st.giverId || st.choice !== null) return state
+      const choice = Math.round(action.choice)
+      if (!Number.isInteger(choice) || choice < 0 || choice >= st.optionIds.length) return state
+      const next: PartyState = { ...state, gift: { ...st, choice } }
+      const guessers = activeParticipants(next).filter((id) => id !== st.giverId)
+      // A room with no guessers goes straight to the reveal.
+      if (!guessers.length) return finishGift(next, now)
+      // The guess clock starts when the gift is locked.
+      return enter(next, 'INPUT', GIFT_GUESS_SECONDS, now)
+    }
+
+    case 'giftGuess': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'gift' || !state.gift) return state
+      const st = state.gift
+      if (!st.participants.includes(actorId) || actorId === st.giverId) return state
+      if (st.choice === null || st.guesses[actorId] !== undefined) return state
+      const choice = Math.round(action.choice)
+      if (!Number.isInteger(choice) || choice < 0 || choice >= st.optionIds.length) return state
+      const guesses = { ...st.guesses, [actorId]: choice }
+      const next: PartyState = { ...state, gift: { ...st, guesses } }
+      const guessers = activeParticipants(next).filter((id) => id !== st.giverId)
+      // The last guess ends the guessing at once.
+      if (guessers.length && guessers.every((id) => guesses[id] !== undefined)) {
+        return finishGift(next, now)
+      }
+      return stamp(next, now)
+    }
+
+    case 'splitChoice': {
+      if (state.gameId !== 'split' || !state.split) return state
+      if (state.phase !== 'INPUT' && state.phase !== 'REVEAL') return state
+      const st = state.split
+      if (!st.participants.includes(actorId)) return state
+      const side: SplitSide | null = action.side === 'A' ? 'A' : action.side === 'B' ? 'B' : null
+      if (!side || st.picks[actorId] === side) return state
+      const picks = { ...st.picks, [actorId]: side }
+      // A new pick in the blind phase takes the flame back, so no token is wasted.
+      let flames = st.flames
+      let tokensLeft = st.tokensLeft
+      if (state.phase === 'INPUT' && st.flames.includes(actorId)) {
+        flames = st.flames.filter((id) => id !== actorId)
+        tokensLeft = {
+          ...st.tokensLeft,
+          [actorId]: Math.min(SPLIT_FLAME_TOKENS, (st.tokensLeft[actorId] ?? 0) + 1),
+        }
+      }
+      // A defect during the banter also updates the frozen round, so the finale stays honest.
+      let history = st.history
+      if (state.phase === 'REVEAL' && history.length) {
+        const last = history[history.length - 1]
+        history = [...history.slice(0, -1), { ...last, picks: { ...last.picks, [actorId]: side } }]
+      }
+      return stamp({ ...state, split: { ...st, picks, history, flames, tokensLeft } }, now)
+    }
+
+    case 'splitFlame': {
+      if (state.gameId !== 'split' || !state.split) return state
+      if (state.phase !== 'INPUT' && state.phase !== 'REVEAL') return state
+      const st = state.split
+      if (!st.participants.includes(actorId)) return state
+      const on = st.flames.includes(actorId)
+      const left = st.tokensLeft[actorId] ?? 0
+      if (!on && left <= 0) return state
+      const nextLeft = on ? Math.min(SPLIT_FLAME_TOKENS, left + 1) : left - 1
+      return stamp(
+        {
+          ...state,
+          split: {
+            ...st,
+            flames: on ? st.flames.filter((id) => id !== actorId) : [...st.flames, actorId],
+            tokensLeft: { ...st.tokensLeft, [actorId]: nextLeft },
+          },
+        },
+        now,
+      )
+    }
+
+    case 'splitCustom': {
+      if (state.phase !== 'INTRO' || state.gameId !== 'split' || !state.split) return state
+      const st = state.split
+      if (!st.participants.includes(actorId)) return state
+      const parsed = parseSplitPrompt(sanitizeText(action.text, 70))
+      if (!parsed) return state
+      const others = st.customPrompts.filter((prompt) => prompt.by !== actorId)
+      if (others.length === st.customPrompts.length && others.length >= SPLIT_CUSTOM_MAX) return state
+      return stamp(
+        { ...state, split: { ...st, customPrompts: [...others, { ...parsed, by: actorId }] } },
+        now,
+      )
     }
 
     default:

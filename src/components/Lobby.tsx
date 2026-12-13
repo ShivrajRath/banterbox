@@ -217,7 +217,7 @@ export function Lobby({
                         <Users className="h-3 w-3" /> {game.players}
                       </span>
                       <span className="chip px-2 py-0.5 text-[10px]">
-                        <Clock className="h-3 w-3" /> {game.coop ? 'One session' : `${state.rounds} rounds`} · {game.minutes}
+                        <Clock className="h-3 w-3" /> {game.coop ? 'One session' : game.pace ?? `${state.rounds} rounds`} · {game.minutes}
                       </span>
                       <span
                         className={cn(
@@ -358,7 +358,7 @@ export function Lobby({
               </div>
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {isHost
-                  ? 'The timer applies to drawing rounds. The quiz, the emoji riddle and the three collaborative games use their own clocks.'
+                  ? 'The timer applies to drawing rounds. The quiz, the emoji riddle, Secret Gift, Split Decision and the three collaborative games use their own clocks.'
                   : 'The host sets the pace. Ask them to change the timer or round count.'}
               </p>
             </div>
@@ -405,7 +405,11 @@ export function Lobby({
                   <p className="mt-0.5 font-bold text-slate-900">
                     {pending.coop
                       ? `One shared session · ${pending.minutes}`
-                      : `${state.rounds} rounds · ${pending.id === 'draw' ? `${state.timerSeconds}s turns` : 'quick rounds'}`}
+                      : pending.id === 'draw'
+                        ? `${state.rounds} rounds · ${state.timerSeconds}s turns`
+                        : pending.pace
+                          ? `${pending.pace} · ${pending.minutes}`
+                          : `${state.rounds} rounds · quick rounds`}
                   </p>
                 </div>
               </div>

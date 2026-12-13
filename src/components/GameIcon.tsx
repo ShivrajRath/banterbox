@@ -8,6 +8,8 @@ const SHAPES: Record<IconKey, string> = {
   help: 'rounded-[0.9rem]',
   pencil: 'rounded-[1.1rem] -rotate-[8deg]',
   smile: 'rounded-full',
+  gift: 'rounded-[0.85rem] -rotate-[2deg]',
+  split: 'rounded-[0.7rem] rotate-[3deg]',
   book: 'rounded-tl-[0.35rem] rounded-tr-[1.15rem] rounded-br-[0.7rem] rounded-bl-[0.35rem]',
   palette: 'rounded-[0.35rem]',
   music: 'rounded-[0.55rem]',
@@ -95,6 +97,33 @@ function Motif({ icon }: { icon: IconKey }) {
             style={{ animationDelay: '0.08s' }}
           />
           <path d="M18.4 28c2 3.1 3.9 4.4 5.6 4.4s3.6-1.3 5.6-4.4" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+        </svg>
+      )
+    case 'gift':
+      return (
+        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
+          <rect x="9.5" y="20.5" width="29" height="18" rx="2.6" fill="currentColor" />
+          <rect x="7.5" y="14.6" width="33" height="7.8" rx="2.2" fill="currentColor" />
+          <path d="M24 14.6v23.9" stroke="#fff" strokeOpacity=".72" strokeWidth="3.2" />
+          <path
+            className="g-gift-bow"
+            d="M24 13.8c-4.7 0-8.6-2.2-8.6-5.2 0-2.1 1.7-3.6 3.8-3.6 3.2 0 4.8 4.6 4.8 8.8 0-4.2 1.6-8.8 4.8-8.8 2.1 0 3.8 1.5 3.8 3.6 0 3-3.9 5.2-8.6 5.2Z"
+            stroke="currentColor"
+            strokeWidth="2.3"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )
+    case 'split':
+      return (
+        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
+          <path d="M24 5v38" stroke="currentColor" strokeWidth="2" strokeDasharray="3 4" strokeOpacity=".5" />
+          <g className="g-split" fill="currentColor">
+            <path d="M8.5 15.5 19.5 24l-11 8.5z" />
+            <path d="M39.5 15.5 28.5 24l11 8.5z" />
+          </g>
+          <circle cx="24" cy="10" r="3.4" fill="currentColor" />
+          <circle cx="24" cy="38" r="3.4" fill="currentColor" />
         </svg>
       )
     case 'book':
