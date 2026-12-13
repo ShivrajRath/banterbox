@@ -137,7 +137,7 @@ export function AlibiGame({
           <SpectatorHint />
         )}
 
-        <IntroActions isHost={isHost} send={send} accent="#A78BFA" />
+        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent="#A78BFA" />
       </div>
     )
   }

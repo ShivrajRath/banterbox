@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { BookOpen, Crown, DoorOpen, Eye, Sparkles } from 'lucide-react'
 import type { GameId, PartyAction, PartyState } from '../types'
-import { GAME_BY_ID } from '../games'
+import { GAME_BY_ID, HOW_TO_PLAY } from '../games'
 import { gameParticipants } from '../games/engine'
 import { cn } from '../lib/utils'
 import { GameIcon } from './GameIcon'
@@ -17,40 +17,6 @@ const STEPS: Record<GameId, string[]> = {
   alibi: ['Intro', 'Alibi', 'Vote', 'Reveal', 'Scores'],
   telephone: ['Intro', 'Phrase', 'Emoji', 'Decode', 'Reveal', 'Scores'],
   auction: ['Intro', 'Bets', 'Reveal', 'Scores'],
-}
-
-const RULES: Record<GameId, string[]> = {
-  spectrum: [
-    'One clue giver sees a secret target on a 0–100 spectrum.',
-    'They give a one-line clue. Everyone else slides to the target and locks in.',
-    'Within ±5: 4 points. Within ±12: 2 points. Guesses within 3 of each other earn a +1 Twin Mind bonus.',
-    'The clue giver earns +1 for every bullseye, up to +4.',
-  ],
-  pitch: [
-    'Each player gets two random product-and-constraint briefs.',
-    'Pick one and write a one-sentence startup pitch before the timer ends.',
-    'Pitches are anonymous. Award Most Fundable, Most Unhinged, and Secretly Useful to three different pitches.',
-    'Every badge is worth 2 points. The authors are revealed with the tally.',
-  ],
-  alibi: [
-    'Survivors see a secret three-word passphrase. The impostor does not.',
-    'Write a one-sentence alibi. Survivors should weave the passphrase into theirs.',
-    'Read your alibi aloud, discuss, then vote for a suspect. Do not vote for yourself.',
-    'A caught impostor gives each correct voter +3. An impostor who evades scores +6, and correct voters still get +1.',
-  ],
-  telephone: [
-    'Step 1: write a funny, specific phrase.',
-    'Step 2: translate someone else’s phrase into 4–6 emojis only.',
-    'Step 3: decode a third player’s emoji string into an English guess.',
-    'The reveal shows every chain. Star your favourite. Every star gives each member of that chain +1.',
-  ],
-  auction: [
-    'Everyone starts with 100 tokens.',
-    'Each round, secretly choose AGREE or DISAGREE on the hot take.',
-    'Predict what percentage of the room will agree, then bet 10, 25, or 50 tokens.',
-    'Within ±5% of the real number doubles your bet. An exact hit triples it. A miss loses the stake.',
-    'Under 10 tokens at the start of a round? The house tops you back up to 10.',
-  ],
 }
 
 function activeStep(state: PartyState): number {
@@ -77,9 +43,9 @@ function phaseCopy(state: PartyState, amParticipant: boolean): string {
   const game = state.gameId
   if (state.phase === 'SCOREBOARD') return 'Scores are in. The host starts the next round.'
   if (state.phase === 'INTRO') {
-    if (game === 'alibi') return 'Read your private role. The host starts when everyone is ready.'
-    if (game === 'telephone') return 'Three steps. One whisper chain. Absolutely no quality control.'
-    return 'Read the brief. The host starts the round, or the timer starts it automatically.'
+    if (game === 'alibi') return 'Read your private role and the rules. The round starts when everyone is ready.'
+    if (game === 'telephone') return 'Three steps. One whisper chain. Read the rules, then tap ready.'
+    return 'Read the rules below. The round starts when everyone is ready, or when the host starts it.'
   }
   if (state.phase === 'REVEAL') return 'The truth comes out. Take a look before the next round.'
   if (!amParticipant) return 'You joined mid-round. Watch this one, then jump in next round.'
@@ -215,7 +181,7 @@ export function GameShell({
             className="flex shrink-0 items-center gap-1.5 rounded-2xl border border-dashed border-white/15 px-3 py-2 text-xs font-semibold text-slate-500 transition hover:border-white/25 hover:text-slate-300"
             onClick={() => send({ type: 'skip' })}
           >
-            <Sparkles className="h-3.5 w-3.5" /> Skip phase
+            <Sparkles className="h-3.5 w-3.5" /> {state.phase === 'INTRO' ? 'Start round' : 'Skip phase'}
           </button>
         ) : null}
       </div>
@@ -249,7 +215,7 @@ export function GameShell({
             </div>
             <p className="mt-4 text-sm leading-relaxed text-slate-300">{game.tagline}</p>
             <ul className="mt-4 space-y-3">
-              {RULES[game.id].map((rule, index) => (
+              {HOW_TO_PLAY[game.id].map((rule, index) => (
                 <li key={rule} className="flex gap-3 text-sm leading-relaxed text-slate-300">
                   <span
                     className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-ink"

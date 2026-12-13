@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
-import { Check, Loader2, Play, Sparkles } from 'lucide-react'
-import type { PartyAction, Player } from '../types'
+import { Check, CheckCircle2, Loader2, Play, Sparkles } from 'lucide-react'
+import type { PartyAction, PartyState, Player } from '../types'
 import { cn } from '../lib/utils'
+import { gameParticipants } from './engine'
+import { HOW_TO_PLAY } from './index'
 
 export function GameCard({
   accent,
@@ -80,32 +82,104 @@ export function ProgressCount({
   )
 }
 
+/**
+ * The intro is a reading gate: the round only starts when every player says they are ready,
+ * or when the host starts it, or when the intro timer runs out.
+ */
 export function IntroActions({
+  state,
+  selfId,
   isHost,
   send,
   accent,
 }: {
+  state: PartyState
+  selfId: string
   isHost: boolean
   send: (action: PartyAction) => void
   accent: string
 }) {
+  const rules = state.gameId ? HOW_TO_PLAY[state.gameId] : []
+  const ready = state.ready ?? []
+  const participants = gameParticipants(state)
+  const humans = participants.filter((id) => {
+    const player = state.players.find((item) => item.id === id)
+    return player && !player.isBot
+  })
+  const readyHumans = humans.filter((id) => ready.includes(id))
+  const allReady = humans.length > 0 && readyHumans.length === humans.length
+  const meReady = ready.includes(selfId)
+  const amParticipant = participants.includes(selfId)
+
   return (
-    <div
-      className="mt-5 flex flex-col items-center justify-center gap-2 rounded-2xl border bg-white/[0.03] p-4 text-center sm:flex-row sm:justify-between sm:text-left"
-      style={{ borderColor: `${accent}30` }}
-    >
-      <p className="text-xs leading-relaxed text-slate-400">
-        {isHost ? 'Everyone ready? Start when you like. The room also auto-starts in a few seconds.' : 'The host starts the round. The room also auto-starts in a few seconds.'}
-      </p>
-      {isHost ? (
-        <button type="button" className="btn-amber shrink-0" onClick={() => send({ type: 'begin' })}>
-          <Play className="h-4 w-4" /> Start round
-        </button>
-      ) : (
-        <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-400">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Waiting for host
-        </span>
-      )}
+    <div className="space-y-3">
+      {rules.length ? (
+        <GameCard accent={accent}>
+          <p className="eyebrow">How this works</p>
+          <ol className="mt-3 space-y-2.5">
+            {rules.map((rule, index) => (
+              <li key={rule} className="flex gap-2.5 text-sm leading-relaxed text-slate-300">
+                <span
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-ink"
+                  style={{ background: accent }}
+                >
+                  {index + 1}
+                </span>
+                <span>{rule}</span>
+              </li>
+            ))}
+          </ol>
+        </GameCard>
+      ) : null}
+
+      <div className="rounded-2xl border bg-white/[0.03] p-4" style={{ borderColor: `${accent}30` }}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-white">
+              {meReady
+                ? 'You are ready.'
+                : amParticipant
+                  ? 'Read the rules, then tap that you are ready.'
+                  : 'You are watching this round.'}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              {allReady
+                ? 'Everyone is ready. The round starts now.'
+                : isHost
+                  ? 'The round starts when everyone is ready. You can also start it yourself.'
+                  : 'The round starts when everyone is ready. The host can also start it early.'}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {amParticipant ? (
+              meReady ? (
+                <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-mint" /> Ready — waiting for the room
+                </span>
+              ) : (
+                <button type="button" className="btn-mint shrink-0" onClick={() => send({ type: 'introReady' })}>
+                  <Check className="h-4 w-4" /> I’m ready
+                </button>
+              )
+            ) : (
+              <span className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-400">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Watching
+              </span>
+            )}
+            {isHost ? (
+              <button type="button" className="btn-amber shrink-0" onClick={() => send({ type: 'begin' })}>
+                <Play className="h-4 w-4" /> {allReady ? 'Start round' : 'Start anyway'}
+              </button>
+            ) : null}
+          </div>
+        </div>
+        {humans.length ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3">
+            <ProgressCount done={readyHumans.length} total={humans.length} noun="ready" accent={accent} />
+            <span className="text-[11px] text-slate-500">No rush. The round also starts when the timer ends.</span>
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

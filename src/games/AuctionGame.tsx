@@ -113,7 +113,7 @@ export function AuctionGame({
             <Sparkles className="h-3.5 w-3.5" /> Under 10 tokens at the start of a round? The house tops you up to 10.
           </p>
         </GameCard>
-        <IntroActions isHost={isHost} send={send} accent="#34D399" />
+        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent="#34D399" />
       </div>
     )
   }

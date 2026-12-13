@@ -102,7 +102,7 @@ export function PitchGame({
             different pitches. Each badge is worth 2 points.
           </p>
         </GameCard>
-        <IntroActions isHost={isHost} send={send} accent="#FB7185" />
+        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent="#FB7185" />
       </div>
     )
   }

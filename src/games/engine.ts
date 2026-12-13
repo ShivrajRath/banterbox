@@ -25,11 +25,11 @@ import { isThemeId, seasonalThemeFor, themeById } from '../lib/themes'
 export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 12
 
-const INTRO_SECONDS = 12
-const REVEAL_SECONDS = 16
-const SCOREBOARD_SECONDS = 12
-const EARLY_ADVANCE_MS = 2600
-const PHONE_READ_MS = 6000
+const INTRO_SECONDS = 60
+const REVEAL_SECONDS = 32
+const SCOREBOARD_SECONDS = 24
+const EARLY_ADVANCE_MS = 5200
+const PHONE_READ_MS = 12000
 
 function activeParticipants(state: PartyState): string[] {
   const ids = gameParticipants(state)
@@ -127,7 +127,7 @@ export function createInitialState(
     theme: seasonalThemeFor(new Date(now)),
     createdAt: now,
     updatedAt: now,
-    timerSeconds: 60,
+    timerSeconds: 120,
     rounds: 5,
     players: [host],
     scoreMemory: {},
@@ -136,6 +136,7 @@ export function createInitialState(
     round: 0,
     phaseStartedAt: now,
     deadline: null,
+    ready: [],
     log: [{ id: `${now}-welcome`, text: 'Party room opened. Invite the crew.', at: now, tone: 'good' }],
     spectrum: null,
     pitch: null,
@@ -219,8 +220,8 @@ export function makeHost(state: PartyState, hostId: string, now: number): PartyS
 }
 
 function introSeconds(game: GameId): number {
-  if (game === 'alibi') return 18
-  if (game === 'telephone') return 13
+  if (game === 'alibi') return 75
+  if (game === 'telephone') return 66
   return INTRO_SECONDS
 }
 
@@ -387,6 +388,7 @@ function beginRound(state: PartyState, now: number): PartyState {
     ...resetGameFields(state),
     round,
     phase: 'INTRO',
+    ready: [],
   }
   if (state.gameId === 'spectrum') next = setupSpectrum(next, now)
   if (state.gameId === 'pitch') next = setupPitch(next, now)
@@ -433,6 +435,7 @@ export function backToLobby(state: PartyState, now = Date.now()): PartyState {
       round: 0,
       deadline: null,
       phaseStartedAt: now,
+      ready: [],
       players: state.players.map((p) => ({ ...p, score: 0 })),
       scoreMemory: {},
       log: addLog(state, 'Back in the lobby. Pick the next game.', 'info', now),
@@ -659,7 +662,7 @@ function scorePhoneStars(state: PartyState, now: number): PartyState {
 
 function finishAuction(state: PartyState, now: number): PartyState {
   const st = state.auction
-  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS + 2, now)
+  if (!st) return enter(state, 'REVEAL', REVEAL_SECONDS + 4, now)
   const entries = Object.entries(st.bets)
   const agree = entries.filter(([, bet]) => bet.stance === 'agree').length
   const total = entries.length
@@ -681,7 +684,7 @@ function finishAuction(state: PartyState, now: number): PartyState {
       log: addLog(next, `The room landed at ${percent}% agree. The market has spoken.`, 'note', now),
     },
     'REVEAL',
-    REVEAL_SECONDS + 2,
+    REVEAL_SECONDS + 4,
     now,
   )
 }
@@ -799,6 +802,12 @@ function isReady(state: PartyState): boolean {
   const current = activeParticipants(state)
   if (!current.length) return false
 
+  // The intro waits for real people to read it. Bots are ready at once.
+  if (state.phase === 'INTRO') {
+    const ready = state.ready ?? []
+    return current.every((id) => ready.includes(id) || playerById(state, id)?.isBot)
+  }
+
   if (game === 'spectrum' && state.phase === 'VOTE' && state.spectrum) {
     const st = state.spectrum
     const guessers = current.filter((id) => id !== st.clueGiverId)
@@ -845,7 +854,7 @@ export function tick(state: PartyState, now = Date.now()): PartyState {
   if (now - state.phaseStartedAt >= EARLY_ADVANCE_MS && isReady(state)) {
     if (state.gameId === 'telephone' && state.phase === 'REVEAL' && state.telephone) {
       // Chains reveal one at a time. Give the room time to see and read all of them.
-      const readTime = Math.max(PHONE_READ_MS, state.telephone.chains.length * 900 + 3000)
+      const readTime = Math.max(PHONE_READ_MS, state.telephone.chains.length * 1800 + 6000)
       if (now - state.phaseStartedAt < readTime) return state
     }
     return advancePhase(state, now)
@@ -875,7 +884,7 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
 
   if (action.type === 'config') {
     if (state.phase !== 'LOBBY') return state
-    const timerSeconds = [45, 60, 90].includes(action.timerSeconds) ? action.timerSeconds : state.timerSeconds
+    const timerSeconds = [90, 120, 180].includes(action.timerSeconds) ? action.timerSeconds : state.timerSeconds
     const rounds = [3, 5, 7].includes(action.rounds) ? action.rounds : state.rounds
     return stamp({ ...state, timerSeconds, rounds }, now)
   }
@@ -942,6 +951,15 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
   if (action.type === 'begin') {
     if (state.phase === 'INTRO') return beginInput(state, now)
     return state
+  }
+
+  if (action.type === 'introReady') {
+    if (state.phase !== 'INTRO') return state
+    const ready = state.ready ?? []
+    if (ready.includes(actorId)) return state
+    if (!gameParticipants(state).includes(actorId)) return state
+    const next = stamp({ ...state, ready: [...ready, actorId] }, now)
+    return isReady(next) ? advancePhase(next, now) : next
   }
 
   if (action.type === 'skip') {

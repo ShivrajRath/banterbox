@@ -125,7 +125,7 @@ export function TelephoneGame({
         }
         return current + 1
       })
-    }, 850)
+    }, 1700)
     return () => {
       if (revealTimer.current) window.clearInterval(revealTimer.current)
     }
@@ -173,7 +173,7 @@ export function TelephoneGame({
             chain that made you laugh the most.
           </p>
         </GameCard>
-        <IntroActions isHost={isHost} send={send} accent="#38BDF8" />
+        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent="#38BDF8" />
       </div>
     )
   }

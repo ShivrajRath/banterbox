@@ -190,7 +190,7 @@ export function SpectrumGame({
             </div>
           )}
         </GameCard>
-        <IntroActions isHost={isHost} send={send} accent="#FBBF24" />
+        <IntroActions state={state} selfId={selfId} isHost={isHost} send={send} accent="#FBBF24" />
       </div>
     )
   }
