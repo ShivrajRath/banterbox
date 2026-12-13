@@ -374,7 +374,10 @@ export function PatchworkPanorama({
       (_, index) => present.filter((player) => mural.votes[player.id] === index).length,
     )
     const myVote = mural.votes[selfId]
-    const preview = creatureFor({ ...mural, subjectIndex: typeof myVote === 'number' ? myVote : mural.subjectIndex })
+    // Show the leading creature when this player has not voted yet.
+    const leading = votes.reduce((best, count, index) => (count > (votes[best] ?? 0) ? index : best), 0)
+    const previewIndex = typeof myVote === 'number' ? myVote : (votes[leading] ?? 0) > 0 ? leading : mural.subjectIndex
+    const preview = creatureFor({ ...mural, subjectIndex: previewIndex })
     const previewParts = preview.parts.slice(0, Math.max(1, Math.min(present.length, 12)))
     return (
       <div className="space-y-3">
