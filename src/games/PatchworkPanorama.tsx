@@ -5,31 +5,29 @@ import {
   Download,
   Eraser,
   Lock,
-  PaintBucket,
   Palette as PaletteIcon,
   Pencil,
   RotateCcw,
   Sparkles,
-  Stamp,
   Undo2,
 } from 'lucide-react'
 import type { MuralState, PartyAction, PartyState } from '../types'
 import { CREATURES, CREATURE_SLOTS, type Creature, type CreaturePart } from './coopDecks'
-import { STAMPS, STAMP_COLORS, type MuralStamp } from './stamps'
 import {
-  MURAL_PALETTE,
-  TILE_H,
-  TILE_W,
-  decodeGrid,
-  emptyGrid,
-  encodeGrid,
-  floodFill,
-  inTile,
-  paintCell,
-  renderTile,
-  stampInto,
-  type TileGrid,
-} from './muralGrid'
+  INK_H,
+  INK_PALETTE,
+  INK_W,
+  MAX_TILE_POINTS,
+  MAX_TILE_STROKES,
+  appendPoint,
+  countInkPoints,
+  decodeInk,
+  decodePoints,
+  encodeInk,
+  encodePoint,
+  renderInk,
+  type InkStroke,
+} from './muralInk'
 import { GameCard, IntroActions, SpectatorHint } from './shared'
 import { PlayerAvatar } from '../components/Avatar'
 import { cn } from '../lib/utils'
@@ -37,10 +35,9 @@ import { sfx } from '../lib/audio'
 import { downloadCanvas } from '../lib/download'
 
 const ACCENT = '#FB923C'
-const CELL = 20
-const CANVAS_W = TILE_W * CELL
-const CANVAS_H = TILE_H * CELL
-const BRUSH_SIZES = [1, 2, 3]
+const CANVAS_W = 800
+const CANVAS_H = 600
+const INK_SIZES = [3, 6, 10]
 
 function creatureFor(mural: MuralState | null): Creature {
   return (mural ? CREATURES[mural.subjectIndex] : undefined) ?? CREATURES[0]
@@ -50,52 +47,13 @@ function presentPlayers(state: PartyState, mural: MuralState) {
   return state.players.filter((player) => mural.participants.includes(player.id))
 }
 
-function toCell(event: ReactPointerEvent<HTMLCanvasElement>): { x: number; y: number } | null {
+function toPoint(event: ReactPointerEvent<HTMLCanvasElement>): { x: number; y: number } | null {
   const rect = event.currentTarget.getBoundingClientRect()
   if (!rect.width || !rect.height) return null
-  const x = Math.floor(((event.clientX - rect.left) / rect.width) * TILE_W)
-  const y = Math.floor(((event.clientY - rect.top) / rect.height) * TILE_H)
-  return inTile(x, y) ? { x, y } : null
-}
-
-function strokeBetween(from: { x: number; y: number }, to: { x: number; y: number }): Array<{ x: number; y: number }> {
-  const steps = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y))
-  if (steps === 0) return [to]
-  const points: Array<{ x: number; y: number }> = []
-  for (let i = 1; i <= steps; i += 1) {
-    points.push({
-      x: Math.round(from.x + ((to.x - from.x) * i) / steps),
-      y: Math.round(from.y + ((to.y - from.y) * i) / steps),
-    })
-  }
-  return points
-}
-
-function StampPreview({ stamp }: { stamp: MuralStamp }) {
-  const ref = useRef<HTMLCanvasElement | null>(null)
-  useEffect(() => {
-    const canvas = ref.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    stamp.art.forEach((row, y) => {
-      for (let x = 0; x < row.length; x += 1) {
-        const key = row[x]
-        if (key === '.') continue
-        ctx.fillStyle = STAMP_COLORS[key] ?? '#0f172a'
-        ctx.fillRect(x * 4, y * 4, 4, 4)
-      }
-    })
-  }, [stamp])
-  return (
-    <canvas
-      ref={ref}
-      width={stamp.w * 4}
-      height={stamp.h * 4}
-      className="h-8 w-auto"
-      aria-hidden="true"
-    />
-  )
+  const x = ((event.clientX - rect.left) / rect.width) * INK_W
+  const y = ((event.clientY - rect.top) / rect.height) * INK_H
+  if (x < 0 || y < 0 || x > INK_W || y > INK_H) return null
+  return { x: Math.round(x), y: Math.round(y) }
 }
 
 /** A small board that shows where your part sits in the creature. */
@@ -180,7 +138,6 @@ function placedParts(mural: MuralState, creature: Creature): PlacedPart[] {
 
 function PosterTile({ raw, delay, revealed }: { raw: string | null; delay: number; revealed: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
-  const cell = 12
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
@@ -189,13 +146,13 @@ function PosterTile({ raw, delay, revealed }: { raw: string | null; delay: numbe
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       return
     }
-    renderTile(ctx, decodeGrid(raw), 0, 0, cell)
+    renderInk(ctx, decodeInk(raw), 0, 0, canvas.width, canvas.height)
   }, [raw])
   return (
     <canvas
       ref={ref}
-      width={TILE_W * cell}
-      height={TILE_H * cell}
+      width={400}
+      height={300}
       className={cn(
         'block h-full w-full transition-all duration-700 ease-out',
         revealed ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-3 scale-90 opacity-0',
@@ -221,10 +178,9 @@ function posterBlob(state: PartyState): HTMLCanvasElement | null {
   const cols = maxCol - minCol + 1
   const rows = maxRow - minRow + 1
 
-  const cell = 14
   const gap = 8
-  const tileW = TILE_W * cell
-  const tileH = TILE_H * cell
+  const tileW = 392
+  const tileH = 294
   const boardW = cols * tileW + (cols - 1) * gap
   const boardH = rows * tileH + (rows - 1) * gap
   const margin = 44
@@ -257,7 +213,7 @@ function posterBlob(state: PartyState): HTMLCanvasElement | null {
     const y = header + (entry.slot.row - minRow) * (tileH + gap)
     const raw = mural.tiles[entry.id]
     if (raw) {
-      renderTile(ctx, decodeGrid(raw), x, y, cell)
+      renderInk(ctx, decodeInk(raw), x, y, tileW, tileH)
     } else {
       ctx.fillStyle = '#f8fafc'
       ctx.fillRect(x, y, tileW, tileH)
@@ -310,30 +266,24 @@ export function PatchworkPanorama({
   const myPart = amParticipant ? creature.parts[myIndex] : undefined
   const myRaw = mural && amParticipant ? mural.tiles[selfId] ?? null : null
   const isDone = Boolean(mural?.done.includes(selfId))
-  const [grid, setGrid] = useState<TileGrid>(() => decodeGrid(myRaw ?? undefined))
-  const gridRef = useRef<TileGrid>(grid)
-  const commit = (next: TileGrid) => {
-    gridRef.current = next
-    setGrid(next)
-  }
-  const [tool, setTool] = useState<'brush' | 'fill' | 'stamp'>('brush')
-  const [color, setColor] = useState(3)
-  const [size, setSize] = useState(2)
-  const [stampId, setStampId] = useState(STAMPS[0]?.id ?? '')
+  const [color, setColor] = useState(1)
+  const [size, setSize] = useState(6)
   const [revealed, setRevealed] = useState(false)
+  const [, setInkVersion] = useState(0)
   const history = useRef<string[]>([])
   const drawing = useRef(false)
-  const lastCell = useRef<{ x: number; y: number } | null>(null)
+  const strokesRef = useRef<InkStroke[]>([])
+  const activeRef = useRef<InkStroke | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const sendRef = useRef(send)
   sendRef.current = send
 
-  const stamp = STAMPS.find((item) => item.id === stampId) ?? STAMPS[0]
-
   useEffect(() => {
-    const next = decodeGrid(myRaw ?? undefined)
-    gridRef.current = next
-    setGrid(next)
+    const next = decodeInk(myRaw ?? undefined)
+    strokesRef.current = next
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (canvas && ctx) renderInk(ctx, next, 0, 0, canvas.width, canvas.height)
   }, [myRaw, state.round])
 
   useEffect(() => {
@@ -350,30 +300,38 @@ export function PatchworkPanorama({
     if (state.phase !== 'INTRO') return
     history.current = []
     drawing.current = false
-    lastCell.current = null
+    activeRef.current = null
   }, [state.phase, state.round])
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    renderTile(ctx, grid, 0, 0, CELL)
+    const current = activeRef.current
+    const all = current ? [...strokesRef.current, current] : strokesRef.current
+    renderInk(ctx, all, 0, 0, canvas.width, canvas.height)
     if (isDone) {
       ctx.fillStyle = 'rgba(248,250,252,.35)'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
     }
-  }, [grid, isDone])
+  }, [isDone])
 
   useEffect(() => {
     redraw()
   }, [redraw])
 
-  const publish = (next: TileGrid) => {
-    sendRef.current({ type: 'muralTile', tile: encodeGrid(next) })
+  const commit = (next: InkStroke[]) => {
+    strokesRef.current = next
+    setInkVersion((value) => value + 1)
+    redraw()
+  }
+
+  const publish = (next: InkStroke[]) => {
+    sendRef.current({ type: 'muralTile', tile: encodeInk(next) })
   }
 
   const remember = () => {
-    history.current = [...history.current.slice(-19), encodeGrid(gridRef.current)]
+    history.current = [...history.current.slice(-19), encodeInk(strokesRef.current)]
   }
 
   if (!mural) return null
@@ -474,7 +432,7 @@ export function PatchworkPanorama({
     const cols = maxCol - minCol + 1
     const rows = maxRow - minRow + 1
     // Fit the whole creature on screen, whether the board comes out tall or wide.
-    const boardRatio = (cols * TILE_W) / (rows * TILE_H)
+    const boardRatio = (cols * INK_W) / (rows * INK_H)
     return (
       <div className="space-y-3">
         <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white p-3 shadow-sm sm:p-5">
@@ -587,62 +545,49 @@ export function PatchworkPanorama({
     )
   }
 
-  const applyStamp = (cellX: number, cellY: number) => {
-    if (!stamp) return
-    remember()
-    const next = new Uint8Array(gridRef.current)
-    stampInto(next, stamp, cellX, cellY)
-    commit(next)
-    publish(next)
-    sfx.play('click')
-  }
-
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (locked) return
     event.preventDefault()
-    const cell = toCell(event)
-    if (!cell) return
+    const point = toPoint(event)
+    if (!point) return
+    if (strokesRef.current.length >= MAX_TILE_STROKES) return
+    if (countInkPoints(strokesRef.current) >= MAX_TILE_POINTS) return
     try {
       event.currentTarget.setPointerCapture(event.pointerId)
     } catch {
-      // Pointer capture can fail on old browsers. Painting still works.
-    }
-    if (tool === 'stamp') {
-      applyStamp(cell.x, cell.y)
-      return
+      // Pointer capture can fail on old browsers. Drawing still works.
     }
     remember()
-    const next = new Uint8Array(gridRef.current)
-    if (tool === 'fill') {
-      floodFill(next, cell.x, cell.y, color)
-      commit(next)
-      publish(next)
-      sfx.play('click')
-      return
-    }
     drawing.current = true
-    lastCell.current = cell
-    paintCell(next, cell.x, cell.y, color, size)
-    commit(next)
+    activeRef.current = { color, width: size, path: encodePoint(point.x, point.y) }
+    redraw()
   }
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (locked || !drawing.current || tool !== 'brush') return
-    const cell = toCell(event)
-    if (!cell) return
-    const previous = lastCell.current
-    if (!previous || (previous.x === cell.x && previous.y === cell.y)) return
-    const next = new Uint8Array(gridRef.current)
-    for (const point of strokeBetween(previous, cell)) paintCell(next, point.x, point.y, color, size)
-    lastCell.current = cell
-    commit(next)
+    if (locked || !drawing.current) return
+    const current = activeRef.current
+    if (!current) return
+    const point = toPoint(event)
+    if (!point) return
+    const points = decodePoints(current.path)
+    const last = points[points.length - 1]
+    if (!last) return
+    if (Math.abs(point.x - last.x) + Math.abs(point.y - last.y) < 3) return
+    if (countInkPoints(strokesRef.current) + points.length >= MAX_TILE_POINTS) return
+    activeRef.current = { ...current, path: appendPoint(current.path, point) }
+    redraw()
   }
 
   const finishStroke = () => {
     if (!drawing.current) return
     drawing.current = false
-    lastCell.current = null
-    publish(gridRef.current)
+    const current = activeRef.current
+    activeRef.current = null
+    if (!current) return
+    const next = [...strokesRef.current, current]
+    commit(next)
+    publish(next)
+    sfx.play('click')
   }
 
   return (
@@ -694,52 +639,35 @@ export function PatchworkPanorama({
                 />
               </div>
               <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">
-                Draw only this part. The head, the legs and the tail are somewhere else in the room.
+                Drag to sketch a smooth line. Draw only this part: the rest is somewhere else in the room.
               </p>
             </div>
           </div>
 
           <div className="mt-3 space-y-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              {[
-                { id: 'brush' as const, label: 'Marker', icon: Pencil },
-                { id: 'fill' as const, label: 'Bucket', icon: PaintBucket },
-                { id: 'stamp' as const, label: 'Stamp', icon: Stamp },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTool(item.id)}
-                  disabled={isDone}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition disabled:opacity-40',
-                    tool === item.id
-                      ? 'border-transparent bg-slate-900 text-white'
-                      : 'border-slate-900/10 bg-white text-slate-600 hover:bg-slate-900/5',
-                  )}
-                >
-                  <item.icon className="h-3.5 w-3.5" /> {item.label}
-                </button>
-              ))}
-              {tool === 'brush' ? (
-                <div className="flex items-center gap-1 rounded-xl border border-slate-900/10 bg-white p-1">
-                  {BRUSH_SIZES.map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setSize(value)}
-                      disabled={isDone}
-                      className={cn(
-                        'grid h-6 w-6 place-items-center rounded-lg text-[10px] font-black transition',
-                        size === value ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-900/5',
-                      )}
-                      aria-label={`Marker size ${value}`}
-                    >
-                      {value}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
+              <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Pencil</span>
+              <div className="flex items-center gap-1 rounded-xl border border-slate-900/10 bg-white p-1">
+                {INK_SIZES.map((value, index) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setSize(value)}
+                    disabled={isDone}
+                    className={cn(
+                      'grid h-7 w-7 place-items-center rounded-lg transition',
+                      size === value ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-900/5',
+                    )}
+                    aria-label={`Pencil size ${index + 1}`}
+                    aria-pressed={size === value}
+                  >
+                    <span
+                      className="block rounded-full bg-current"
+                      style={{ width: value + 1, height: value + 1 }}
+                    />
+                  </button>
+                ))}
+              </div>
               <div className="ml-auto flex gap-1.5">
                 <button
                   type="button"
@@ -748,7 +676,7 @@ export function PatchworkPanorama({
                   onClick={() => {
                     const previous = history.current.pop()
                     if (!previous) return
-                    const decoded = decodeGrid(previous)
+                    const decoded = decodeInk(previous)
                     commit(decoded)
                     publish(decoded)
                     sfx.play('click')
@@ -762,9 +690,8 @@ export function PatchworkPanorama({
                   disabled={isDone}
                   onClick={() => {
                     remember()
-                    const next = emptyGrid()
-                    commit(next)
-                    publish(next)
+                    commit([])
+                    publish([])
                   }}
                 >
                   <Eraser className="h-3.5 w-3.5" /> Clear
@@ -775,7 +702,7 @@ export function PatchworkPanorama({
                   style={{ background: ACCENT }}
                   disabled={isDone}
                   onClick={() => {
-                    publish(gridRef.current)
+                    publish(strokesRef.current)
                     sfx.play('lock')
                     send({ type: 'muralDone' })
                   }}
@@ -786,16 +713,13 @@ export function PatchworkPanorama({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {MURAL_PALETTE.map((hex, index) => {
+              {INK_PALETTE.map((hex, index) => {
                 const value = index + 1
                 return (
                   <button
                     key={hex}
                     type="button"
-                    onClick={() => {
-                      setColor(value)
-                      setTool((current) => (current === 'stamp' ? 'brush' : current))
-                    }}
+                    onClick={() => setColor(value)}
                     disabled={isDone}
                     className={cn(
                       'h-7 w-7 rounded-full border-2 transition disabled:opacity-40',
@@ -808,7 +732,7 @@ export function PatchworkPanorama({
                 )
               })}
               <span className="ml-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                marker + bucket
+                pencil colours
               </span>
             </div>
           </div>
@@ -816,41 +740,6 @@ export function PatchworkPanorama({
       </div>
 
       <div className="space-y-3">
-        <GameCard accent={ACCENT}>
-          <div className="flex items-center justify-between">
-            <p className="eyebrow flex items-center gap-1.5">
-              <Stamp className="h-3.5 w-3.5" /> Stamp shelf
-            </p>
-            <span className="text-[10px] font-bold text-slate-400">{STAMPS.length} stamps</span>
-          </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {tool === 'stamp' && stamp ? `Tap your tile to place the ${stamp.name}.` : 'Pick a stamp, then tap your tile.'}
-          </p>
-          <div className="no-scrollbar mt-2 grid max-h-56 grid-cols-5 gap-1 overflow-y-auto rounded-xl border border-slate-900/10 bg-slate-900/[0.02] p-1.5">
-            {STAMPS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                title={item.name}
-                disabled={isDone}
-                onClick={() => {
-                  setStampId(item.id)
-                  setTool('stamp')
-                  sfx.play('click')
-                }}
-                className={cn(
-                  'grid aspect-square place-items-center rounded-lg border transition disabled:opacity-40',
-                  stampId === item.id && tool === 'stamp'
-                    ? 'border-orange-400 bg-orange-100'
-                    : 'border-transparent bg-white hover:border-slate-900/15',
-                )}
-              >
-                <StampPreview stamp={item} />
-              </button>
-            ))}
-          </div>
-        </GameCard>
-
         <GameCard accent={ACCENT}>
           <p className="eyebrow">Parts in this creature</p>
           <PartRoster state={state} mural={mural} creature={creature} selfId={selfId} />

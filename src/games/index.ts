@@ -176,7 +176,7 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
   mural: [
     'The room votes for one creature from a big list: a dinosaur, a dragon, a robot, a cat and many more.',
     'Every player gets one part, such as the head, a leg or the tail. The parts are dealt in secret, so you may not get the part you want.',
-    'Draw your part on your own tile with the marker, the paint bucket and the stamps. Nobody sees it until the end.',
+    'Draw your part with a free pencil. Pick a colour and a line width. Nobody sees it until the end.',
     'The 60-second clock ends the drawing, then every part clicks into one creature.',
     'Download the finished creature as a PNG and share it.',
   ],

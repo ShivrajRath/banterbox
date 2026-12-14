@@ -62,7 +62,7 @@ import {
   STORY_NUDGES,
   type StoryStage,
 } from './coopDecks'
-import { EMPTY_TILE, botTile, isTilePayload } from './muralGrid'
+import { EMPTY_INK, botInk, isInkPayload } from './muralInk'
 
 export const MAX_PLAYERS = 12
 
@@ -888,7 +888,7 @@ function beginMural(state: PartyState, now: number): PartyState {
   const tiles: Record<string, string> = {}
   order.forEach((id, index) => {
     assignments[id] = index % creature.parts.length
-    tiles[id] = playerById(state, id)?.isBot ? botTile(`${id}-${index}`) : EMPTY_TILE
+    tiles[id] = playerById(state, id)?.isBot ? botInk(`${id}-${index}`) : EMPTY_INK
   })
   const next: PartyState = {
     ...state,
@@ -1775,7 +1775,7 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
     case 'muralTile': {
       if (state.phase !== 'INPUT' || state.gameId !== 'mural' || !state.mural) return state
       if (state.mural.assignments[actorId] === undefined) return state
-      if (!isTilePayload(action.tile)) return state
+      if (!isInkPayload(action.tile)) return state
       return stamp({ ...state, mural: { ...state.mural, tiles: { ...state.mural.tiles, [actorId]: action.tile } } }, now)
     }
 
