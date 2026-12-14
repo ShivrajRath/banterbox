@@ -9,7 +9,9 @@ export default {
         panel2: 'rgb(var(--panel2) / <alpha-value>)',
         coral: 'rgb(var(--coral) / <alpha-value>)',
         amber: 'rgb(var(--amber) / <alpha-value>)',
+        'amber-deep': 'rgb(var(--amber-deep) / <alpha-value>)',
         mint: 'rgb(var(--mint) / <alpha-value>)',
+        'mint-deep': 'rgb(var(--mint-deep) / <alpha-value>)',
       },
       fontFamily: {
         display: ['"Arial Black"', '"Trebuchet MS"', 'ui-sans-serif', 'system-ui', 'sans-serif'],

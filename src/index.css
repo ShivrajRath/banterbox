@@ -10,7 +10,11 @@
   --panel2: 241 245 249;
   --coral: 225 29 72;
   --amber: 217 119 6;
+  /* Darker amber for small text and button fills. White text on it passes 4.5:1. */
+  --amber-deep: 180 83 9;
   --mint: 5 150 105;
+  /* Darker mint for small text on light panels. */
+  --mint-deep: 4 120 87;
   --glow-1: 129 140 248;
   --glow-2: 251 113 133;
   --glow-3: 52 211 153;
@@ -51,7 +55,7 @@ body {
   }
 
   .btn-amber {
-    @apply btn bg-amber text-white shadow-[0_8px_0_-2px_rgba(15,23,42,.18)] hover:brightness-110 active:shadow-[0_4px_0_-2px_rgba(15,23,42,.18)];
+    @apply btn bg-amber-deep text-white shadow-[0_8px_0_-2px_rgba(15,23,42,.18)] hover:brightness-110 active:shadow-[0_4px_0_-2px_rgba(15,23,42,.18)];
   }
 
   .btn-mint {
@@ -80,7 +84,7 @@ body {
   }
 
   .eyebrow {
-    @apply text-[11px] font-black uppercase tracking-[0.24em] text-amber;
+    @apply text-[11px] font-black uppercase tracking-[0.24em] text-amber-deep;
   }
 }
 

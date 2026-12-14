@@ -73,7 +73,7 @@ export function Landing({
       <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-5 sm:px-6">
         <Logo />
         <div className="flex items-center gap-2">
-          <span className="hidden items-center gap-1.5 rounded-full border border-mint/25 bg-mint/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-mint sm:inline-flex">
+          <span className="hidden items-center gap-1.5 rounded-full border border-mint/25 bg-mint/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-mint-deep sm:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-mint" /> No servers
           </span>
           <SoundToggle muted={muted} onToggle={onToggleMute} />
@@ -132,12 +132,12 @@ export function Landing({
             {GAMES.map((game) => (
               <div
                 key={game.id}
-                className="flex items-center gap-3 rounded-2xl border bg-slate-900/[0.035] p-2.5 transition hover:bg-slate-900/[0.06]"
+                className="flex items-center gap-3 rounded-2xl border bg-slate-900/[0.035] p-2.5"
                 style={{ borderColor: `${game.accent}40` }}
               >
                 <GameIcon game={game} size="md" />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold leading-tight text-slate-800">{game.name}</p>
+                  <p className="line-clamp-2 text-xs font-bold leading-tight text-slate-800">{game.name}</p>
                   <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600">{game.tagline}</p>
                 </div>
               </div>
@@ -157,7 +157,7 @@ export function Landing({
           </div>
         </section>
 
-        <section className="relative">
+        <section className={cn('relative', invite.code && 'order-first lg:order-none')}>
           <div className="card relative overflow-hidden p-5 sm:p-7">
             <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-coral/10 blur-2xl" />
             <div className="relative">
@@ -177,9 +177,10 @@ export function Landing({
                 <button
                   type="button"
                   onClick={() => setMode('create')}
+                  aria-pressed={mode === 'create'}
                   className={cn(
-                    'rounded-xl px-3 py-2 text-sm font-bold transition',
-                    mode === 'create' ? 'bg-coral text-slate-900 shadow' : 'text-slate-600 hover:text-slate-900',
+                    'rounded-xl px-3 py-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70',
+                    mode === 'create' ? 'bg-coral text-white shadow' : 'text-slate-600 hover:text-slate-900',
                   )}
                 >
                   Create
@@ -187,9 +188,10 @@ export function Landing({
                 <button
                   type="button"
                   onClick={() => setMode('join')}
+                  aria-pressed={mode === 'join'}
                   className={cn(
-                    'rounded-xl px-3 py-2 text-sm font-bold transition',
-                    mode === 'join' ? 'bg-coral text-slate-900 shadow' : 'text-slate-600 hover:text-slate-900',
+                    'rounded-xl px-3 py-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/70',
+                    mode === 'join' ? 'bg-coral text-white shadow' : 'text-slate-600 hover:text-slate-900',
                   )}
                 >
                   Join with code
@@ -197,7 +199,7 @@ export function Landing({
               </div>
 
               {invite.code ? (
-                <div className="mt-4 flex items-center gap-2 rounded-2xl border border-amber/30 bg-amber/10 px-3 py-2.5 text-sm text-amber">
+                <div className="mt-4 flex items-center gap-2 rounded-2xl border border-amber/30 bg-amber/10 px-3 py-2.5 text-sm text-amber-deep">
                   <Sparkles className="h-4 w-4 shrink-0" />
                   <span>
                     Invite detected. Room <strong className="font-black tracking-widest">{invite.code}</strong> is
@@ -253,7 +255,7 @@ export function Landing({
                 type="button"
                 className={cn('mt-5 w-full', mode === 'create' ? 'btn-primary' : 'btn-amber')}
                 onClick={() => void submit()}
-                disabled={busy || !canWebRTC || !nameOk || (mode === 'join' && !codeOk)}
+                disabled={busy || !canWebRTC}
               >
                 {busy ? 'Opening the room…' : mode === 'create' ? 'Create Party Room' : 'Join Room'}
                 <ArrowRight className="h-4 w-4" />
@@ -265,7 +267,7 @@ export function Landing({
               <button
                 type="button"
                 onClick={onConnectionCheck}
-                className="mt-2 flex w-full items-center justify-center gap-1.5 text-[11px] font-bold text-amber underline-offset-2 hover:underline"
+                className="mt-2 flex w-full items-center justify-center gap-1.5 text-[11px] font-bold text-amber-deep underline-offset-2 hover:underline"
               >
                 <Activity className="h-3.5 w-3.5" />
                 Connection check and TURN relay
