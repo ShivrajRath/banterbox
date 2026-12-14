@@ -389,7 +389,7 @@ export function PatchworkPanorama({
             Every player draws one part. The creature with the most votes gets built. No peeking at the other
             parts.
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {CREATURES.map((item, index) => {
               const picked = myVote === index
               const count = votes[index] ?? 0
@@ -403,7 +403,7 @@ export function PatchworkPanorama({
                   }}
                   aria-pressed={picked}
                   className={cn(
-                    'rounded-2xl border p-3 text-left transition',
+                    'rounded-2xl border p-2.5 text-left transition',
                     picked
                       ? 'border-orange-400 bg-orange-50 shadow-sm'
                       : 'border-slate-900/10 bg-white hover:border-slate-900/25',
