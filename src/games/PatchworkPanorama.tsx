@@ -225,12 +225,18 @@ function posterBlob(state: PartyState): HTMLCanvasElement | null {
   const gap = 8
   const tileW = TILE_W * cell
   const tileH = TILE_H * cell
+  const boardW = cols * tileW + (cols - 1) * gap
+  const boardH = rows * tileH + (rows - 1) * gap
   const margin = 44
   const header = 158
   const footer = 78
+  // A tall creature makes a narrow board. Keep the title and the credits inside the image.
+  const minWidth = 780
   const canvas = document.createElement('canvas')
-  canvas.width = margin * 2 + cols * tileW + (cols - 1) * gap
-  canvas.height = header + rows * tileH + (rows - 1) * gap + footer
+  canvas.width = Math.max(margin * 2 + boardW, minWidth)
+  canvas.height = header + boardH + footer
+  const width = canvas.width
+  const boardX = Math.round((width - boardW) / 2)
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
@@ -243,11 +249,11 @@ function posterBlob(state: PartyState): HTMLCanvasElement | null {
   ctx.font = '600 19px system-ui, sans-serif'
   ctx.fillText('A Patchwork Panorama creature, drawn one part at a time.', margin, 108)
   ctx.textAlign = 'right'
-  ctx.fillText(`${placed.length} parts`, canvas.width - margin, 74)
+  ctx.fillText(`${placed.length} parts`, width - margin, 74)
   ctx.textAlign = 'left'
 
   for (const entry of placed) {
-    const x = margin + (entry.slot.col - minCol) * (tileW + gap)
+    const x = boardX + (entry.slot.col - minCol) * (tileW + gap)
     const y = header + (entry.slot.row - minRow) * (tileH + gap)
     const raw = mural.tiles[entry.id]
     if (raw) {
@@ -271,9 +277,17 @@ function posterBlob(state: PartyState): HTMLCanvasElement | null {
     .map((entry) => state.players.find((player) => player.id === entry.id)?.name)
     .filter(Boolean)
     .join(' · ')
-  ctx.fillText(names.length > 130 ? `${names.slice(0, 127)}…` : names, margin, canvas.height - 28)
+  const roomLabel = `Banterbox · room ${state.roomCode}`
+  const roomWidth = ctx.measureText(roomLabel).width
+  const namesMax = width - margin * 2 - roomWidth - 32
+  let namesLine = names || 'The room'
+  if (ctx.measureText(namesLine).width > namesMax) {
+    while (namesLine.length && ctx.measureText(`${namesLine}…`).width > namesMax) namesLine = namesLine.slice(0, -1)
+    namesLine = `${namesLine.trimEnd()}…`
+  }
+  ctx.fillText(namesLine, margin, canvas.height - 28)
   ctx.textAlign = 'right'
-  ctx.fillText(`Banterbox · room ${state.roomCode}`, canvas.width - margin, canvas.height - 28)
+  ctx.fillText(roomLabel, width - margin, canvas.height - 28)
   ctx.textAlign = 'left'
   return canvas
 }
@@ -459,6 +473,8 @@ export function PatchworkPanorama({
     const maxRow = Math.max(...placed.map((entry) => entry.slot.row))
     const cols = maxCol - minCol + 1
     const rows = maxRow - minRow + 1
+    // Fit the whole creature on screen, whether the board comes out tall or wide.
+    const boardRatio = (cols * TILE_W) / (rows * TILE_H)
     return (
       <div className="space-y-3">
         <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white p-3 shadow-sm sm:p-5">
@@ -501,12 +517,13 @@ export function PatchworkPanorama({
             </div>
           </div>
 
-          <div className="mx-auto mt-4 w-full max-w-3xl">
+          <div className="mx-auto mt-4 flex w-full max-w-3xl justify-center">
             <div
-              className="grid gap-1 rounded-2xl border border-slate-900/10 bg-gradient-to-b from-sky-50 to-amber-50/50 p-1 shadow-[0_18px_50px_-24px_rgba(15,23,42,.55)] transition-transform duration-[1200ms] ease-out"
+              className="grid w-full gap-1 rounded-2xl border border-slate-900/10 bg-gradient-to-b from-sky-50 to-amber-50/50 p-1 shadow-[0_18px_50px_-24px_rgba(15,23,42,.55)] transition-transform duration-[1200ms] ease-out"
               style={{
                 gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`,
                 gridTemplateRows: `repeat(${rows}, auto)`,
+                maxWidth: `min(100%, calc(56vh * ${boardRatio}))`,
                 transform: revealed ? 'scale(1)' : 'scale(1.2)',
               }}
             >
