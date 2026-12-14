@@ -82,7 +82,7 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
     return 'The truth comes out. Take a look before the next round.'
   }
   if (game === 'folded') return 'One writer in each tale. They see only the line before theirs, and the clock sends the line for them.'
-  if (game === 'mural') return 'Each player draws one piece of the picture. The faint guide shows your piece, and the pieces join at the end.'
+  if (game === 'mural') return 'Each player draws one piece of the picture. The whole picture sits next to a blank canvas, and the pieces join at the end.'
   if (game === 'gift' && state.gift) {
     if (!amParticipant) return 'You joined mid-round. Watch this one, then take a turn next round.'
     if (selfId === state.gift.giverId) {

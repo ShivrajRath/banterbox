@@ -259,7 +259,6 @@ export function renderInk(
   y: number,
   width: number,
   height: number,
-  background = true,
 ): void {
   const scaleX = width / INK_W
   const scaleY = height / INK_H
@@ -267,10 +266,8 @@ export function renderInk(
   ctx.beginPath()
   ctx.rect(x, y, width, height)
   ctx.clip()
-  if (background) {
-    ctx.fillStyle = '#fdfaf3'
-    ctx.fillRect(x, y, width, height)
-  }
+  ctx.fillStyle = '#fdfaf3'
+  ctx.fillRect(x, y, width, height)
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   for (const stroke of strokes) {
@@ -316,7 +313,7 @@ export function renderInk(
   ctx.restore()
 }
 
-// ---------------------------------------------------------------- piece guide
+// ---------------------------------------------------------------- creature art
 
 /** The creature art in public/creatures, keyed by its emoji code points. */
 export function creatureArt(emoji: string): string {
@@ -325,50 +322,4 @@ export function creatureArt(emoji: string): string {
     .map((char) => char.codePointAt(0)?.toString(16))
     .join('-')
   return `/creatures/${code}.svg`
-}
-
-const guideCache = new Map<string, HTMLCanvasElement>()
-
-/**
- * Show the light piece of the creature picture that belongs in this tile.
- * The full picture is stretched over the whole piece board, so the slices line up.
- * The tile is cached, so a pointer move never rasterizes the whole board again.
- */
-export function renderGuide(
-  ctx: CanvasRenderingContext2D,
-  art: HTMLImageElement | null,
-  cell: { col: number; row: number },
-  layout: { cols: number; rows: number },
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-): void {
-  if (!art?.naturalWidth) return
-  const key = `${art.src}|${cell.col},${cell.row}|${layout.cols}x${layout.rows}|${width}x${height}`
-  let tile = guideCache.get(key)
-  if (!tile) {
-    tile = document.createElement('canvas')
-    tile.width = width
-    tile.height = height
-    const tileCtx = tile.getContext('2d')
-    if (!tileCtx) return
-    // Draw the whole picture at board size. The tile keeps its own slice only.
-    tileCtx.drawImage(
-      art,
-      -cell.col * width,
-      -cell.row * height,
-      layout.cols * width,
-      layout.rows * height,
-    )
-    if (guideCache.size > 8) {
-      const oldest = guideCache.keys().next().value
-      if (oldest) guideCache.delete(oldest)
-    }
-    guideCache.set(key, tile)
-  }
-  ctx.save()
-  ctx.globalAlpha = 0.2
-  ctx.drawImage(tile, x, y, width, height)
-  ctx.restore()
 }

@@ -175,7 +175,7 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
   ],
   mural: [
     'The room votes for one creature from a big list: a dinosaur, a dragon, a robot, a cat and many more.',
-    'Every player gets one piece of the picture. You see only your piece, with a faint guide, while you draw.',
+    'Every player gets one piece of the picture. You see the whole picture, and you draw your piece on a blank canvas.',
     'Use the pencil, the fill and the stamps. Pick a colour and draw your version of the piece.',
     'The 60-second clock ends the drawing, then the pieces join into one creature.',
     'Download the finished creature as a PNG and share it.',

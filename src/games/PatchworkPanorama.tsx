@@ -4,6 +4,7 @@ import {
   Check,
   Download,
   Eraser,
+  Eye,
   Lock,
   PaintBucket,
   Palette as PaletteIcon,
@@ -30,7 +31,6 @@ import {
   decodePoints,
   encodeInk,
   encodePoint,
-  renderGuide,
   renderInk,
   stampPath,
   type InkStamp,
@@ -96,6 +96,20 @@ function PieceMap({ layout, filled, mine }: { layout: MuralLayout; filled: Set<n
       <p className="mt-1 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">
         {mine >= 0 ? 'Your piece' : `${layout.cols} by ${layout.rows} pieces`}
       </p>
+    </div>
+  )
+}
+
+/** The whole creature picture, shown large so players can study it. */
+function CreaturePicture({ creature }: { creature: Creature }) {
+  return (
+    <div className="aspect-square w-full overflow-hidden rounded-xl border border-slate-900/10 bg-white">
+      <img
+        src={creatureArt(creature.emoji)}
+        alt={creature.name}
+        className="h-full w-full object-contain"
+        draggable={false}
+      />
     </div>
   )
 }
@@ -274,7 +288,6 @@ export function PatchworkPanorama({
   const [tool, setTool] = useState<'pencil' | 'fill' | 'stamp'>('pencil')
   const [stampId, setStampId] = useState(STAMP_SHAPES[0]?.id ?? '')
   const [revealed, setRevealed] = useState(false)
-  const [guideArt, setGuideArt] = useState<HTMLImageElement | null>(null)
   const [, setInkVersion] = useState(0)
   const history = useRef<string[]>([])
   const drawing = useRef(false)
@@ -306,45 +319,18 @@ export function PatchworkPanorama({
     activeRef.current = null
   }, [state.phase, state.round])
 
-  useEffect(() => {
-    setGuideArt(null)
-    const image = new Image()
-    image.decoding = 'async'
-    image.onload = () => setGuideArt(image)
-    image.src = creatureArt(creature.emoji)
-    return () => {
-      image.onload = null
-    }
-  }, [creature.emoji])
-
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
     const current = activeRef.current
     const all = current ? [...strokesRef.current, current] : strokesRef.current
-    const fills = all.filter((stroke) => stroke.fill && stroke.path === TILE_FILL_PATH)
-    const marks = all.filter((stroke) => !(stroke.fill && stroke.path === TILE_FILL_PATH))
-    renderInk(ctx, fills, 0, 0, canvas.width, canvas.height)
-    if (!isDone && typeof myCell === 'number') {
-      renderGuide(
-        ctx,
-        guideArt,
-        { col: myCell % layout.cols, row: Math.floor(myCell / layout.cols) },
-        layout,
-        0,
-        0,
-        canvas.width,
-        canvas.height,
-      )
-    }
-    // Lines and stamps sit above the guide, so the hint never hides your work.
-    renderInk(ctx, marks, 0, 0, canvas.width, canvas.height, false)
+    renderInk(ctx, all, 0, 0, canvas.width, canvas.height)
     if (isDone) {
       ctx.fillStyle = 'rgba(248,250,252,.35)'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
     }
-  }, [isDone, myCell, layout, guideArt])
+  }, [isDone])
 
   useEffect(() => {
     redraw()
@@ -388,8 +374,8 @@ export function PatchworkPanorama({
             <PaletteIcon className="h-3.5 w-3.5" /> Pick the creature
           </p>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">
-            The picture is cut into one piece per player. You see only your piece while you draw, and the room
-            joins them at the end.
+            The picture is cut into one piece per player. You study the whole picture while you draw, and the
+            room joins the pieces at the end.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {CREATURES.map((item, index) => {
@@ -440,7 +426,7 @@ export function PatchworkPanorama({
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
             The picture is cut into a {previewLayout.cols} by {previewLayout.rows} grid. Each player draws one
-            piece. The faint picture in your tile is your guide, and the pieces join at the end.
+            piece. The whole picture is shown next to the blank canvas, and the pieces join at the end.
           </p>
         </GameCard>
 
@@ -671,11 +657,21 @@ export function PatchworkPanorama({
             </span>
           </div>
 
-          <div className="mt-3 grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
+          <div className="mt-3 grid gap-3 sm:grid-cols-[18rem_minmax(0,1fr)]">
             <div className="space-y-2">
-              <PieceMap layout={layout} filled={filled} mine={myCell} />
+              <div>
+                <p className="eyebrow flex items-center gap-1.5">
+                  <Eye className="h-3.5 w-3.5" /> The whole picture
+                </p>
+                <div className="mt-1 max-w-[20rem]">
+                  <CreaturePicture creature={creature} />
+                </div>
+              </div>
+              <div className="max-w-[12rem]">
+                <PieceMap layout={layout} filled={filled} mine={myCell} />
+              </div>
               <p className="rounded-xl border border-orange-400/25 bg-orange-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-700">
-                The faint picture is your piece. Trace it, or draw your own version.
+                Study the picture. Work out your piece, then draw it freely on the blank canvas.
               </p>
             </div>
 
@@ -691,11 +687,11 @@ export function PatchworkPanorama({
                   onPointerCancel={finishStroke}
                   onContextMenu={(event) => event.preventDefault()}
                   className={cn('absolute inset-0 h-full w-full touch-none', locked ? 'cursor-default' : 'cursor-crosshair')}
-                  aria-label={`Your piece: ${pieceName(myCell)}`}
+                  aria-label={`Blank canvas for ${pieceName(myCell)}`}
                 />
               </div>
               <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">
-                Draw only this piece. The other pieces are with the rest of the room.
+                Draw freely. The other pieces are with the rest of the room.
               </p>
             </div>
           </div>
