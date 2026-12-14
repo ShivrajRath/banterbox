@@ -12,7 +12,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import type { MuralState, PartyAction, PartyState } from '../types'
-import { CREATURES, CREATURE_SLOTS, type Creature, type CreaturePart } from './coopDecks'
+import { CREATURES, CREATURE_SLOTS, dealMuralParts, type Creature, type CreaturePart } from './coopDecks'
 import {
   INK_H,
   INK_PALETTE,
@@ -57,20 +57,24 @@ function toPoint(event: ReactPointerEvent<HTMLCanvasElement>): { x: number; y: n
 }
 
 /** A small board that shows where your part sits in the creature. */
-function PartMap({ used, mine }: { used: number; mine: number }) {
+function PartMap({ indexes, mine }: { indexes: number[]; mine: number }) {
   return (
     <div className="w-full rounded-xl border border-slate-900/10 bg-white p-1.5">
       <div className="grid aspect-[4/3] w-full grid-cols-4 grid-rows-3 gap-1">
-        {CREATURE_SLOTS.slice(0, used).map((slot, index) => (
-          <div
-            key={index}
-            style={{ gridColumn: slot.col + 1, gridRow: slot.row + 1 }}
-            className={cn(
-              'rounded-[5px] transition-colors',
-              index === mine ? 'bg-orange-400 ring-2 ring-orange-200' : 'bg-slate-200',
-            )}
-          />
-        ))}
+        {indexes.map((index) => {
+          const slot = CREATURE_SLOTS[index]
+          if (!slot) return null
+          return (
+            <div
+              key={index}
+              style={{ gridColumn: slot.col + 1, gridRow: slot.row + 1 }}
+              className={cn(
+                'rounded-[5px] transition-colors',
+                index === mine ? 'bg-orange-400 ring-2 ring-orange-200' : 'bg-slate-200',
+              )}
+            />
+          )
+        })}
       </div>
       <p className="mt-1 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">
         {mine >= 0 ? 'Your spot' : 'Part map'}
@@ -337,7 +341,7 @@ export function PatchworkPanorama({
   if (!mural) return null
 
   const present = presentPlayers(state, mural)
-  const partCount = Object.keys(mural.assignments).length
+  const dealt = [...new Set(Object.values(mural.assignments))]
   const doneCount = present.filter((player) => mural.done.includes(player.id)).length
   const locked = !amParticipant || isDone || state.phase !== 'INPUT'
 
@@ -350,7 +354,9 @@ export function PatchworkPanorama({
     const leading = votes.reduce((best, count, index) => (count > (votes[best] ?? 0) ? index : best), 0)
     const previewIndex = typeof myVote === 'number' ? myVote : (votes[leading] ?? 0) > 0 ? leading : mural.subjectIndex
     const preview = creatureFor({ ...mural, subjectIndex: previewIndex })
-    const previewParts = preview.parts.slice(0, Math.max(1, Math.min(present.length, 12)))
+    const previewParts = dealMuralParts(present.length)
+      .map((index) => preview.parts[index])
+      .filter((part): part is CreaturePart => Boolean(part))
     return (
       <div className="space-y-3">
         <GameCard accent={ACCENT}>
@@ -617,7 +623,7 @@ export function PatchworkPanorama({
 
           <div className="mt-3 grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
             <div className="space-y-2">
-              <PartMap used={partCount} mine={typeof myIndex === 'number' ? myIndex : -1} />
+              <PartMap indexes={dealt} mine={typeof myIndex === 'number' ? myIndex : -1} />
               <p className="rounded-xl border border-orange-400/25 bg-orange-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-700">
                 {myPart.hint}
               </p>

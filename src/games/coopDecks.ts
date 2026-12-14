@@ -144,6 +144,31 @@ export const CREATURE_SLOTS = [
   { col: 3, row: 2 }, // back extra, below the tail
 ] as const
 
+/**
+ * The parts a room of this size draws. A small room gets a full block instead of one
+ * long row, so the finished creature keeps a body shape. Every list starts with the head.
+ */
+const MURAL_DEALS: number[][] = [
+  [0], // 1 player
+  [0, 1], // 2
+  [0, 1, 2], // 3
+  [0, 1, 10, 4], // 4: a 2 x 2 block
+  [0, 1, 2, 4, 5], // 5: a 3 x 2 block, one corner empty
+  [0, 1, 2, 10, 4, 5], // 6: a full 3 x 2 block
+  [0, 1, 2, 3, 10, 4, 5], // 7
+  [0, 1, 2, 3, 10, 4, 5, 11], // 8: a full 4 x 2 block
+  [0, 1, 2, 3, 10, 4, 5, 11, 8], // 9
+  [0, 1, 2, 3, 10, 4, 5, 11, 8, 6], // 10
+  [0, 1, 2, 3, 10, 4, 5, 11, 8, 6, 7], // 11
+  [0, 1, 2, 3, 10, 4, 5, 11, 8, 6, 7, 9], // 12
+]
+
+export function dealMuralParts(count: number): number[] {
+  if (count <= 1) return MURAL_DEALS[0]
+  const index = Math.min(MURAL_DEALS.length - 1, count - 1)
+  return MURAL_DEALS[index] ?? MURAL_DEALS[MURAL_DEALS.length - 1]
+}
+
 /** One body part. Keep the hint short: it sits next to a small drawing canvas. */
 export type CreaturePart = {
   name: string

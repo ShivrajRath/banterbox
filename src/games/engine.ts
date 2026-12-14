@@ -60,6 +60,7 @@ import {
   STORY_FALLBACKS,
   STORY_GENRES,
   STORY_NUDGES,
+  dealMuralParts,
   type StoryStage,
 } from './coopDecks'
 import { EMPTY_INK, botInk, isInkPayload } from './muralInk'
@@ -884,10 +885,11 @@ function beginMural(state: PartyState, now: number): PartyState {
   const creature = CREATURES[subjectIndex]
   // Shuffle the parts, so the same player does not always get the head.
   const order = shuffle(present)
+  const deal = dealMuralParts(present.length)
   const assignments: Record<string, number> = {}
   const tiles: Record<string, string> = {}
   order.forEach((id, index) => {
-    assignments[id] = index % creature.parts.length
+    assignments[id] = deal[index] ?? index % creature.parts.length
     tiles[id] = playerById(state, id)?.isBot ? botInk(`${id}-${index}`) : EMPTY_INK
   })
   const next: PartyState = {
