@@ -144,29 +144,28 @@ export const CREATURE_SLOTS = [
   { col: 3, row: 2 }, // back extra, below the tail
 ] as const
 
-/**
- * The parts a room of this size draws. A small room gets a full block instead of one
- * long row, so the finished creature keeps a body shape. Every list starts with the head.
- */
-const MURAL_DEALS: number[][] = [
-  [0], // 1 player
-  [0, 1], // 2
-  [0, 1, 2], // 3
-  [0, 1, 10, 4], // 4: a 2 x 2 block
-  [0, 1, 2, 4, 5], // 5: a 3 x 2 block, one corner empty
-  [0, 1, 2, 10, 4, 5], // 6: a full 3 x 2 block
-  [0, 1, 2, 3, 10, 4, 5], // 7
-  [0, 1, 2, 3, 10, 4, 5, 11], // 8: a full 4 x 2 block
-  [0, 1, 2, 3, 10, 4, 5, 11, 8], // 9
-  [0, 1, 2, 3, 10, 4, 5, 11, 8, 6], // 10
-  [0, 1, 2, 3, 10, 4, 5, 11, 8, 6, 7], // 11
-  [0, 1, 2, 3, 10, 4, 5, 11, 8, 6, 7, 9], // 12
+/** The picture is split into a grid of pieces. One player gets one cell. */
+export type MuralLayout = { cols: number; rows: number }
+
+/** The grid a room of this size draws. Each piece is one 4:3 tile. */
+const MURAL_LAYOUTS: MuralLayout[] = [
+  { cols: 1, rows: 1 }, // 1 player
+  { cols: 2, rows: 1 }, // 2
+  { cols: 3, rows: 1 }, // 3
+  { cols: 2, rows: 2 }, // 4
+  { cols: 3, rows: 2 }, // 5
+  { cols: 3, rows: 2 }, // 6
+  { cols: 4, rows: 2 }, // 7
+  { cols: 4, rows: 2 }, // 8
+  { cols: 3, rows: 3 }, // 9
+  { cols: 4, rows: 3 }, // 10
+  { cols: 4, rows: 3 }, // 11
+  { cols: 4, rows: 3 }, // 12
 ]
 
-export function dealMuralParts(count: number): number[] {
-  if (count <= 1) return MURAL_DEALS[0]
-  const index = Math.min(MURAL_DEALS.length - 1, count - 1)
-  return MURAL_DEALS[index] ?? MURAL_DEALS[MURAL_DEALS.length - 1]
+export function muralLayout(count: number): MuralLayout {
+  const index = Math.max(0, Math.min(MURAL_LAYOUTS.length - 1, count - 1))
+  return MURAL_LAYOUTS[index]
 }
 
 /** One body part. Keep the hint short: it sits next to a small drawing canvas. */

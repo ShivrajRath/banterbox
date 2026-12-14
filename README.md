@@ -14,7 +14,7 @@ A host creates a room and gets a four-letter code. Everyone else joins with the 
 | Secret Gift | 2–12 | One player hides the gift they would keep, the room guesses which. |
 | Secret Dossier | 3–12 | Everyone writes one true fact, and the room matches each fact to its author. |
 | Folded Tales | 3–12 | Everyone writes one sentence of a story, blind. |
-| Patchwork Panorama | 2–12 | Each player draws one part of a creature, then the room builds it. |
+| Patchwork Panorama | 2–12 | Each player draws one piece of a creature picture, then the room joins the pieces. |
 
 Folded Tales and Patchwork Panorama are collaborative: the room works together and no one gets a score.
 

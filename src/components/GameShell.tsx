@@ -17,7 +17,7 @@ const STEPS: Record<GameId, string[]> = {
   gift: ['Intro', 'Gift', 'Guess', 'Reveal', 'Scores'],
   split: ['Setup', 'Pick', 'Reveal'],
   folded: ['Setup', 'Relay', 'Story'],
-  mural: ['Setup', 'Parts', 'Creature'],
+  mural: ['Setup', 'Pieces', 'Creature'],
   dossier: ['Intro', 'Facts', 'Match', 'Reveal'],
 }
 
@@ -69,7 +69,7 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
   }
   if (state.phase === 'INTRO') {
     if (game === 'folded') return 'Vote for a genre, then press Start the game. There is no clock here.'
-    if (game === 'mural') return 'Vote for a creature, then press Start the game. There is no clock here.'
+    if (game === 'mural') return 'Vote for a creature, then press Start the game. Each player gets one piece of the picture.'
     return 'Read the rules below, then press Start the game. There is no clock here.'
   }
   if (state.phase === 'REVEAL') {
@@ -78,11 +78,11 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
     if (game === 'emoji') return 'The answer is out. Here is what the room guessed.'
     if (game === 'folded') return 'The curtain is up. Read the whole tale, then give hearts to your favorite lines.'
     if (game === 'gift') return 'The gift is out. See who read the picker best.'
-    if (game === 'mural') return 'Every part clicked into place. Take a look at the creature the room built, then download it.'
+    if (game === 'mural') return 'Every piece is in place. Take a look at the creature the room built, then download it.'
     return 'The truth comes out. Take a look before the next round.'
   }
   if (game === 'folded') return 'One writer in each tale. They see only the line before theirs, and the clock sends the line for them.'
-  if (game === 'mural') return 'Every player draws one hidden part of the creature. Nobody sees the other parts, and the 60-second clock ends it.'
+  if (game === 'mural') return 'Each player draws one piece of the picture. The faint guide shows your piece, and the pieces join at the end.'
   if (game === 'gift' && state.gift) {
     if (!amParticipant) return 'You joined mid-round. Watch this one, then take a turn next round.'
     if (selfId === state.gift.giverId) {

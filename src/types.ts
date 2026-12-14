@@ -171,7 +171,7 @@ export type MuralState = {
   subjectIndex: number
   /** Player id to creature index, cast during the intro. */
   votes: Record<string, number>
-  /** Player id to part index, dealt when the drawing starts. */
+  /** Player id to cell index in the piece grid, dealt when the drawing starts. */
   assignments: Record<string, number>
   /** Encoded pencil strokes, keyed by player id. See games/muralInk.ts. */
   tiles: Record<string, string>

@@ -103,8 +103,8 @@ export const GAMES: GameMeta[] = [
   {
     id: 'mural',
     name: 'Patchwork Panorama',
-    tagline: 'One part each. One accidental creature.',
-    rules: 'The room votes for a creature, then each player draws one part: the head, a leg, the tail. The parts stay hidden until the room builds the whole animal.',
+    tagline: 'One piece each. One team creature.',
+    rules: 'The room votes for a creature. Its picture is cut into one piece per player. Each player draws only their own piece, then the pieces join into one picture.',
     players: '2–12 players',
     minutes: '2–3 min',
     accent: '#FB923C',
@@ -175,9 +175,9 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
   ],
   mural: [
     'The room votes for one creature from a big list: a dinosaur, a dragon, a robot, a cat and many more.',
-    'Every player gets one part, such as the head, a leg or the tail. The parts are dealt in secret, so you may not get the part you want.',
-    'Draw your part with a free pencil. Pick a colour and a line width. Nobody sees it until the end.',
-    'The 60-second clock ends the drawing, then every part clicks into one creature.',
+    'Every player gets one piece of the picture. You see only your piece, with a faint guide, while you draw.',
+    'Use the pencil, the fill and the stamps. Pick a colour and draw your version of the piece.',
+    'The 60-second clock ends the drawing, then the pieces join into one creature.',
     'Download the finished creature as a PNG and share it.',
   ],
 }
