@@ -49,7 +49,7 @@ export function Timer({
 
   if (final || remaining === null || seconds === null) {
     return (
-      <span className={cn('chip border-mint/30 bg-mint/10 text-mint', className)}>
+      <span className={cn('chip border-mint/30 bg-mint/10 text-mint-deep', className)}>
         <Clock className="h-3.5 w-3.5" /> Final
       </span>
     )

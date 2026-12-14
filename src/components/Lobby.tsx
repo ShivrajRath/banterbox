@@ -205,7 +205,7 @@ export function Lobby({
                       <span
                         className={cn(
                           'ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold',
-                          short ? 'bg-coral/15 text-coral' : 'bg-mint/10 text-mint',
+                          short ? 'bg-coral/15 text-rose-700' : 'bg-mint/10 text-mint-deep',
                         )}
                       >
                         {short ? `Needs ${game.minPlayers}+` : 'Ready'}
@@ -238,13 +238,13 @@ export function Lobby({
                     <PlayerAvatar player={player} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-slate-900">{player.name}</p>
-                      <div className="flex flex-wrap items-center gap-1 text-[9px] font-black uppercase tracking-wide">
+                      <div className="flex flex-wrap items-center gap-1 text-[10px] font-black uppercase tracking-wide">
                         {player.id === state.hostId ? (
-                          <span className="inline-flex items-center gap-0.5 text-amber">
+                          <span className="inline-flex items-center gap-0.5 text-amber-deep">
                             <Crown className="h-3 w-3" /> host
                           </span>
                         ) : null}
-                        {player.isBot ? <span className="text-sky-600">demo bot</span> : null}
+                        {player.isBot ? <span className="text-sky-700">demo bot</span> : null}
                         {me ? <span className="text-slate-600">you</span> : null}
                       </div>
                     </div>

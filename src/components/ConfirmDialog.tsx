@@ -36,7 +36,7 @@ export function ConfirmDialog({
             <span
               className={cn(
                 'flex h-10 w-10 items-center justify-center rounded-2xl',
-                tone === 'danger' ? 'bg-coral/15 text-coral' : 'bg-amber/15 text-amber',
+                tone === 'danger' ? 'bg-coral/15 text-rose-700' : 'bg-amber/15 text-amber-deep',
               )}
             >
               <AlertTriangle className="h-5 w-5" />
