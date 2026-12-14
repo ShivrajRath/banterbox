@@ -151,7 +151,7 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
   dossier: [
     'Write one true fact about yourself that the room could not guess from your job title, 140 characters at most. Stuck? The spark button shows a prompt to get you going.',
     'You get 35 seconds. The facts go out with no names on them.',
-    'Every fact becomes an evidence card. Tap a card, then tap the teammate you think wrote it. Every teammate fits one fact, so a new link moves the old one.',
+    'Every fact becomes an evidence card. Your own fact stays off your board. Tap the teammate you think wrote a card, and a second tap takes them off. Every teammate fits one card, so a new tap moves them.',
     'You get 70 seconds to fill your board. The room sees how many boards are in, not who linked what.',
     'Fact by fact, the screen shows where the room linked it, then the truth. A correct link scores 100 points, and a fact that fooled the room scores 150 more for its author.',
     'In a room of four or fewer, the host can add one ghost fact from the deck. No player wrote it, so the last card is not free.',
@@ -174,7 +174,7 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'At the end the curtain lifts and the whole story plays out, sentence by sentence. Give hearts to your favorite lines, or have it read aloud.',
   ],
   mural: [
-    'The room votes for one creature: a dinosaur, a dragon, a robot or a sea monster.',
+    'The room votes for one creature from a big list: a dinosaur, a dragon, a robot, a cat and many more.',
     'Every player gets one part, such as the head, a leg or the tail. The parts are dealt in secret, so you may not get the part you want.',
     'Draw your part on your own tile with the marker, the paint bucket and the stamps. Nobody sees it until the end.',
     'The 60-second clock ends the drawing, then every part clicks into one creature.',

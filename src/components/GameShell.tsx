@@ -50,7 +50,7 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
     if (state.phase === 'INPUT') {
       return state.dossier?.stage === 'WRITE'
         ? 'Write one true fact the room would not guess. It goes out with no name on it.'
-        : 'Tap a fact, then tap the teammate you think wrote it. Every teammate sits on one fact.'
+        : 'Tap the teammate under each fact. Your own fact stays off your board.'
     }
     if (state.phase === 'REVEAL') {
       return 'One fact at a time: the room links first, then the truth drops.'

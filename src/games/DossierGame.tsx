@@ -4,7 +4,6 @@ import type { PartyAction, PartyState } from '../types'
 import {
   DOSSIER_EAGLE_POINTS,
   DOSSIER_MYSTERY_POINTS,
-  dossierAuthors,
   dossierBoardComplete,
   dossierGuess,
   dossierRightIds,
@@ -35,24 +34,17 @@ export function DossierGame({
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState(false)
   const [spark, setSpark] = useState(0)
-  const [activeFact, setActiveFact] = useState<number | null>(null)
 
   const present = useMemo(
     () => (st ? st.participants.filter((id) => state.players.some((player) => player.id === id)) : []),
     [st, state.players],
   )
-  const authors = useMemo(() => (st ? dossierAuthors(st) : []), [st])
 
   useEffect(() => {
     setDraft('')
     setEditing(false)
     setSpark(0)
-    setActiveFact(null)
   }, [state.round])
-
-  useEffect(() => {
-    setActiveFact(null)
-  }, [st?.stage])
 
   // The truth for one fact is worth a small celebration when you read it right.
   useEffect(() => {
@@ -78,7 +70,7 @@ export function DossierGame({
           </div>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">
             Every player writes one true fact about themselves. Every fact goes out with no name on it, and the
-            room matches each fact to a teammate.
+            room matches each fact to a teammate. Your own fact stays off your board.
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
             {DOSSIER_WRITE_SECONDS} seconds to write, {DOSSIER_LINK_SECONDS} seconds to match, then one reveal
@@ -223,6 +215,12 @@ export function DossierGame({
     const placed = targets.filter((id) => myLinks[id] !== undefined).length
     const lockedCount = present.filter((id) => dossierBoardComplete(st, id)).length
     const boardDone = dossierBoardComplete(st, selfId)
+    // Your own fact stays off your board: you already know it.
+    const cards = st.facts
+      .map((fact, index) => ({ fact, index }))
+      .filter((entry) => entry.fact.authorId !== selfId)
+    const openCards = cards.filter((entry) => dossierGuess(st, selfId, entry.index) === '').length
+    const lineUp = state.players.filter((player) => player.id !== selfId && targets.includes(player.id))
 
     return (
       <div className="space-y-3">
@@ -237,11 +235,15 @@ export function DossierGame({
             Who wrote each fact?
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">
-            Tap a fact, then tap the teammate you think wrote it. Each teammate sits on one fact only, so a new
-            link moves the old one.
+            Tap the teammate under each fact. Each face sits on one fact, so a new tap moves that teammate. Tap
+            the same face again to take them off.
           </p>
+          <p className="mt-1 text-[11px] text-slate-500">Your own fact stays off your board.</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <ProgressCount done={placed} total={targets.length} noun="matched" accent={ACCENT} />
+            <ProgressCount done={placed} total={targets.length} noun="placed" accent={ACCENT} />
+            <span className="text-[11px] font-bold text-slate-500">
+              {openCards} of {cards.length} cards open
+            </span>
             <span className="text-[11px] font-bold text-slate-500">
               {lockedCount}/{present.length} boards in
             </span>
@@ -259,96 +261,72 @@ export function DossierGame({
           </LockedPanel>
         ) : null}
 
-        <div className="grid gap-2 sm:grid-cols-2">
-          {st.facts.map((fact, index) => {
-            const linkedTo = Object.entries(myLinks).find(([, value]) => value === index)?.[0]
-            const player = linkedTo ? state.players.find((item) => item.id === linkedTo) : undefined
-            const active = activeFact === index
+        <div className="space-y-2">
+          {cards.map(({ fact, index }) => {
+            const owner = dossierGuess(st, selfId, index)
+            const ownerPlayer = owner ? state.players.find((player) => player.id === owner) : undefined
             return (
-              <button
-                key={`${index}-${fact.text.slice(0, 12)}`}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  sfx.play('click')
-                  setActiveFact(active ? null : index)
-                }}
-                className={cn(
-                  'flex flex-col rounded-2xl border p-3 text-left transition',
-                  active ? 'border-2 shadow-md' : 'border-slate-900/10 bg-white/80 hover:border-slate-900/25',
-                )}
-                style={active ? { borderColor: ACCENT, background: `${ACCENT}10` } : undefined}
+              <div
+                key={index}
+                className="card p-3 sm:p-4"
+                style={owner ? { borderColor: `${ACCENT}55` } : undefined}
               >
-                <span className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
-                  Fact #{index + 1}
-                </span>
-                <span className="mt-1 text-sm font-semibold leading-snug text-slate-900">{fact.text}</span>
-                {player ? (
-                  <span className="mt-2 inline-flex items-center gap-1.5 self-start rounded-full bg-slate-900/5 py-0.5 pl-0.5 pr-2">
-                    <PlayerAvatar player={player} size="xs" />
-                    <span className="text-[10px] font-bold text-slate-700">{player.name}</span>
-                  </span>
-                ) : (
-                  <span className="mt-2 text-[10px] font-bold text-slate-500">
-                    {active ? 'Now pick a teammate below.' : 'No teammate yet'}
-                  </span>
-                )}
-              </button>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+                    Fact #{index + 1}
+                  </p>
+                  {ownerPlayer ? (
+                    <span
+                      className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide"
+                      style={{ background: `${ACCENT}16`, color: ACCENT }}
+                    >
+                      <Check className="h-2.5 w-2.5" /> {ownerPlayer.name}
+                    </span>
+                  ) : (
+                    <span className="text-[9px] font-black uppercase tracking-wide text-slate-400">open</span>
+                  )}
+                </div>
+                <p className="mt-1 text-sm font-semibold leading-snug text-slate-900">{fact.text}</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {lineUp.map((player) => {
+                    const here = owner === player.id
+                    const elsewhere = myLinks[player.id] !== undefined && !here
+                    return (
+                      <button
+                        key={player.id}
+                        type="button"
+                        aria-pressed={here}
+                        aria-label={`${player.name} wrote Fact #${index + 1}`}
+                        onClick={() => {
+                          sfx.play('click')
+                          if (here) send({ type: 'dossierUnlink', authorId: player.id })
+                          else send({ type: 'dossierLink', authorId: player.id, fact: index })
+                        }}
+                        className={cn(
+                          'flex items-center gap-1.5 rounded-xl border px-1.5 py-1 transition',
+                          here ? 'border-2' : 'border-slate-900/10 bg-white/80',
+                          elsewhere ? 'opacity-45' : 'hover:-translate-y-0.5',
+                        )}
+                        style={here ? { borderColor: player.color, background: `${player.color}20` } : undefined}
+                      >
+                        <PlayerAvatar player={player} size="xs" />
+                        <span className="max-w-[5.5rem] truncate text-[10px] font-bold text-slate-800">
+                          {player.name}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
             )
           })}
         </div>
 
-        <GameCard accent={ACCENT}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="eyebrow flex items-center gap-1.5">
-              <Link2 className="h-3.5 w-3.5" /> Teammate tokens
-            </p>
-            {activeFact === null ? (
-              <span className="text-[11px] font-bold text-slate-500">Pick a fact first</span>
-            ) : (
-              <span className="chip px-2 py-0.5 text-[10px]">For Fact #{activeFact + 1}</span>
-            )}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {state.players
-              .filter((player) => player.id !== selfId && authors.includes(player.id))
-              .map((player) => {
-                const factIndex = myLinks[player.id]
-                const on = factIndex !== undefined
-                return (
-                  <button
-                    key={player.id}
-                    type="button"
-                    disabled={activeFact === null}
-                    onClick={() => {
-                      if (activeFact === null) return
-                      sfx.play('click')
-                      if (factIndex === activeFact) send({ type: 'dossierUnlink', authorId: player.id })
-                      else send({ type: 'dossierLink', authorId: player.id, fact: activeFact })
-                      setActiveFact(null)
-                    }}
-                    className={cn(
-                      'flex items-center gap-2 rounded-2xl border px-2.5 py-1.5 transition',
-                      on ? 'border-2 shadow-sm' : 'border-slate-900/10 bg-white/80',
-                      activeFact === null ? 'cursor-default opacity-70' : 'hover:-translate-y-0.5',
-                    )}
-                    style={on ? { borderColor: player.color, background: `${player.color}18` } : undefined}
-                  >
-                    <PlayerAvatar player={player} size="xs" />
-                    <span className="max-w-[7rem] truncate text-xs font-bold text-slate-800">{player.name}</span>
-                    {on ? (
-                      <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[9px] font-black text-slate-600">
-                        #{factIndex + 1}
-                      </span>
-                    ) : null}
-                  </button>
-                )
-              })}
-          </div>
-          <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-            Tap a linked teammate while the same fact is picked to take them off it.
-          </p>
-        </GameCard>
+        <p className="px-1 text-[11px] leading-relaxed text-slate-500">
+          {st.ghost
+            ? 'One card on this board has no author. Leave it empty.'
+            : 'Every teammate fits exactly one card.'}
+        </p>
       </div>
     )
   }
@@ -532,12 +510,15 @@ export function DossierGame({
             </div>
 
             <p className="mt-3 text-center text-xs leading-relaxed text-slate-600">
-              {iAmAuthor ? 'That was your fact. ' : ''}
-              {iAmRight
-                ? 'You linked it right.'
-                : guessedPlayer
-                  ? `You linked it to ${guessedPlayer.name}.`
-                  : 'You left this one for the ghost.'}
+              {iAmAuthor
+                ? 'That was your fact. It is yours, so there was nothing to guess.'
+                : !fact.authorId && iAmRight
+                  ? 'You left this one empty. It was the ghost.'
+                  : iAmRight
+                    ? 'You linked it right.'
+                    : guessedPlayer
+                      ? `You linked it to ${guessedPlayer.name}.`
+                      : 'You left this one for the ghost.'}
             </p>
           </GameCard>
         ) : (
