@@ -439,9 +439,8 @@ export function PatchworkPanorama({
             <PieceMap layout={previewLayout} filled={previewFilled} mine={-1} />
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-            The picture is cut into {present.length} pieces in a {previewLayout.cols} by {previewLayout.rows}{' '}
-            grid. Each player draws one piece. The faint picture in your tile is your guide, and the pieces join
-            at the end.
+            The picture is cut into a {previewLayout.cols} by {previewLayout.rows} grid. Each player draws one
+            piece. The faint picture in your tile is your guide, and the pieces join at the end.
           </p>
         </GameCard>
 

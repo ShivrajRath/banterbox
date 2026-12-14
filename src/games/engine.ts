@@ -161,7 +161,7 @@ export function syncParticipants(state: PartyState, now = Date.now()): PartyStat
       next = { ...next, folded: { ...state.folded, participants: [...state.folded.participants, ...extra] } }
     }
   }
-  // The parts are dealt when the drawing starts. A joiner during the intro still votes.
+  // The pieces are dealt when the drawing starts. A joiner during the intro still votes.
   if (state.mural && state.phase === 'INTRO') {
     const extra = fresh(state.mural.participants)
     if (extra.length) {
@@ -865,7 +865,7 @@ function setupMural(state: PartyState): PartyState {
   return { ...state, mural }
 }
 
-/** Resolve the vote, deal one part to each player, then open the drawing clock. */
+/** Resolve the vote, deal one piece to each player, then open the drawing clock. */
 function beginMural(state: PartyState, now: number): PartyState {
   const st = state.mural
   if (!st) return state
@@ -882,7 +882,7 @@ function beginMural(state: PartyState, now: number): PartyState {
   const top = [...tally.entries()].filter(([, count]) => count === best).map(([index]) => index)
   if (top.length) subjectIndex = top[Math.floor(Math.random() * top.length)]
   const creature = CREATURES[subjectIndex]
-  // Shuffle the parts, so the same player does not always get the head.
+  // Shuffle the order, so the same player does not always get the first piece.
   const order = shuffle(present)
   const assignments: Record<string, number> = {}
   const tiles: Record<string, string> = {}
@@ -895,7 +895,7 @@ function beginMural(state: PartyState, now: number): PartyState {
     mural: { ...st, participants: present, subjectIndex, assignments, tiles, done: [] },
     log: addLog(
       state,
-      `${creature.emoji} ${creature.name}: ${present.length} parts, drawn blind.`,
+      `${creature.emoji} ${creature.name}: ${present.length} pieces, each drawn on its own.`,
       'good',
       now,
     ),
