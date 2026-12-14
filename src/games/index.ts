@@ -120,15 +120,15 @@ export const GAME_BY_ID = Object.fromEntries(GAMES.map((game) => [game.id, game]
 export const HOW_TO_PLAY: Record<GameId, string[]> = {
   trivia: [
     'One question with four answers. Everyone picks one, and the picks stay secret until the reveal.',
-    'A correct answer scores 10 points.',
-    'The fastest correct answer scores 5 more.',
+    'A correct answer scores up to 15 points. The faster you lock it in, the more you score.',
+    'A correct answer near the end of the 20-second clock scores 5 points.',
     'Some rounds show a picture of a famous place. Guess the country.',
     'Each question gives you 20 seconds, and the questions are the trickier ones.',
   ],
   draw: [
     'One player is the drawer. They see a secret word, everyone else sees the category and the number of letters.',
     'The drawer draws on the shared canvas with a mouse or a finger.',
-    'Guessers type an answer. A correct guess scores 10 points, and the drawer scores 5.',
+    'Guessers type an answer. A correct guess scores up to 15 points, and less as the clock runs down. The drawer scores 5 for each correct guess.',
     'The round ends when every guesser is correct, or when the timer runs out.',
     'Every player draws once, so the game lasts as many rounds as the room has players.',
     'Guessers get 90 seconds per word, and the words are the tricky ones.',
@@ -136,8 +136,8 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
   emoji: [
     'A few emojis and a short question appear, like 🚢🧊💔 and “Name the movie”.',
     'Everyone types the answer as fast as they can.',
-    'A correct answer scores 10 points.',
-    'The first correct answer scores 5 more. You can keep trying until the timer ends.',
+    'A correct answer scores up to 15 points. The faster you type it, the more you score.',
+    'A correct answer near the end of the clock scores 5 points. You can keep trying until the timer ends.',
     'You get 90 seconds to type, and the riddles are the tricky ones.',
   ],
   gift: [

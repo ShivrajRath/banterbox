@@ -71,14 +71,21 @@ export const MAX_INK_POINTS = 2200
 const MAX_STROKES = 250
 const INTRO_EARLY_ADVANCE_MS = 2600
 
-export const CORRECT_POINTS = 10
-export const SPEED_BONUS = 5
-export const DRAW_POINTS = 10
+/** Fast answers score more: full points at the start of the clock, down to half at the end. */
+export const FAST_POINTS = 15
+export const SLOW_POINTS = 5
 export const DRAWER_POINTS = 5
 export const GIFT_CORRECT_POINTS = 10
 export const GIFT_GIVER_POINTS = 5
 export const DOSSIER_EAGLE_POINTS = 100
 export const DOSSIER_MYSTERY_POINTS = 150
+
+/** Points for a correct answer at `elapsedMs` into a round of `windowMs`. */
+export function speedPointsFor(elapsedMs: number, windowMs: number): number {
+  if (!Number.isFinite(windowMs) || windowMs <= 0) return FAST_POINTS
+  const ratio = Math.min(1, Math.max(0, elapsedMs / windowMs))
+  return Math.round(FAST_POINTS - (FAST_POINTS - SLOW_POINTS) * ratio)
+}
 
 function activeParticipants(state: PartyState): string[] {
   const ids = gameParticipants(state)
@@ -1175,8 +1182,12 @@ function finishTrivia(state: PartyState, now: number): PartyState {
   const correctIds = present.filter((id) => st.answers[id] === st.answer)
   const fastestId =
     [...correctIds].sort((a, b) => (st.answeredAt[a] ?? 0) - (st.answeredAt[b] ?? 0))[0] ?? null
+  const windowMs = state.deadline !== null ? Math.max(0, state.deadline - state.phaseStartedAt) : 0
   const points: Record<string, number> = {}
-  for (const id of correctIds) points[id] = CORRECT_POINTS + (id === fastestId ? SPEED_BONUS : 0)
+  for (const id of correctIds) {
+    const elapsed = (st.answeredAt[id] ?? state.phaseStartedAt) - state.phaseStartedAt
+    points[id] = speedPointsFor(elapsed, windowMs)
+  }
   const next = addPoints(
     {
       ...state,
@@ -1702,7 +1713,11 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
       if (!correct) {
         return stamp({ ...state, draw: { ...st, guesses } }, now)
       }
-      const points = { [actorId]: DRAW_POINTS, [st.drawerId]: DRAWER_POINTS }
+      const windowMs = state.deadline !== null ? Math.max(0, state.deadline - state.phaseStartedAt) : 0
+      const points = {
+        [actorId]: speedPointsFor(now - state.phaseStartedAt, windowMs),
+        [st.drawerId]: DRAWER_POINTS,
+      }
       const next = award(
         {
           ...state,
@@ -1803,7 +1818,8 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
       if (!correct) {
         return stamp({ ...state, emoji: { ...st, guesses } }, now)
       }
-      const bonus = st.correctIds.length === 0 ? SPEED_BONUS : 0
+      const windowMs = state.deadline !== null ? Math.max(0, state.deadline - state.phaseStartedAt) : 0
+      const points = speedPointsFor(now - state.phaseStartedAt, windowMs)
       const next = award(
         {
           ...state,
@@ -1813,7 +1829,7 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
             correctIds: [...st.correctIds, actorId],
           },
         },
-        { [actorId]: CORRECT_POINTS + bonus },
+        { [actorId]: points },
       )
       return stamp(next, now)
     }

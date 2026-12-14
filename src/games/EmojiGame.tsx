@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, Send, Sparkles, X } from 'lucide-react'
 import type { PartyAction, PartyState } from '../types'
 import { EMOJI_DEMO_RIDDLE, EMOJI_RIDDLES } from './decks'
-import { CORRECT_POINTS, SPEED_BONUS } from './engine'
+import { FAST_POINTS } from './engine'
 import { cn } from '../lib/utils'
 import { sfx } from '../lib/audio'
 import { burstConfetti } from '../lib/confetti'
@@ -40,7 +40,7 @@ export function EmojiGame({
 
   const present = st.participants.filter((id) => state.players.some((player) => player.id === id))
   const solvedIds = st.correctIds.filter((id) => present.includes(id))
-  const pointsFor = (id: string) => CORRECT_POINTS + (st.correctIds[0] === id ? SPEED_BONUS : 0)
+  const pointsFor = (id: string) => st.roundPoints[id] ?? 0
 
   if (state.phase === 'INTRO') {
     return (
@@ -133,7 +133,9 @@ export function EmojiGame({
                   </span>
                 </p>
               ) : (
-                <p className="mt-2 text-[11px] text-slate-500">The first correct answer scores {SPEED_BONUS} extra points.</p>
+                <p className="mt-2 text-[11px] text-slate-500">
+                  Faster correct answers score more, up to {FAST_POINTS} points.
+                </p>
               )}
             </form>
           )}

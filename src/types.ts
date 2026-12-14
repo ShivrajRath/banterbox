@@ -58,7 +58,7 @@ export type TriviaState = {
   answer: number
   answers: Record<string, number>
   answeredAt: Record<string, number>
-  /** Set at the reveal so every screen shows the same speed bonus. */
+  /** Set at the reveal so every screen shows the same fastest answer. */
   fastestId: string | null
   /** Points won in this round, for the live scoreboard. */
   roundPoints: Record<string, number>

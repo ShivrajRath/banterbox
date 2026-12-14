@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, CircleHelp, Lock, Sparkles, X } from 'lucide-react'
 import type { PartyAction, PartyState, TriviaQuestion } from '../types'
 import { TRIVIA_QUESTIONS } from './decks'
-import { CORRECT_POINTS, SPEED_BONUS } from './engine'
+import { FAST_POINTS, SLOW_POINTS } from './engine'
 import { cn } from '../lib/utils'
 import { sfx } from '../lib/audio'
 import { burstConfetti } from '../lib/confetti'
@@ -45,7 +45,7 @@ export function TriviaGame({
   const [choice, setChoice] = useState<number | null>(null)
   const question = st ? TRIVIA_QUESTIONS[st.questionIndex] : undefined
   const myAnswer = st?.answers[selfId]
-  const myRevealPoints = st && myAnswer === st.answer ? CORRECT_POINTS + (st.fastestId === selfId ? SPEED_BONUS : 0) : 0
+  const myRevealPoints = st ? (st.roundPoints[selfId] ?? 0) : 0
 
   useEffect(() => {
     setChoice(null)
@@ -102,8 +102,8 @@ export function TriviaGame({
 
         <div className="grid gap-2 sm:grid-cols-3">
           {[
-            { title: 'Correct answer', body: `${CORRECT_POINTS} points`, color: ACCENT },
-            { title: 'Fastest correct', body: `+${SPEED_BONUS} more`, color: '#34D399' },
+            { title: 'Fast correct', body: `${FAST_POINTS} points`, color: ACCENT },
+            { title: 'Slow correct', body: `${SLOW_POINTS} points`, color: '#34D399' },
             { title: 'Wrong answer', body: '0 points, no shame', color: '#94A3B8' },
           ].map((item) => (
             <div key={item.title} className="rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] p-3">
@@ -216,7 +216,7 @@ export function TriviaGame({
                 <Lock className="h-4 w-4" /> Lock answer
               </button>
               <p className="mt-2 text-center text-[10px] text-slate-500">
-                Fastest correct answer scores {SPEED_BONUS} extra points.
+                Faster correct answers score more, up to {FAST_POINTS} points.
               </p>
             </GameCard>
           )}
@@ -308,7 +308,7 @@ export function TriviaGame({
               )}
               {st.fastestId === selfId ? (
                 <span className="chip border-amber/30 bg-amber/10 px-2 py-0.5 text-[10px] text-amber">
-                  <Sparkles className="h-3 w-3" /> Fastest +{SPEED_BONUS}
+                  <Sparkles className="h-3 w-3" /> Fastest answer
                 </span>
               ) : null}
             </div>
@@ -322,7 +322,7 @@ export function TriviaGame({
                 if (!player) return null
                 const answer = st.answers[id]
                 const correct = answer === st.answer
-                const points = correct ? CORRECT_POINTS + (st.fastestId === id ? SPEED_BONUS : 0) : 0
+                const points = st.roundPoints[id] ?? 0
                 return (
                   <div
                     key={id}

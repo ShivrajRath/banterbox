@@ -95,14 +95,14 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
       : `Pick the gift you think ${state.players.find((player) => player.id === state.gift?.giverId)?.name ?? 'the picker'} would keep. One guess only.`
   }
   if (!amParticipant) return 'You joined mid-round. Watch this one, then jump in next round.'
-  if (game === 'trivia') return 'Pick one answer. Correct scores 10 points. The fastest correct answer scores 5 more.'
+  if (game === 'trivia') return 'Pick one answer. Faster correct answers score more, up to 15 points.'
   if (game === 'draw' && state.draw) {
     const drawer = state.players.find((player) => player.id === state.draw?.drawerId)?.name ?? 'Someone'
     return selfId === state.draw.drawerId
       ? 'You are the drawer. Draw the word. The room types what they see.'
       : `${drawer} is drawing. Type what you see as fast as you can.`
   }
-  if (game === 'emoji') return 'Read the emojis and type the answer. Correct scores 10 points, and the fastest gets 5 more.'
+  if (game === 'emoji') return 'Read the emojis and type the answer. Faster correct answers score more, up to 15 points.'
   return ''
 }
 
