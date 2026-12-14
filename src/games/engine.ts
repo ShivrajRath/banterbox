@@ -1,5 +1,7 @@
 import type {
   DifficultyLevel,
+  DossierFact,
+  DossierState,
   DrawState,
   DrawnStroke,
   EmojiState,
@@ -23,6 +25,7 @@ import type {
 } from '../types'
 import { DRAW_WORDS, EMOJI_RIDDLES, TRIVIA_QUESTIONS } from './decks'
 import { GIFTS, GIFT_OPTIONS_PER_ROUND } from './giftDecks'
+import { DOSSIER_FACT_MAX, DOSSIER_GHOST_FACTS, DOSSIER_GHOST_MAX_PLAYERS } from './dossierDecks'
 import {
   SPLIT_CUSTOM_MAX,
   SPLIT_DECKS,
@@ -34,6 +37,10 @@ import { AVATARS, COLORS, pick, shuffle } from '../lib/utils'
 import {
   DEFAULT_ROUNDS,
   DEFAULT_TIMER_SECONDS,
+  DOSSIER_BANTER_SECONDS,
+  DOSSIER_LINK_SECONDS,
+  DOSSIER_TRUTH_SECONDS,
+  DOSSIER_WRITE_SECONDS,
   GIFT_GUESS_SECONDS,
   GIFT_PICK_SECONDS,
   GIFT_REVEAL_SECONDS,
@@ -70,6 +77,8 @@ export const DRAW_POINTS = 10
 export const DRAWER_POINTS = 5
 export const GIFT_CORRECT_POINTS = 10
 export const GIFT_GIVER_POINTS = 5
+export const DOSSIER_EAGLE_POINTS = 100
+export const DOSSIER_MYSTERY_POINTS = 150
 
 function activeParticipants(state: PartyState): string[] {
   const ids = gameParticipants(state)
@@ -92,6 +101,8 @@ export function gameParticipants(state: PartyState): string[] {
       return state.folded?.participants ?? []
     case 'mural':
       return state.mural?.participants ?? []
+    case 'dossier':
+      return state.dossier?.participants ?? []
     default:
       return []
   }
@@ -157,6 +168,16 @@ export function syncParticipants(state: PartyState, now = Date.now()): PartyStat
       next = {
         ...next,
         mural: { ...state.mural, participants: [...state.mural.participants, ...extra] },
+      }
+    }
+  }
+  // The facts lock when the writing ends, so only the writing stage takes new players.
+  if (state.dossier && state.phase === 'INPUT' && state.dossier.stage === 'WRITE') {
+    const extra = fresh(state.dossier.participants)
+    if (extra.length) {
+      next = {
+        ...next,
+        dossier: { ...state.dossier, participants: [...state.dossier.participants, ...extra] },
       }
     }
   }
@@ -229,6 +250,7 @@ function resetGameFields(state: PartyState): PartyState {
     split: null,
     folded: null,
     mural: null,
+    dossier: null,
   }
 }
 
@@ -270,6 +292,7 @@ export function createInitialState(
     split: null,
     folded: null,
     mural: null,
+    dossier: null,
   }
 }
 
@@ -495,6 +518,140 @@ function setupGift(state: PartyState, now: number, previous: number[]): PartySta
   }
 }
 
+// ---------------------------------------------------------------- Secret Dossier
+
+/** The authors of the facts. A ghost fact has no author. */
+export function dossierAuthors(st: DossierState): string[] {
+  return st.facts.map((fact) => fact.authorId).filter((id) => Boolean(id))
+}
+
+/** The player a guesser linked to a fact. Empty means the fact was left for the ghost. */
+export function dossierGuess(st: DossierState, guesserId: string, factIndex: number): string {
+  const mine = st.links[guesserId]
+  if (!mine) return ''
+  for (const [authorId, index] of Object.entries(mine)) {
+    if (index === factIndex) return authorId
+  }
+  return ''
+}
+
+/** The players a guesser has to place: everyone but themselves. */
+export function dossierTargets(st: DossierState, guesserId: string): string[] {
+  return dossierAuthors(st).filter((id) => id !== guesserId)
+}
+
+/** A board is done when every other author sits on one fact. */
+export function dossierBoardComplete(st: DossierState, guesserId: string): boolean {
+  const mine = st.links[guesserId] ?? {}
+  const targets = dossierTargets(st, guesserId)
+  return targets.length > 0 && targets.every((id) => mine[id] !== undefined)
+}
+
+/** The players who linked a fact to the right person. The author never counts on their own fact. */
+export function dossierRightIds(st: DossierState, present: string[], factIndex: number): string[] {
+  const fact = st.facts[factIndex]
+  if (!fact) return []
+  const guessers = present.filter((id) => id !== fact.authorId)
+  if (fact.authorId) return guessers.filter((id) => st.links[id]?.[fact.authorId] === factIndex)
+  // The ghost fact is the card left over, so only a full board can spot it.
+  return guessers.filter((id) => dossierBoardComplete(st, id) && dossierGuess(st, id, factIndex) === '')
+}
+
+function setupDossier(state: PartyState): PartyState {
+  const dossier: DossierState = {
+    participants: state.players.map((p) => p.id),
+    stage: 'WRITE',
+    ghost: false,
+    submissions: {},
+    facts: [],
+    links: {},
+    revealIndex: 0,
+    revealStep: 'MAP',
+    roundPoints: {},
+  }
+  return { ...state, dossier }
+}
+
+/** Shuffle the facts, then open the deduction boards. */
+function lockDossierFacts(state: PartyState, now: number): PartyState {
+  const st = state.dossier
+  if (!st) return finishScoreboard(state, now)
+  const present = presentIds(state, st.participants)
+  const facts: DossierFact[] = []
+  for (const id of present) {
+    const text = st.submissions[id]
+    if (text) facts.push({ text, authorId: id })
+  }
+  if (!facts.length) return finishScoreboard(state, now)
+  const list = shuffle(facts)
+  // The ghost card keeps a small room from solving the last fact by elimination.
+  if (st.ghost && present.length < DOSSIER_GHOST_MAX_PLAYERS) {
+    list.push({ text: pick(DOSSIER_GHOST_FACTS), authorId: '' })
+  }
+  return enter(
+    {
+      ...state,
+      dossier: { ...st, stage: 'LINK', facts: list, submissions: {}, links: {}, revealIndex: 0, revealStep: 'MAP' },
+      log: addLog(state, `${list.length} facts are in. Match them to the room.`, 'good', now),
+    },
+    'INPUT',
+    DOSSIER_LINK_SECONDS,
+    now,
+  )
+}
+
+function finishDossier(state: PartyState, now: number): PartyState {
+  const st = state.dossier
+  if (!st) return finishScoreboard(state, now)
+  return enter(
+    {
+      ...state,
+      dossier: { ...st, stage: 'LINK', revealIndex: 0, revealStep: 'MAP', roundPoints: {} },
+      log: addLog(state, 'The boards are in. Fact #1 is up.', 'note', now),
+    },
+    'REVEAL',
+    DOSSIER_BANTER_SECONDS,
+    now,
+  )
+}
+
+/** Drop the truth for the fact on screen, and pay the points for it. */
+function revealDossierTruth(state: PartyState, now: number): PartyState {
+  const st = state.dossier
+  if (!st) return state
+  const fact = st.facts[st.revealIndex]
+  if (!fact) return state
+  const present = presentIds(state, st.participants)
+  const rightIds = dossierRightIds(st, present, st.revealIndex)
+  const points: Record<string, number> = {}
+  for (const id of rightIds) points[id] = DOSSIER_EAGLE_POINTS
+  // A fact that fooled the room is worth more to the player who wrote it.
+  if (fact.authorId && rightIds.length <= 1) {
+    points[fact.authorId] = (points[fact.authorId] ?? 0) + DOSSIER_MYSTERY_POINTS
+  }
+  const roundPoints = { ...st.roundPoints }
+  for (const [id, value] of Object.entries(points)) roundPoints[id] = (roundPoints[id] ?? 0) + value
+  const next = addPoints({ ...state, dossier: { ...st, revealStep: 'TRUTH', roundPoints } }, points)
+  const authorName = fact.authorId ? playerById(next, fact.authorId)?.name : null
+  const readers = Math.max(0, present.length - 1)
+  return enter(
+    {
+      ...next,
+      log: addLog(
+        next,
+        authorName
+          ? `Fact #${st.revealIndex + 1} was ${authorName}. ${rightIds.length} of ${readers} read it.`
+          : `Fact #${st.revealIndex + 1} was the ghost. ${rightIds.length} spotted it.`,
+        'note',
+        now,
+      ),
+    },
+    'REVEAL',
+    DOSSIER_TRUTH_SECONDS,
+    now,
+  )
+}
+
 // ---------------------------------------------------------------- collaborative games
 
 const STORY_REACTIONS = ['👀', '😱', '😂', '🔥']
@@ -510,6 +667,8 @@ const SPLIT_HISTORY_MAX = 20
 
 /** Split Decision sets its own length, so the lobby round count does not apply. */
 export function totalRounds(state: PartyState): number {
+  // One dossier per game: every fact gets its own moment at the reveal.
+  if (state.gameId === 'dossier') return 1
   if (state.gameId === 'split' && state.split) return Math.max(1, state.split.rounds)
   // Doodle Dash and Secret Gift give every lead player one turn, so the room sets the length.
   if (isLeadGame(state.gameId)) return Math.max(1, leadPlayerIds(state.players).length)
@@ -912,6 +1071,7 @@ function beginRound(state: PartyState, now: number): PartyState {
   if (state.gameId === 'draw') next = setupDraw(next, now, previousWords)
   if (state.gameId === 'emoji') next = setupEmoji(next, now, previousRiddles)
   if (state.gameId === 'gift') next = setupGift(next, now, previousGifts)
+  if (state.gameId === 'dossier') next = setupDossier(next)
   // The split deck and the room prompts must survive each round reset.
   if (state.gameId === 'split' && state.split) next = { ...next, split: state.split }
   // Only the first round shows the reading gate. It has no clock, so the room can read the rules.
@@ -958,6 +1118,7 @@ export function startGame(state: PartyState, gameId: GameId, now = Date.now()): 
 }
 
 export const GAME_LABELS: Record<GameId, string> = {
+  dossier: 'Secret Dossier',
   trivia: 'Quiz Rush',
   draw: 'Doodle Dash',
   emoji: 'Emoji Riddle',
@@ -990,6 +1151,7 @@ function beginInput(state: PartyState, now: number): PartyState {
   if (state.gameId === 'folded') return beginFolded(state, now)
   if (state.gameId === 'gift') return enter(state, 'INPUT', GIFT_PICK_SECONDS, now)
   if (state.gameId === 'mural') return beginMural(state, now)
+  if (state.gameId === 'dossier') return enter(state, 'INPUT', DOSSIER_WRITE_SECONDS, now)
   return enter(state, 'INPUT', phaseSecondsFor(state.gameId, state.timerSeconds), now)
 }
 
@@ -1163,6 +1325,27 @@ export function advancePhase(state: PartyState, now = Date.now()): PartyState {
     }
   }
 
+  if (game === 'dossier' && state.dossier) {
+    const st = state.dossier
+    if (state.phase === 'INPUT') {
+      return st.stage === 'WRITE' ? lockDossierFacts(state, now) : finishDossier(state, now)
+    }
+    if (state.phase === 'REVEAL') {
+      if (st.revealStep === 'MAP') return revealDossierTruth(state, now)
+      if (st.revealIndex + 1 >= st.facts.length) return finishScoreboard(state, now)
+      return enter(
+        {
+          ...state,
+          dossier: { ...st, revealIndex: st.revealIndex + 1, revealStep: 'MAP' },
+          log: addLog(state, `Fact #${st.revealIndex + 2} is up. Who linked it to whom?`, 'info', now),
+        },
+        'REVEAL',
+        DOSSIER_BANTER_SECONDS,
+        now,
+      )
+    }
+  }
+
   return state
 }
 
@@ -1195,6 +1378,12 @@ function isReady(state: PartyState): boolean {
   }
   if (game === 'split' && state.phase === 'INPUT' && state.split) {
     return current.every((id) => Boolean(state.split?.picks[id]))
+  }
+  if (game === 'dossier' && state.phase === 'INPUT' && state.dossier) {
+    const dossier = state.dossier
+    if (dossier.stage === 'WRITE') return current.every((id) => dossier.submissions[id] !== undefined)
+    if (!dossier.facts.length) return true
+    return current.every((id) => dossierBoardComplete(dossier, id))
   }
   return false
 }
@@ -1298,6 +1487,9 @@ function addRoundPoints(state: PartyState, points: Record<string, number>): Part
   if (state.gameId === 'gift' && state.gift) {
     return { ...state, gift: { ...state.gift, roundPoints: merge(state.gift.roundPoints) } }
   }
+  if (state.gameId === 'dossier' && state.dossier) {
+    return { ...state, dossier: { ...state.dossier, roundPoints: merge(state.dossier.roundPoints) } }
+  }
   return state
 }
 
@@ -1315,6 +1507,7 @@ const HOST_ONLY = new Set<PartyAction['type']>([
   'foldedSpin',
   'splitDeck',
   'splitRounds',
+  'dossierGhost',
 ])
 
 export function applyAction(state: PartyState, actorId: string, action: PartyAction, now = Date.now()): PartyState {
@@ -1656,6 +1849,53 @@ export function applyAction(state: PartyState, actorId: string, action: PartyAct
         return finishGift(next, now)
       }
       return stamp(next, now)
+    }
+
+    case 'dossierGhost': {
+      if (state.phase !== 'INTRO' || state.gameId !== 'dossier' || !state.dossier) return state
+      // A large room already hides the answer, so the ghost card stays off.
+      if (state.players.length >= DOSSIER_GHOST_MAX_PLAYERS) return state
+      const on = action.on === true
+      if (state.dossier.ghost === on) return state
+      return stamp({ ...state, dossier: { ...state.dossier, ghost: on } }, now)
+    }
+
+    case 'dossierSubmit': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'dossier' || !state.dossier) return state
+      const st = state.dossier
+      if (st.stage !== 'WRITE' || !st.participants.includes(actorId)) return state
+      const text = sanitizeText(action.text, DOSSIER_FACT_MAX)
+      if (!text) return state
+      return stamp({ ...state, dossier: { ...st, submissions: { ...st.submissions, [actorId]: text } } }, now)
+    }
+
+    case 'dossierLink': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'dossier' || !state.dossier) return state
+      const st = state.dossier
+      if (st.stage !== 'LINK' || !st.participants.includes(actorId)) return state
+      // A player never links a fact to themselves. Everyone knows their own fact.
+      if (action.authorId === actorId) return state
+      if (!dossierAuthors(st).includes(action.authorId)) return state
+      const factIndex = Math.round(action.fact)
+      if (!Number.isInteger(factIndex) || factIndex < 0 || factIndex >= st.facts.length) return state
+      const mine = { ...(st.links[actorId] ?? {}) }
+      if (mine[action.authorId] === factIndex) return state
+      // One teammate per fact: a new link pushes the old teammate off that fact.
+      for (const [authorId, index] of Object.entries(mine)) {
+        if (index === factIndex) delete mine[authorId]
+      }
+      mine[action.authorId] = factIndex
+      return stamp({ ...state, dossier: { ...st, links: { ...st.links, [actorId]: mine } } }, now)
+    }
+
+    case 'dossierUnlink': {
+      if (state.phase !== 'INPUT' || state.gameId !== 'dossier' || !state.dossier) return state
+      const st = state.dossier
+      if (st.stage !== 'LINK' || !st.participants.includes(actorId)) return state
+      const mine = { ...(st.links[actorId] ?? {}) }
+      if (mine[action.authorId] === undefined) return state
+      delete mine[action.authorId]
+      return stamp({ ...state, dossier: { ...st, links: { ...st.links, [actorId]: mine } } }, now)
     }
 
     case 'splitChoice': {

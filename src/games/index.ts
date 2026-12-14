@@ -9,7 +9,7 @@ export type GameMeta = {
   minutes: string
   accent: string
   minPlayers: number
-  icon: 'help' | 'pencil' | 'smile' | 'gift' | 'split' | 'book' | 'palette'
+  icon: 'help' | 'pencil' | 'smile' | 'gift' | 'split' | 'book' | 'palette' | 'file'
   /** Collaborative games run one shared session and keep no scores. */
   coop?: boolean
   /** Games that run rounds but keep no scoreboard. */
@@ -62,6 +62,18 @@ export const GAMES: GameMeta[] = [
     accent: '#EF4444',
     minPlayers: 2,
     icon: 'gift',
+  },
+  {
+    id: 'dossier',
+    name: 'Secret Dossier',
+    tagline: 'One true fact each. The room works out who wrote what.',
+    rules: 'Everyone writes one true, surprising fact about themselves. The facts go out with no names, and the room matches each one to the teammate it belongs to.',
+    players: '3–12 players',
+    minutes: '5–8 min',
+    accent: '#7C3AED',
+    minPlayers: 3,
+    icon: 'file',
+    pace: '1 dossier',
   },
   {
     id: 'split',
@@ -135,6 +147,15 @@ export const HOW_TO_PLAY: Record<GameId, string[]> = {
     'The picker scores 5 points for each player who guesses right, so keep a gift the room can read.',
     'The picker role goes round the room, so every player gets a turn.',
     'The reveal shows every gift and every guess, so you can see how the room reads each other.',
+  ],
+  dossier: [
+    'Write one true fact about yourself that the room could not guess from your job title, 140 characters at most. Stuck? The spark button shows a prompt to get you going.',
+    'You get 35 seconds. The facts go out with no names on them.',
+    'Every fact becomes an evidence card. Tap a card, then tap the teammate you think wrote it. Every teammate fits one fact, so a new link moves the old one.',
+    'You get 70 seconds to fill your board. The room sees how many boards are in, not who linked what.',
+    'Fact by fact, the screen shows where the room linked it, then the truth. A correct link scores 100 points, and a fact that fooled the room scores 150 more for its author.',
+    'In a room of four or fewer, the host can add one ghost fact from the deck. No player wrote it, so the last card is not free.',
+    'The debrief names the Chief Detective, the Best-Kept Secret and any teammates who read each other.',
   ],
   split: [
     'The host picks a prompt deck and a length of 8 or 10 rapid rounds. Anyone can add one room prompt before round one.',

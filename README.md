@@ -12,10 +12,11 @@ A host creates a room and gets a four-letter code. Everyone else joins with the 
 | Doodle Dash | 2–12 | One player draws, everyone else guesses. |
 | Emoji Riddle | 2–12 | Guess the answer from a few emojis. |
 | Secret Gift | 2–12 | One player hides the gift they would keep, the room guesses which. |
+| Secret Dossier | 3–12 | Everyone writes one true fact, and the room matches each fact to its author. |
 | Folded Tales | 3–12 | Everyone writes one sentence of a story, blind. |
 | Patchwork Panorama | 2–12 | Each player draws one part of a creature, then the room builds it. |
 
-The last two are collaborative: the room works together and no one gets a score.
+Folded Tales and Patchwork Panorama are collaborative: the room works together and no one gets a score.
 
 ## Run it
 

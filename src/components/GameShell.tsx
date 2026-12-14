@@ -18,6 +18,7 @@ const STEPS: Record<GameId, string[]> = {
   split: ['Setup', 'Pick', 'Reveal'],
   folded: ['Setup', 'Relay', 'Story'],
   mural: ['Setup', 'Parts', 'Creature'],
+  dossier: ['Intro', 'Facts', 'Match', 'Reveal'],
 }
 
 function activeStep(state: PartyState): number {
@@ -25,6 +26,10 @@ function activeStep(state: PartyState): number {
   if (state.gameId === 'gift') {
     if (state.phase === 'INPUT') return state.gift?.choice === null ? 1 : 2
     return state.phase === 'REVEAL' ? 3 : 4
+  }
+  if (state.gameId === 'dossier') {
+    if (state.phase === 'INPUT') return state.dossier?.stage === 'WRITE' ? 1 : 2
+    return 3
   }
   if (state.phase === 'INPUT') return 1
   if (state.phase === 'REVEAL') return isCoopGame(state.gameId) || state.gameId === 'split' ? 2 : 1
@@ -37,6 +42,19 @@ function phaseCopy(state: PartyState, amParticipant: boolean, selfId: string): s
     return state.round >= totalRounds(state)
       ? 'The game is over. Anyone can start a new game from the lobby.'
       : 'Scores are in. The next round starts automatically.'
+  }
+  if (game === 'dossier') {
+    if (state.phase === 'INTRO') {
+      return 'Read the rules below, then press Start the game. In a small room the host can add one ghost fact.'
+    }
+    if (state.phase === 'INPUT') {
+      return state.dossier?.stage === 'WRITE'
+        ? 'Write one true fact the room would not guess. It goes out with no name on it.'
+        : 'Tap a fact, then tap the teammate you think wrote it. Every teammate sits on one fact.'
+    }
+    if (state.phase === 'REVEAL') {
+      return 'One fact at a time: the room links first, then the truth drops.'
+    }
   }
   if (game === 'split') {
     if (state.phase === 'INTRO') {

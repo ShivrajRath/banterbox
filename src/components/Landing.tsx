@@ -102,7 +102,7 @@ export function Landing({
             </span>
           </h1>
           <p className="mt-5 max-w-xl text-balance text-base leading-relaxed text-slate-700 sm:text-lg">
-            Eight quick team games. Four with a scoreboard, three where the room makes one thing together, and one
+            Eight quick team games. Five with a scoreboard, two where the room makes one thing together, and one
             where the room picks sides. One room code, no accounts, no downloads, no backend.
           </p>
 

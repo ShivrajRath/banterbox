@@ -28,6 +28,13 @@ export const GIFT_PICK_SECONDS = 30
 export const GIFT_GUESS_SECONDS = 40
 export const GIFT_REVEAL_SECONDS = 14
 
+/** Secret Dossier: the fact drop, then the deduction boards. */
+export const DOSSIER_WRITE_SECONDS = 35
+export const DOSSIER_LINK_SECONDS = 70
+/** Each fact shows the guess map, then the truth. */
+export const DOSSIER_BANTER_SECONDS = 10
+export const DOSSIER_TRUTH_SECONDS = 12
+
 /** Split Decision: the blind pick, then the banter window. */
 export const SPLIT_PICK_SECONDS = 15
 export const SPLIT_BANTER_SECONDS = 18

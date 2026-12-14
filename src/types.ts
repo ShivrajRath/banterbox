@@ -18,7 +18,7 @@ export type Profile = {
   color: string
 }
 
-export type GameId = 'trivia' | 'draw' | 'emoji' | 'gift' | 'split' | 'folded' | 'mural'
+export type GameId = 'trivia' | 'draw' | 'emoji' | 'gift' | 'split' | 'folded' | 'mural' | 'dossier'
 
 export type Phase = 'LOBBY' | 'INTRO' | 'INPUT' | 'REVEAL' | 'SCOREBOARD'
 
@@ -178,6 +178,30 @@ export type MuralState = {
   done: string[]
 }
 
+export type DossierFact = {
+  text: string
+  /** The player who wrote it. Empty for a ghost fact. */
+  authorId: string
+}
+
+export type DossierState = {
+  participants: string[]
+  /** The room writes its facts first, then matches them to teammates. */
+  stage: 'WRITE' | 'LINK'
+  /** The host can add one deck fact to a room of fewer than five players. */
+  ghost: boolean
+  /** Fact text per player, while the room is writing. Cleared when the facts lock. */
+  submissions: Record<string, string>
+  /** Shuffled facts. The author stays hidden until the reveal reaches that fact. */
+  facts: DossierFact[]
+  /** Per player: an author id to the fact index that player linked the author to. */
+  links: Record<string, Record<string, number>>
+  revealIndex: number
+  revealStep: 'MAP' | 'TRUTH'
+  /** Points won in this round, for the live scoreboard. */
+  roundPoints: Record<string, number>
+}
+
 export type SplitSide = 'A' | 'B'
 
 export type SplitCallout = 'normal' | 'deadlock' | 'lone' | 'unanimous'
@@ -255,6 +279,7 @@ export type PartyState = {
   split: SplitState | null
   folded: FoldedState | null
   mural: MuralState | null
+  dossier: DossierState | null
 }
 
 export type PartyAction =
@@ -288,3 +313,7 @@ export type PartyAction =
   | { type: 'muralVote'; subject: number }
   | { type: 'muralTile'; tile: string }
   | { type: 'muralDone' }
+  | { type: 'dossierGhost'; on: boolean }
+  | { type: 'dossierSubmit'; text: string }
+  | { type: 'dossierLink'; authorId: string; fact: number }
+  | { type: 'dossierUnlink'; authorId: string }

@@ -340,7 +340,7 @@ export function Lobby({
               </div>
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {isHost
-                  ? 'The timer applies to drawing rounds. Doodle Dash and Secret Gift give every lead player one turn, so their length follows the room. Split Decision and the three collaborative games use their own clocks.'
+                  ? 'The timer applies to drawing rounds. Doodle Dash and Secret Gift give every lead player one turn, so their length follows the room. Split Decision, Secret Dossier and the two collaborative games use their own clocks.'
                   : 'The host sets the pace. Ask them to change the timer or round count.'}
               </p>
             </div>

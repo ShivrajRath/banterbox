@@ -266,6 +266,10 @@ input[type='range'].range:disabled {
   background-image: repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 7px);
 }
 
+.game-tile[data-icon='file']::before {
+  background-image: repeating-linear-gradient(0deg, currentColor 0 1.5px, transparent 1.5px 6px);
+}
+
 .game-tile[data-icon='palette']::before {
   background-image: conic-gradient(currentColor 25%, transparent 0 50%, currentColor 0 75%, transparent 0);
   background-size: 9px 9px;
@@ -413,6 +417,25 @@ input[type='range'].range:disabled {
   }
   45% {
     transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+/* Secret Dossier: the magnifier sweeps over the page. */
+.g-dossier {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dossierSweep 3.6s ease-in-out infinite;
+}
+
+@keyframes dossierSweep {
+  0%,
+  100% {
+    transform: translate(-1.6px, -1.6px);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate(1.6px, 1.6px);
     opacity: 1;
   }
 }

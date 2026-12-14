@@ -2,6 +2,7 @@ import type { PartyAction, PartyState, Player, SplitSide } from '../types'
 import { applyAction, gameParticipants, playerById, storyStageForStep } from './engine'
 import { DRAW_WORDS, EMOJI_RIDDLES } from './decks'
 import { BOT_STORY_LINES } from './coopDecks'
+import { DOSSIER_BOT_FACTS } from './dossierDecks'
 import { hashString, pick } from '../lib/utils'
 
 /** A repeatable delay, so bots do not all act on the same tick. */
@@ -106,6 +107,33 @@ function chooseAction(state: PartyState, bot: Player, now: number): PartyAction 
       return { type: 'splitChoice', side: target }
     }
     return null
+  }
+
+  if (game === 'dossier' && state.dossier) {
+    if (state.phase !== 'INPUT') return null
+    const st = state.dossier
+    if (st.stage === 'WRITE') {
+      if (st.submissions[bot.id] !== undefined) return null
+      const due = state.phaseStartedAt + waitFor(bot, `dossier-fact-${state.round}`, 3200, 6200)
+      if (now < due) return null
+      return { type: 'dossierSubmit', text: pick(DOSSIER_BOT_FACTS) }
+    }
+    // A bot fills its board one teammate at a time, so the room sees it fill up.
+    const mine = st.links[bot.id] ?? {}
+    const open = st.facts
+      .map((fact, index) => ({ authorId: fact.authorId, index }))
+      .filter((entry) => entry.authorId && entry.authorId !== bot.id && mine[entry.authorId] === undefined)
+    if (!open.length) return null
+    const target = open[0]
+    const due = state.phaseStartedAt + waitFor(bot, `dossier-link-${state.round}-${target.authorId}`, 4000, 26000)
+    if (now < due) return null
+    const taken = Object.values(mine)
+    const freeFacts = st.facts.map((_, index) => index).filter((index) => !taken.includes(index))
+    if (!freeFacts.length) return null
+    // Bots read the truth about a third of the time, then link to any open fact.
+    const lucky = hashString(`${bot.id}-${state.round}-${target.authorId}-dossier`) % 100 < 34
+    const place = lucky ? (freeFacts.includes(target.index) ? target.index : pick(freeFacts)) : pick(freeFacts)
+    return { type: 'dossierLink', authorId: target.authorId, fact: place }
   }
 
   if (game === 'mural' && state.mural) {

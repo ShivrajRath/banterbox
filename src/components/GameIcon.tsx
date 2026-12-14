@@ -12,6 +12,7 @@ const SHAPES: Record<IconKey, string> = {
   split: 'rounded-[0.7rem] rotate-[3deg]',
   book: 'rounded-tl-[0.35rem] rounded-tr-[1.15rem] rounded-br-[0.7rem] rounded-bl-[0.35rem]',
   palette: 'rounded-[0.35rem]',
+  file: 'rounded-[0.55rem] -rotate-[3deg]',
 }
 
 const SIZES = {
@@ -146,6 +147,27 @@ function Motif({ icon }: { icon: IconKey }) {
               style={{ animationDelay: `${index * 0.4}s` }}
             />
           ))}
+        </svg>
+      )
+    case 'file':
+      return (
+        <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden="true">
+          <path d="M13 8.5h14.5L36 17v22.5H13z" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
+          {[0, 1, 2].map((index) => (
+            <path
+              key={index}
+              className="g-paper-line"
+              d={`M17.5 ${19 + index * 4.6}h7`}
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              style={{ animationDelay: `${index * 0.4}s` }}
+            />
+          ))}
+          <g className="g-dossier">
+            <circle cx="30" cy="29.5" r="5.6" stroke="currentColor" strokeWidth="2.6" />
+            <path d="M34 33.6 38.5 38" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+          </g>
         </svg>
       )
     case 'palette':
