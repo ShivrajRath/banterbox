@@ -23,6 +23,24 @@ const ENV_TURN: TurnSettings = {
   forceRelay: env.VITE_TURN_FORCE_RELAY === 'true' || env.VITE_TURN_FORCE_RELAY === '1',
 }
 
+function parseRelayUrls(raw: string): string[] {
+  return raw
+    .split(/[\s,]+/)
+    .map((url) => url.trim())
+    .filter((url) => /^wss:\/\//i.test(url))
+}
+
+/** Optional matchmaking relays from the build. Public relays get busy at peak times. */
+const ENV_RELAY_URLS = parseRelayUrls(
+  typeof env.VITE_RELAY_URLS === 'string' ? env.VITE_RELAY_URLS : '',
+)
+
+const ENV_RELAY_REDUNDANCY: number | null = (() => {
+  const raw = Number(env.VITE_RELAY_REDUNDANCY)
+  if (!Number.isFinite(raw) || raw < 1) return null
+  return Math.min(8, Math.round(raw))
+})()
+
 /** True when the deployed build already includes a relay. */
 export function hasEnvTurn(): boolean {
   return Boolean(ENV_TURN.urls)
@@ -98,6 +116,27 @@ function turnServersFor(settings: TurnSettings): TurnServerConfig[] {
   if (settings.username.trim()) server.username = settings.username.trim()
   if (settings.credential.trim()) server.credential = settings.credential.trim()
   return [server]
+}
+
+export type RelayOptions = {
+  warnOnRelayFailure: boolean
+  urls?: string[]
+  redundancy?: number
+}
+
+/** Matchmaking relay settings. A custom list replaces the public relays for the whole room. */
+export function relayOptions(): RelayOptions {
+  const urls = ENV_RELAY_URLS
+  return {
+    warnOnRelayFailure: false,
+    ...(urls.length ? { urls } : {}),
+    ...(ENV_RELAY_REDUNDANCY ? { redundancy: ENV_RELAY_REDUNDANCY } : {}),
+  }
+}
+
+/** True when this build points the room at its own matchmaking relays. */
+export function hasEnvRelays(): boolean {
+  return ENV_RELAY_URLS.length > 0
 }
 
 export type RoomNetworkConfig = {
@@ -323,7 +362,8 @@ export async function checkSignaling(inRoom: boolean): Promise<CheckResult> {
         {
           appId: APP_ID,
           password: `banterbox-check-${Math.random().toString(36).slice(2)}`,
-          relayConfig: { warnOnRelayFailure: false },
+          // Test the same relay set the room will use, custom relays included.
+          relayConfig: relayOptions(),
         },
         `banterbox-check-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       )
@@ -340,7 +380,7 @@ export async function checkSignaling(inRoom: boolean): Promise<CheckResult> {
       return {
         ...base,
         status: 'pass',
-        detail: `Connected to ${counts.open} matchmaking ${counts.open === 1 ? 'relay' : 'relays'}.`,
+        detail: `Connected to ${counts.open} matchmaking ${counts.open === 1 ? 'relay' : 'relays'}${hasEnvRelays() ? ' from this site' : ''}.`,
       }
     }
     if (counts.connecting > 0) {

@@ -37,6 +37,15 @@ jobs:
 
       - name: Build
         run: npm run build
+        # Optional TURN relay for strict networks. Add these as repository
+        # secrets; an unset secret stays empty and the build uses direct links.
+        env:
+          VITE_TURN_URL: ${{ secrets.VITE_TURN_URL }}
+          VITE_TURN_USERNAME: ${{ secrets.VITE_TURN_USERNAME }}
+          VITE_TURN_CREDENTIAL: ${{ secrets.VITE_TURN_CREDENTIAL }}
+          VITE_TURN_FORCE_RELAY: ${{ secrets.VITE_TURN_FORCE_RELAY }}
+          VITE_RELAY_URLS: ${{ secrets.VITE_RELAY_URLS }}
+          VITE_RELAY_REDUNDANCY: ${{ secrets.VITE_RELAY_REDUNDANCY }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

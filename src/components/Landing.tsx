@@ -1,5 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, ArrowRight, Bot, Hash, Sparkles, Users, WifiOff, Zap } from 'lucide-react'
+import {
+  Activity,
+  AppWindow,
+  ArrowRight,
+  Bot,
+  Hash,
+  MonitorSmartphone,
+  RefreshCw,
+  Route,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Wifi,
+  WifiOff,
+  Zap,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { Profile } from '../types'
 import { GAMES } from '../games'
 import { cn, isCodeValid, normalizeCode } from '../lib/utils'
@@ -7,6 +23,39 @@ import { NamePicker } from './Avatar'
 import { GameIcon } from './GameIcon'
 import { Logo } from './Logo'
 import { SoundToggle } from './SoundToggle'
+
+const CONNECTION_TIPS: { icon: LucideIcon; title: string; body: string }[] = [
+  {
+    icon: AppWindow,
+    title: 'Keep the tab open',
+    body: 'A locked phone or a long switch to another app pauses your link to the room.',
+  },
+  {
+    icon: MonitorSmartphone,
+    title: 'One tab per player',
+    body: 'Two tabs in the same room can push each other out. Close the extra tab.',
+  },
+  {
+    icon: Wifi,
+    title: 'Use a steady network',
+    body: 'Office Wi-Fi or a good mobile signal. Hotel and airport Wi-Fi often block the room.',
+  },
+  {
+    icon: Route,
+    title: 'Turn the VPN off',
+    body: 'Some office VPNs block direct links between players. Turn it off, then rejoin.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Allow site data',
+    body: 'The browser keeps your name and your seat in storage. Blocked storage can lose your seat.',
+  },
+  {
+    icon: RefreshCw,
+    title: 'Rejoin with the link',
+    body: 'If a link drops, open the invite link again. You get your seat and your score back.',
+  },
+]
 
 export function Landing({
   profile,
@@ -36,6 +85,20 @@ export function Landing({
   const nameOk = profile.name.trim().length >= 2
   const canWebRTC = useMemo(() => typeof window !== 'undefined' && typeof RTCPeerConnection !== 'undefined', [])
   const codeOk = isCodeValid(code)
+  const [online, setOnline] = useState(
+    () => typeof navigator === 'undefined' || navigator.onLine !== false,
+  )
+
+  useEffect(() => {
+    const up = () => setOnline(true)
+    const down = () => setOnline(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => {
+      window.removeEventListener('online', up)
+      window.removeEventListener('offline', down)
+    }
+  }, [])
 
   useEffect(() => {
     if (invite.code) {
@@ -125,6 +188,13 @@ export function Landing({
             <div className="mt-5 flex items-start gap-2 rounded-2xl border border-coral/30 bg-coral/10 p-3 text-sm text-rose-700">
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-coral" />
               This browser does not support WebRTC. Try the latest Chrome, Edge, Firefox or Safari.
+            </div>
+          ) : null}
+
+          {!online ? (
+            <div className="mt-5 flex items-start gap-2 rounded-2xl border border-coral/30 bg-coral/10 p-3 text-sm text-rose-700">
+              <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-coral" />
+              This device is offline. Connect to Wi-Fi or mobile data before you create or join a room.
             </div>
           ) : null}
 
@@ -276,6 +346,48 @@ export function Landing({
           </div>
         </section>
       </main>
+
+      <section aria-labelledby="steady-title" className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6">
+        <div className="card p-5 sm:p-7">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="eyebrow flex items-center gap-1.5">
+                <Wifi className="h-3.5 w-3.5" /> Network tips
+              </p>
+              <h2 id="steady-title" className="mt-1 font-display text-2xl font-black text-slate-900">
+                Keep the room steady
+              </h2>
+              <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">
+                Players connect straight to each other, with no server in the middle. A few simple habits stop most
+                drop-outs.
+              </p>
+            </div>
+            <button type="button" onClick={onConnectionCheck} className="btn-ghost py-2 text-xs">
+              <Activity className="h-3.5 w-3.5" /> Connection check
+            </button>
+          </div>
+
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {CONNECTION_TIPS.map((tip) => (
+              <li
+                key={tip.title}
+                className="flex gap-3 rounded-2xl border border-slate-900/10 bg-slate-900/[0.03] p-3.5"
+              >
+                <tip.icon className="mt-0.5 h-4 w-4 shrink-0 text-amber-deep" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900">{tip.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{tip.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
+            Still stuck? Run the connection check. On a strict office network you can add a TURN relay, which forwards
+            the game when direct links are blocked.
+          </p>
+        </div>
+      </section>
 
       <footer className="relative z-10 border-t border-slate-900/5 px-4 py-4 text-center text-[11px] text-slate-500">
         Banterbox runs entirely in your browser. Nothing to install, nothing to sign up for.

@@ -59,9 +59,35 @@ Copy `.env.example` to `.env.local` and fill in the values:
 
 `VITE_` values are public in the built JavaScript. Use short-lived relay credentials, or set the relay per device in the app.
 
+## Matchmaking relays
+
+Trystero finds peers through public Nostr relays. They can be slow or busy, so a build can point at its own relays instead:
+
+| Variable | Meaning |
+| --- | --- |
+| `VITE_RELAY_URLS` | One or more `wss://` relay URLs, separated by commas. Replaces the public list for every room. |
+| `VITE_RELAY_REDUNDANCY` | How many relays to hold open at once, 1–8. Default is the relay library's own count. |
+
+A custom list is used by the room and by the Connection check, so the check tests the same relays the room uses. Leave both unset to keep the public relays.
+
+## Keep a room stable
+
+Most drops come from the device or the network, not from the app. The home page shows these tips to players:
+
+- Keep the tab open. A locked phone or a background app pauses the page.
+- One tab per player in the same room.
+- Use office Wi-Fi or a good mobile signal, not hotel or airport Wi-Fi.
+- Turn an office VPN off if links between players fail.
+- Allow site data. The browser stores the player identity there.
+- Rejoin with the invite link after a drop. The seat comes back.
+
+In the code, the host waits 5 seconds before another player takes over, and a dropped player keeps a seat for 15 seconds, so a short phone lock does not remove anyone.
+
 ## Deploy
 
 The workflow in `.github/workflows/deploy.yml` builds the app and publishes `dist/` to GitHub Pages on every push to `main`. The build uses a relative base path, so it works from any repository subpath.
+
+The deployed build reads the relay from repository secrets, so add `VITE_TURN_URL`, `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL`, `VITE_TURN_FORCE_RELAY`, `VITE_RELAY_URLS` and `VITE_RELAY_REDUNDANCY` under Settings → Secrets and variables → Actions. Without them the live site has no relay, and players on strict networks get the failed-link error.
 
 ## Project layout
 

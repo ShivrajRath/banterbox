@@ -14,11 +14,18 @@ import {
 import { runBots } from '../games/botEngine'
 import { normalizeTimerSeconds } from '../games/timers'
 import { isCodeValid, normalizeCode, randomCode, roomIdFor, roomPasswordFor } from '../lib/utils'
-import { APP_ID, loadTurnSettings, roomNetworkConfig } from '../lib/network'
+import { APP_ID, loadTurnSettings, relayOptions, roomNetworkConfig } from '../lib/network'
 
-const HOST_GRACE_MS = 3200
-/** A peer that drops for a moment keeps its seat and its game place for this long. */
-const PLAYER_LEAVE_GRACE_MS = 6000
+/**
+ * Wait before another player takes over as host. A sleeping phone can drop its links
+ * for a few seconds, and a short wait avoids two hosts at once.
+ */
+const HOST_GRACE_MS = 5000
+/**
+ * A peer that drops for a moment keeps its seat and its game place for this long.
+ * Mobile browsers pause the page when the screen locks, so this must cover that pause.
+ */
+const PLAYER_LEAVE_GRACE_MS = 15000
 const JOIN_WARNING_MS = 14000
 const CACHE_PREFIX = 'banterbox:room:'
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000
@@ -280,7 +287,7 @@ export function useParty(): PartyApi {
             appId: APP_ID,
             password: secret || roomPasswordFor(roomCode),
             use: [roles()],
-            relayConfig: { warnOnRelayFailure: false },
+            relayConfig: relayOptions(),
             ...roomNetworkConfig(loadTurnSettings()),
           },
           roomIdFor(roomCode),
